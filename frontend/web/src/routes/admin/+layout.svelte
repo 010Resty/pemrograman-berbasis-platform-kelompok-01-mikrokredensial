@@ -179,9 +179,8 @@
 		{
 			label: 'Katalog',
 			icon: 'fa-cubes',
-			href: '/admin/courses',
+			href: '/admin/kategori',
 			children: [
-				{ label: 'Kursus', icon: 'fa-layer-group', href: '/admin/courses', badge: courseBadge },
 				{ label: 'Kategori', icon: 'fa-list', href: '/admin/kategori' },
 				{ label: 'Voucher', icon: 'fa-ticket', href: '/admin/vouchers' },
 				{
@@ -193,6 +192,11 @@
 				{ label: 'Pembayaran', icon: 'fa-money-bill-transfer', href: '/admin/pembayaran' },
 				{ label: 'Bagi Hasil', icon: 'fa-hand-holding-dollar', href: '/admin/bagi-hasil' }
 			]
+		},
+		{
+			label: 'Learning Path',
+			icon: 'fa-route',
+			href: '/admin/learning-paths'
 		},
 		{
 			label: 'Akun',
@@ -439,12 +443,12 @@
 									</a>
 									<a
 										role="menuitem"
-										href="/admin/courses"
+										href="/admin/learning-paths"
 										class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-600"
 										onclick={closeProfileMenu}
 									>
-										<i class="fa-solid fa-layer-group w-4 text-center text-slate-400" aria-hidden="true"></i>
-										Kelola Kursus
+										<i class="fa-solid fa-route w-4 text-center text-slate-400" aria-hidden="true"></i>
+										Kelola Learning Path
 									</a>
 								</div>
 								<div class="border-t border-slate-100 p-1.5">

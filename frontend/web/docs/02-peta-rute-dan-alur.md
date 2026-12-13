@@ -32,23 +32,22 @@ Alur peserta: Kursusku → detail kursus → materi via `MaterialRenderer` → k
 ## Instruktur [Terverifikasi]
 
 - Shell: `src/routes/instruktur/+layout.svelte` — guard teacher, bell (`useBadgePolling`).
-- `kursusku/` — daftar kelola; `kursusku/[courseId]/…/[materialId]/+page.svelte` — drill-down + `QuizBuilder` / `TaskBriefBuilder` / `MaterialEditor` (dinamis via `AsyncMaterialEditor`), `WarningModal` bila kotor.
-- `kursusku/tambah/` — tambah kursus (selalu draft).
+- `kursusku/` — daftar kelola (read-only info kursus; buat/hapus milik admin); `kursusku/[courseId]/…/[materialId]/+page.svelte` — drill-down + `QuizBuilder` / `TaskBriefBuilder` / `MaterialEditor` (dinamis via `AsyncMaterialEditor`), `WarningModal` bila kotor. Jalur utama baru flat `POST /modules/:mid/materials`; jalur sub-modul Deprecated (`Sunset 01 Mar 2027`, hapus sub non-kosong → 409 `SUBMODULE_NOT_EMPTY`).
 - `penilaian/` + `penilaian/[courseId]/` (agregat 1 request `review-queue?courseId=` + paginasi klien) + `penilaian/[courseId]/[materialId]/` (rubrik 3 kriteria + placeholder keputusan wajib + unduh per-baris + `StatusBadge`).
 - `pendapatan/`, `sertifikat/` (ringkasan, tab eligibility/riwayat + paginasi), `promo/` (usulkan kursus ke kampanye), `profile/`.
 
 ## Admin [Terverifikasi]
 
 - Shell: `src/routes/admin/+layout.svelte` — guard admin, bell (`useBadgePolling` + cache).
-- `+page` (dasbor), `laporan/` (tab Ringkasan/Tren/Per kursus, filter tanggal + Kursus ID tervalidasi, CSV + peringatan 100 baris), `pembayaran/` (dialog verifikasi `ModalShell`; antrean manual; DOKU otomatis), `bagi-hasil/`, `promos/`, `vouchers/` (statistik 1-query + tabel + `StatusBadge`), `invitations/` (token sekali-tampil + salin), `courses/`, `kategori/`, `peserta/`, `instrukturs/` (+ubah), `pengajuan-instruktur/`, `profile/`.
+- `+page` (dasbor), `laporan/` (tab Ringkasan/Tren/Per kursus, filter tanggal + Kursus ID tervalidasi, CSV + peringatan 100 baris), `pembayaran/` (dialog verifikasi `ModalShell`; antrean manual; DOKU otomatis), `bagi-hasil/`, `promos/`, `vouchers/` (statistik 1-query + tabel + `StatusBadge`), `invitations/` (token sekali-tampil + salin), `learning-paths/` (+`[pathId]` kelola DAG: buat Path, tambah Course minimal + pasang node, edge, branch; `CourseManager` embedded untuk kelola Course), `kategori/`, `peserta/`, `instrukturs/` (+ubah), `pengajuan-instruktur/`, `profile/`.
 
 ## Navigasi sidebar [Terverifikasi]
 
 `Sidebar.svelte` dukung item + grup sub-menu (`NavItem.children`); grup `collapsible`; `linkable` menjadikan label tautan (dipakai Promo peserta).
 
 - Peserta: Belajar (Dashboard, Kursusku, Semua Kursus, Riwayat Pembayaran, Sertifikat), Promo collapsible (Flash Sale, Pilihan Unggulan, Promo Patungan), Akun (Profil).
-- Instruktur: Mengajar (Dashboard, Kursusku, Ajukan Promo, Penilaian), Hasil (Pendapatan, Sertifikat), Akun (Profil).
-- Admin: Ringkasan (Dasbor, Laporan), Pengguna (Peserta, Instruktur, Pengajuan, Undangan), Katalog (Kursus, Kategori, Voucher, Promo, Pembayaran), Akun (Profil).
+- Instruktur: Mengajar (Dashboard, Kursusku tanpa buat/hapus — kursus dibuat admin), Ajukan Promo, Penilaian), Hasil (Pendapatan, Sertifikat), Akun (Profil).
+- Admin: Ringkasan (Dasbor, Laporan), Pengguna (Peserta, Instruktur, Pengajuan, Undangan), Katalog (Learning Path + Kelola Course embedded, Kategori, Voucher, Promo, Pembayaran), Akun (Profil).
 
 ## Gap vs keputusan
 

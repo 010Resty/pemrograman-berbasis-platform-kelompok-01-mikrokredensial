@@ -23,9 +23,11 @@
 
 	let {
 		materialId = '',
+		pathEnrollmentId,
 		onPass
 	}: {
 		materialId?: string;
+		pathEnrollmentId?: number | null;
 		onPass?: () => void;
 	} = $props();
 
@@ -118,9 +120,13 @@
 	function friendlyError(e: unknown, fallback: string): string {
 		if (e instanceof BackendRequestError) {
 			if (e.httpStatus === 401) return 'Sesi berakhir. Silakan masuk kembali lalu coba lagi.';
+			if (e.httpStatus === 403 && /PATH_LOCKED/i.test(e.message))
+				return 'Course terkunci di Path ini — selesaikan prasyarat / pilih cabang dulu.';
 			if (e.httpStatus === 404) return 'Kuis tidak ditemukan di server.';
 			return e.message || fallback;
 		}
+		if (e instanceof Error && /PATH_LOCKED/i.test(e.message))
+			return 'Course terkunci di Path ini — selesaikan prasyarat / pilih cabang dulu.';
 		return e instanceof Error ? e.message : fallback;
 	}
 
@@ -196,7 +202,11 @@
 				questionId: q.id,
 				optionId: answers[qi] === null ? null : (q.options[answers[qi] ?? -1]?.id ?? null)
 			}));
-			const res = await submitQuizAttempt(numericId, payload);
+			const res = await submitQuizAttempt(
+				numericId,
+				payload,
+				pathEnrollmentId ? { pathEnrollmentId } : undefined
+			);
 			serverResult = res;
 			best = {
 				materialId: res.materialId,

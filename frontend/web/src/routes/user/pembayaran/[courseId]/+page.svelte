@@ -21,9 +21,21 @@
 		type MyPayment
 	} from '$lib/api/payments';
 	import { fetchCoursePromo, type CoursePromoQuote } from '$lib/api/promos';
+	import { BackendRequestError } from '$lib/api/backend';
 	import WarningModal from '$lib/components/WarningModal.svelte';
 	import Breadcrumb from '$lib/components/ui/Breadcrumb.svelte';
 	import { toast } from '$lib/stores/toast.svelte';
+
+	/** Blokir pembelian karena aturan Learning Path (bukan sekadar error teks). */
+	type PurchaseBlock = { kind: 'enroll-required' } | { kind: 'locked' };
+	let purchaseBlock = $state<PurchaseBlock | null>(null);
+
+	function purchaseBlockFromError(e: unknown): PurchaseBlock | null {
+		const code = e instanceof BackendRequestError ? (e.code ?? '') : '';
+		if (code === 'PATH_ENROLL_REQUIRED') return { kind: 'enroll-required' };
+		if (code === 'COURSE_LOCKED' || code === 'PATH_LOCKED') return { kind: 'locked' };
+		return null;
+	}
 
 	const courseId = $derived(Number(page.params.courseId));
 	const course = $derived(getCourseById(courseId));
@@ -382,6 +394,7 @@
 
 	async function startPayment(): Promise<void> {
 		formError = '';
+		purchaseBlock = null;
 		if (!course || !meta) return;
 		if (!isPaidCourse) return;
 		if (meta.period === 'ended') {
@@ -407,6 +420,8 @@
 			void loadQr(false);
 		} catch (e) {
 			if (e instanceof Error && /voucher/i.test(e.message)) appliedVoucher = null;
+			const block = purchaseBlockFromError(e);
+			if (block) purchaseBlock = block;
 			formError = e instanceof Error ? e.message : 'Gagal membuat pengajuan pembayaran.';
 			toast.error(formError);
 		} finally {
@@ -1000,7 +1015,33 @@
 								aktif otomatis setelah pembayaran terverifikasi.
 							</span>
 						</label>
-						{#if formError}
+						{#if purchaseBlock?.kind === 'enroll-required'}
+							<div role="alert" class="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
+								<p class="flex items-start gap-2 text-sm font-bold text-amber-800">
+									<i class="fa-solid fa-route mt-0.5" aria-hidden="true"></i> Course ini merupakan bagian dari Learning Path
+								</p>
+								<p class="mt-1 text-xs text-amber-700">Untuk membeli Course ini, ikuti Learning Path terkait terlebih dahulu.</p>
+								<a
+									href={resolve('/user/paths')}
+									class="mt-2 inline-flex min-h-11 items-center gap-2 rounded-xl bg-amber-600 px-4 py-2 text-xs font-bold text-white hover:bg-amber-700 focus-visible:outline-2 focus-visible:outline-amber-600"
+								>
+									<i class="fa-solid fa-route" aria-hidden="true"></i> Lihat Learning Path
+								</a>
+							</div>
+						{:else if purchaseBlock?.kind === 'locked'}
+							<div role="alert" class="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
+								<p class="flex items-start gap-2 text-sm font-bold text-amber-800">
+									<i class="fa-solid fa-lock mt-0.5" aria-hidden="true"></i> Course belum tersedia untuk dibeli
+								</p>
+								<p class="mt-1 text-xs text-amber-700">Selesaikan Course sebelumnya terlebih dahulu.</p>
+								<a
+									href={resolve('/user/kursusku')}
+									class="mt-2 inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600"
+								>
+									<i class="fa-solid fa-play" aria-hidden="true"></i> Lanjutkan Pembelajaran
+								</a>
+							</div>
+						{:else if formError}
 							<p role="alert" class="mt-3 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
 								<i class="fa-solid fa-circle-exclamation mt-0.5" aria-hidden="true"></i> {formError}
 							</p>

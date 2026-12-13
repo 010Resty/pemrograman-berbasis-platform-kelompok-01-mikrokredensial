@@ -87,7 +87,7 @@ export const en = {
 		back: 'Back'
 	},
 	home: {
-		badge: 'Micro-credential Platform',
+		badge: 'University of Madura Micro-credentials',
 		heroTitleA: 'Learn Today.',
 		heroTitleB: 'Shape',
 		heroTitleAccent: 'Your Future.',
@@ -157,6 +157,16 @@ export const en = {
 		freeSub: 'Zero cost to begin — pick a free course, study its materials, and earn a certificate once requirements are met.',
 		freeCtaAll: 'View all courses',
 		freeBadge: 'Free',
+		pathEyebrow: 'Career-ready Tracks',
+		pathTitle: 'Choose a Learning Path, not single courses',
+		pathSub:
+			'One package with a complete learning flow and branch choices — enroll once, follow step by step.',
+		pathCtaAll: 'View all paths',
+		pathCta: 'View Path',
+		pathCourses: 'courses',
+		pathGroups: 'groups',
+		pathMore: 'more',
+		pathEmpty: 'No published Learning Paths yet. Check back later.',
 		inspCardBadge: 'Sample',
 		inspCardName: 'Instructor Name',
 		inspCardField: 'Expertise · sample profile display',

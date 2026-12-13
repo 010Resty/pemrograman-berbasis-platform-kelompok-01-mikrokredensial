@@ -233,6 +233,7 @@ export const teacherCanAccessFile = async (
       .where(
         and(
           eq(courseInstructors.userId, teacherId),
+          eq(courseInstructors.isActive, true),
           inArray(courseInstructors.courseId, uniq)
         )
       ),
@@ -433,7 +434,7 @@ export const getInstructorReviewQueue = async (
     const links = await db
       .select({ courseId: courseInstructors.courseId })
       .from(courseInstructors)
-      .where(eq(courseInstructors.userId, viewerId));
+      .where(and(eq(courseInstructors.userId, viewerId), eq(courseInstructors.isActive, true)));
     const ids = new Set(links.map((l) => l.courseId));
     const created = await db
       .select({ id: courses.id })

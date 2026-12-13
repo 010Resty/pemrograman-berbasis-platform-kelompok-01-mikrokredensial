@@ -139,6 +139,8 @@ export const POST: RequestHandler = async ({ request, fetch }) => {
 	const moduleId = String(form.get('moduleId') || '');
 	const studentNim = String(form.get('studentNim') || '').trim().slice(0, 30);
 	const note = String(form.get('note') || '').trim().slice(0, 2000);
+	const rawPathEnrollment = String(form.get('pathEnrollmentId') || '').trim();
+	const pathEnrollmentId = /^\d+$/.test(rawPathEnrollment) ? Number(rawPathEnrollment) : null;
 
 	if (!(file instanceof File) || file.size === 0) {
 		return json(
@@ -229,8 +231,9 @@ export const POST: RequestHandler = async ({ request, fetch }) => {
 			);
 		}
 
-		// 2) Catat pengumpulan ke materi.
-		const subRes = await fetch(`${base}/api/v1/materials/${encodeURIComponent(materialId)}/submissions`, {
+		// 2) Catat pengumpulan ke materi (teruskan konteks Path bila ada untuk gate PATH_LOCKED).
+		const submitQuery = pathEnrollmentId ? `?pathEnrollmentId=${pathEnrollmentId}` : '';
+		const subRes = await fetch(`${base}/api/v1/materials/${encodeURIComponent(materialId)}/submissions${submitQuery}`, {
 			method: 'POST',
 			headers: { 'content-type': 'application/json', authorization: auth },
 			body: JSON.stringify({

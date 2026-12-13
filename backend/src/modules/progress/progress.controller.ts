@@ -11,6 +11,13 @@ import {
   unmarkComplete,
 } from "./progress.service";
 import { tryAutoIssueForMaterial } from "../certificates/certificate.service";
+import {
+  PathError,
+  assertPathUnlockedForMaterial,
+  getCourseCompletionInPath,
+  markCourseCompletedAndUnlock,
+} from "../learning-paths/learning-path.service";
+import { getCourseOfMaterial } from "../courses/curricula.service";
 
 const uid = (req: AuthenticatedRequest): number | null => {
   const id = Number(req.user?.id);
@@ -85,10 +92,37 @@ export const markHandler = async (
     const materialId = parsed.data.id;
     const userId = await guardMaterial(req, res, materialId);
     if (userId === null) return;
+    // Gate Path (opsional): bila ?pathEnrollmentId= dikirim, Course harus unlocked.
+    // Tanpa param = perilaku lama (kompat). Backend tetap sumber kebenaran.
+    const pathEnrollmentId = Number((req.query as Record<string, unknown>).pathEnrollmentId);
+    if (Number.isInteger(pathEnrollmentId) && pathEnrollmentId > 0) {
+      try {
+        await assertPathUnlockedForMaterial(userId, materialId, pathEnrollmentId);
+      } catch (e) {
+        if (e instanceof PathError && e.code === "PATH_LOCKED") {
+          res.status(403).json({ status: "error", message: e.message, code: e.code, data: null });
+          return;
+        }
+        throw e;
+      }
+    }
     const { alreadyCompleted } = await markComplete(userId, materialId);
     // Sertifikat terbit otomatis bila modul ini baru saja lengkap.
     // Best-effort: tidak pernah menggagalkan respons progres.
     const auto = await tryAutoIssueForMaterial(userId, materialId);
+    // Sinkron Path: bila Course dalam Path ini tuntas, tandai completed + unlock tetangga.
+    // Best-effort agar progres lama tidak pecah bila Path belum dipakai.
+    if (Number.isInteger(pathEnrollmentId) && pathEnrollmentId > 0) {
+      try {
+        const courseId = await getCourseOfMaterial(materialId);
+        if (courseId !== null) {
+          const completion = await getCourseCompletionInPath(pathEnrollmentId, courseId);
+          if (completion.eligible) await markCourseCompletedAndUnlock(pathEnrollmentId, courseId);
+        }
+      } catch (e) {
+        console.error("[path-progress] Gagal sinkron Path:", e);
+      }
+    }
     res.status(200).json({
       status: "success",
       message: alreadyCompleted ? "Progres sudah tercatat." : "Materi ditandai selesai.",

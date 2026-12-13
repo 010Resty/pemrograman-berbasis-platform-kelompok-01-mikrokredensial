@@ -4,8 +4,9 @@ class MyPayment {
   MyPayment({
     required this.id,
     required this.invoice,
-    required this.courseId,
-    required this.courseTitle,
+    this.courseId,
+    this.pathId,
+    this.courseTitle,
     required this.status,
     required this.amountExpected,
     this.amountPaid,
@@ -21,7 +22,8 @@ class MyPayment {
 
   final int id;
   final String invoice;
-  final int courseId;
+  final int? courseId;
+  final int? pathId;
   final String? courseTitle;
   final String status;
   final int amountExpected;
@@ -42,6 +44,7 @@ class MyPayment {
   bool get isPending => status == 'menunggu';
   bool get isRejected => status == 'ditolak';
   bool get isVerified => status == 'diverifikasi';
+  bool get isPathPackage => pathId != null;
 
   factory MyPayment.fromJson(Object? json) {
     final m = (json as Map?)?.cast<String, Object?>() ?? {};
@@ -51,7 +54,8 @@ class MyPayment {
     return MyPayment(
       id: asInt(m['id']),
       invoice: '${m['invoice'] ?? ''}',
-      courseId: asInt(m['courseId']),
+      courseId: asIntN(m['courseId']),
+      pathId: asIntN(m['pathId']),
       courseTitle: m['courseTitle'] as String?,
       status: '${m['status'] ?? ''}',
       amountExpected: asInt(m['amountExpected']),
@@ -105,10 +109,32 @@ class PaymentApi {
     );
   }
 
+  /// Pembelian paket Learning Path (Tahap 1): satu transaksi untuk semua Course.
+  Future<MyPayment> createPath(int pathId, {String gateway = 'doku'}) {
+    return _api.post<MyPayment>(
+      '/paths/$pathId/payments',
+      body: {'gateway': gateway},
+      fromData: MyPayment.fromJson,
+    );
+  }
+
   Future<MyPayment?> mine(int courseId) async {
     try {
       final data = await _api.get<Object?>(
         '/me/payments?courseId=$courseId',
+        (json) => json,
+      );
+      if (data == null) return null;
+      return MyPayment.fromJson(data);
+    } on ApiException {
+      return null;
+    }
+  }
+
+  Future<MyPayment?> minePath(int pathId) async {
+    try {
+      final data = await _api.get<Object?>(
+        '/me/payments?pathId=$pathId',
         (json) => json,
       );
       if (data == null) return null;

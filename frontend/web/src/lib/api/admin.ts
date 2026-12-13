@@ -143,6 +143,11 @@ export async function assignCourseInstructor(
 	});
 }
 
+/** Lepas pengampu dari kursus (DELETE /api/v1/admin/courses/:id/instructors/:userId). */
+export async function unassignCourseInstructor(courseId: number, userId: number): Promise<unknown> {
+	return req<unknown>(`/admin/courses/${courseId}/instructors/${userId}`, { method: 'DELETE' });
+}
+
 export interface AdminUserDetail extends AdminUser {
 	enrollmentCount: number;
 	certificateCount: number;

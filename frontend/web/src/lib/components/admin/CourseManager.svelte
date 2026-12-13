@@ -2,7 +2,6 @@
 	import { browser } from '$app/environment';
 	import { page as routePage } from '$app/state';
 	import { focusTrap } from '$lib/actions/focusTrap';
-	import PageHeader from '$lib/components/ui/PageHeader.svelte';
 	import Pagination from '$lib/components/Pagination.svelte';
 	import WarningModal from '$lib/components/WarningModal.svelte';
 	import {
@@ -168,11 +167,16 @@
 		const title = f.title.trim();
 		if (title.length < 10) return 'Judul kursus minimal 10 karakter.';
 		if (title.length > 120) return 'Judul kursus maksimal 120 karakter.';
-		if (!CATEGORIES.includes(f.category)) return 'Pilih kategori yang valid.';
-		if (!LEVELS.includes(f.level)) return 'Pilih level yang valid.';
-		const durationMonths = Number(f.duration);
-		if (!Number.isInteger(durationMonths) || durationMonths < 1 || durationMonths > 36)
-			return 'Durasi harus bilangan bulat 1–36 bulan.';
+		// Kategori opsional (kosong = belum dikategorikan, dilengkapi kemudian).
+		// Bila diisi wajib pilih dari daftar resmi server.
+		if (f.category && !CATEGORIES.includes(f.category)) return 'Pilih kategori yang valid.';
+		if (f.level && !LEVELS.includes(f.level)) return 'Pilih level yang valid.';
+		// Durasi opsional; bila diisi 1–36 bulan.
+		if (f.duration.trim()) {
+			const durationMonths = Number(f.duration);
+			if (!Number.isInteger(durationMonths) || durationMonths < 1 || durationMonths > 36)
+				return 'Durasi harus bilangan bulat 1–36 bulan.';
+		}
 		const description = f.description.trim();
 		if (description.length < 30) return 'Deskripsi minimal 30 karakter.';
 		if (description.length > 5000) return 'Deskripsi maksimal 5000 karakter.';
@@ -182,38 +186,44 @@
 			(cover.length > 500 || !(cover.startsWith('/') || /^https?:\/\/.+/i.test(cover)))
 		)
 			return 'URL sampul tidak valid (kosongkan, atau pakai path /api… / http(s) maks 500 karakter).';
-		if (!PERIODS.some((p) => p.value === f.period)) return 'Pilih periode yang valid.';
+		if (f.period && !PERIODS.some((p) => p.value === f.period)) return 'Pilih periode yang valid.';
 		const startMonth = f.startMonth.trim();
-		if (!startMonth) return 'Bulan mulai wajib diisi.';
-		if (startMonth.length > 100) return 'Bulan mulai maksimal 100 karakter.';
-		const priceNominal = Number(f.price);
-		if (!Number.isInteger(priceNominal) || priceNominal < 0)
-			return 'Harga harus bilangan bulat ≥ 0 (0 = gratis).';
+		if (startMonth && startMonth.length > 100) return 'Bulan mulai maksimal 100 karakter.';
+		// Harga opsional; kosong = 0 (gratis). Bila diisi wajib int ≥0.
+		if (f.price.trim()) {
+			const priceNominal = Number(f.price);
+			if (!Number.isInteger(priceNominal) || priceNominal < 0)
+				return 'Harga harus bilangan bulat ≥ 0 (0 = gratis).';
+		}
 		const outcomes = f.outcomes.map((o) => o.trim()).filter(Boolean);
-		if (outcomes.length < 2) return 'Minimal 2 capaian pembelajaran.';
 		if (outcomes.length > 20) return 'Maksimal 20 capaian pembelajaran.';
 		if (outcomes.some((o) => o.length < 10))
 			return 'Setiap capaian pembelajaran minimal 10 karakter.';
 		const tools = f.tools.map((t) => t.trim()).filter(Boolean);
-		if (tools.length < 1) return 'Minimal 1 alat/bahan.';
 		if (tools.length > 20) return 'Maksimal 20 alat/bahan.';
 		return null;
 	}
 
 	function buildPayload(f: CourseFormState): CreateCourseInput {
-		return {
+		// Buat cepat: hanya judul + deskripsi yang wajib; lainnya opsional.
+		// Kosong = jangan kirim (server pakai default: kategori NULL, level Pemula,
+		// duration NULL, period upcoming, startMonth NULL, price 0, outcomes/tools []).
+		const payload: CreateCourseInput = {
 			title: f.title.trim(),
-			category: f.category,
-			level: f.level,
-			durationMonths: Number(f.duration),
-			description: f.description.trim(),
-			coverUrl: f.cover.trim() || null,
-			period: f.period as 'upcoming' | 'ongoing' | 'ended',
-			startMonth: f.startMonth.trim(),
-			priceNominal: Number(f.price),
-			outcomes: f.outcomes.map((o) => o.trim()).filter(Boolean),
-			tools: f.tools.map((t) => t.trim()).filter(Boolean)
+			description: f.description.trim()
 		};
+		if (f.category.trim()) payload.category = f.category.trim();
+		if (f.level.trim()) payload.level = f.level.trim();
+		if (f.duration.trim()) payload.durationMonths = Number(f.duration);
+		if (f.cover.trim()) payload.coverUrl = f.cover.trim();
+		if (f.period.trim()) payload.period = f.period.trim() as 'upcoming' | 'ongoing' | 'ended';
+		if (f.startMonth.trim()) payload.startMonth = f.startMonth.trim();
+		if (f.price.trim()) payload.priceNominal = Number(f.price);
+		const outcomes = f.outcomes.map((o) => o.trim()).filter(Boolean);
+		if (outcomes.length > 0) payload.outcomes = outcomes;
+		const tools = f.tools.map((t) => t.trim()).filter(Boolean);
+		if (tools.length > 0) payload.tools = tools;
+		return payload;
 	}
 
 	function createFormState(): CourseFormState {
@@ -601,23 +611,21 @@
 	}
 </script>
 
-<svelte:head>
-	<title>Kursus — Admin Aristoteles</title>
-	<meta name="description" content="Kelola kursus mikrokredensial Aristoteles." />
-</svelte:head>
-
-<div class="page-wrap page-stack">
-	<PageHeader
-		eyebrow="Admin · Kursus"
-		title="Kursus"
-		description={`${courses.length} kursus ditampilkan${!loading && !loadError && courses.length >= 100 ? ' (maks 100 pertama — persempit pencarian bila kurang)' : ''}.`}
-	>
-		{#snippet actions()}
-			<button type="button" bind:this={addBtn} onclick={openAdd} class="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-xs font-bold text-white shadow-lg shadow-emerald-600/25 transition-colors hover:bg-emerald-700 focus-visible:outline-2 focus-visible:outline-emerald-600">
-				<i class="fa-solid fa-plus" aria-hidden="true"></i> Buat Kursus
-			</button>
-		{/snippet}
-	</PageHeader>
+<div>
+	<div class="flex flex-wrap items-center justify-between gap-2">
+		<div>
+			<h2 class="flex items-center gap-2 text-sm font-bold text-slate-900">
+				<i class="fa-solid fa-layer-group text-blue-600" aria-hidden="true"></i> Kelola Course
+			</h2>
+			<p class="mt-0.5 text-xs text-slate-500">
+				Tambah, ubah, hapus, dan tugaskan pengampu. Hanya admin yang bisa menambah/menghapus
+				Course; guru mengelola isi (modul &amp; materi) di Course yang menjadi tanggung jawabnya.
+			</p>
+		</div>
+		<button type="button" bind:this={addBtn} onclick={openAdd} class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-bold text-white shadow-lg shadow-emerald-600/25 transition-colors hover:bg-emerald-700 focus-visible:outline-2 focus-visible:outline-emerald-600">
+			<i class="fa-solid fa-plus" aria-hidden="true"></i> Buat Kursus
+		</button>
+	</div>
 
 	{#if notice}
 		<p
@@ -766,7 +774,7 @@
 		<div class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/50 p-4" role="dialog" aria-modal="true" aria-labelledby="add-course-title" tabindex="-1" use:focusTrap={{ onEscape: () => closeAdd() }} onclick={(e) => { if (e.target === e.currentTarget) closeAdd(); }}>
 			<form onsubmit={submitAdd} class="my-8 w-full max-w-2xl rounded-2xl bg-white p-6 shadow-2xl" novalidate>
 				<h2 id="add-course-title" class="text-lg font-bold text-slate-900">Buat Kursus</h2>
-				<p class="mt-0.5 text-xs text-slate-500">Kursus baru tersimpan sebagai Draf. Anda otomatis menjadi pengampu.</p>
+				<p class="mt-0.5 text-xs text-slate-500">Buat cepat: hanya judul + deskripsi yang wajib. Sisanya opsional, dilengkapi kemudian. Tersimpan sebagai Draf.</p>
 				{#if formError}
 					<p role="alert" class="mt-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-red-700">{formError}</p>
 				{/if}
@@ -778,7 +786,7 @@
 					</div>
 					<div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
 						<div>
-							<label for="course-cat" class="mb-1 block text-xs font-bold text-slate-700">Kategori <span class="text-red-500" aria-hidden="true">*</span></label>
+							<label for="course-cat" class="mb-1 block text-xs font-bold text-slate-700">Kategori <span class="font-medium text-slate-400">(opsional)</span></label>
 							<select id="course-cat" bind:value={cCategory} class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 focus:border-emerald-500 focus:outline-none">
 								<option value="">Pilih…</option>
 								{#each CATEGORIES as cat (cat)}
@@ -787,7 +795,7 @@
 							</select>
 						</div>
 						<div>
-							<label for="course-level" class="mb-1 block text-xs font-bold text-slate-700">Level <span class="text-red-500" aria-hidden="true">*</span></label>
+							<label for="course-level" class="mb-1 block text-xs font-bold text-slate-700">Level <span class="font-medium text-slate-400">(opsional)</span></label>
 							<select id="course-level" bind:value={cLevel} class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 focus:border-emerald-500 focus:outline-none">
 								{#each LEVELS as lv (lv)}
 									<option value={lv}>{lv}</option>
@@ -795,7 +803,7 @@
 							</select>
 						</div>
 						<div>
-							<label for="course-duration" class="mb-1 block text-xs font-bold text-slate-700">Durasi (bulan) <span class="text-red-500" aria-hidden="true">*</span></label>
+							<label for="course-duration" class="mb-1 block text-xs font-bold text-slate-700">Durasi (bulan) <span class="font-medium text-slate-400">(opsional)</span></label>
 							<input id="course-duration" type="number" min="1" max="36" step="1" bind:value={cDuration} placeholder="cth. 3" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none" />
 						</div>
 					</div>
@@ -806,7 +814,7 @@
 					</div>
 					<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
 						<div>
-							<label for="course-period" class="mb-1 block text-xs font-bold text-slate-700">Periode <span class="text-red-500" aria-hidden="true">*</span></label>
+							<label for="course-period" class="mb-1 block text-xs font-bold text-slate-700">Periode <span class="font-medium text-slate-400">(opsional)</span></label>
 							<select id="course-period" bind:value={cPeriod} class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 focus:border-emerald-500 focus:outline-none">
 								{#each PERIODS as p (p.value)}
 									<option value={p.value}>{p.label}</option>
@@ -814,13 +822,13 @@
 							</select>
 						</div>
 						<div>
-							<label for="course-start" class="mb-1 block text-xs font-bold text-slate-700">Bulan mulai <span class="text-red-500" aria-hidden="true">*</span></label>
+							<label for="course-start" class="mb-1 block text-xs font-bold text-slate-700">Bulan mulai <span class="font-medium text-slate-400">(opsional)</span></label>
 							<input id="course-start" type="text" bind:value={cStartMonth} placeholder="cth. Jan 2026" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none" />
 						</div>
 					</div>
 					<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
 						<div>
-							<label for="course-price" class="mb-1 block text-xs font-bold text-slate-700">Harga nominal (Rp) <span class="text-red-500" aria-hidden="true">*</span></label>
+							<label for="course-price" class="mb-1 block text-xs font-bold text-slate-700">Harga nominal (Rp) <span class="font-medium text-slate-400">(opsional, kosong = gratis)</span></label>
 							<input id="course-price" type="number" min="0" step="1" bind:value={cPrice} placeholder="cth. 0" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none" />
 							<p class="mt-1 text-[11px] text-slate-400">0 = gratis.</p>
 						</div>
@@ -830,7 +838,7 @@
 						</div>
 					</div>
 					<div>
-						<span id="course-outcomes-label" class="mb-1 block text-xs font-bold text-slate-700">Capaian pembelajaran <span class="text-red-500" aria-hidden="true">*</span> <span class="font-medium text-slate-400">(min 2, tiap ≥ 10 karakter)</span></span>
+						<span id="course-outcomes-label" class="mb-1 block text-xs font-bold text-slate-700">Capaian pembelajaran <span class="font-medium text-slate-400">(opsional, tiap ≥ 10 karakter)</span></span>
 						<div class="space-y-2" role="group" aria-labelledby="course-outcomes-label">
 							{#each cOutcomes as _, i (i)}
 								<div class="flex gap-2">
@@ -848,7 +856,7 @@
 						</div>
 					</div>
 					<div>
-						<span id="course-tools-label" class="mb-1 block text-xs font-bold text-slate-700">Alat/bahan <span class="text-red-500" aria-hidden="true">*</span> <span class="font-medium text-slate-400">(min 1)</span></span>
+						<span id="course-tools-label" class="mb-1 block text-xs font-bold text-slate-700">Alat/bahan <span class="font-medium text-slate-400">(opsional)</span></span>
 						<div class="space-y-2" role="group" aria-labelledby="course-tools-label">
 							{#each cTools as _, i (i)}
 								<div class="flex gap-2">

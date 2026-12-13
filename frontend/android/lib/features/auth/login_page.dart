@@ -3,20 +3,24 @@ import 'package:flutter/material.dart';
 import '../../core/api_client.dart';
 import '../../core/session.dart';
 import '../../theme/app_tokens.dart';
-import '../../widgets/google_g_icon.dart';
 import 'auth_scaffold.dart';
 import 'auth_widgets.dart';
 
 /// Masuk dengan email + password (sama kontrak dengan web).
 /// Tampilan mengikuti mockup: badge peran, kartu form putih, CTA panah,
-/// SSO (segera hadir — jujur, tanpa sukses palsu), tautan daftar, footnote.
+/// login UNIRA via halaman NIM, tautan daftar, footnote.
 class LoginPage extends StatefulWidget {
   const LoginPage(
-      {super.key, required this.session, required this.onRegister, required this.onForgot});
+      {super.key,
+      required this.session,
+      required this.onRegister,
+      required this.onForgot,
+      required this.onUnira});
 
   final SessionManager session;
   final VoidCallback onRegister;
   final VoidCallback onForgot;
+  final VoidCallback onUnira;
 
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -49,15 +53,6 @@ class _LoginPageState extends State<LoginPage> {
     } on ApiException catch (e) {
       setState(() => _error = friendlyAuthError(e));
     }
-  }
-
-  void _ssoUnavailable() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-            'Masuk SSO kampus belum tersedia — gunakan email & kata sandi.'),
-      ),
-    );
   }
 
   @override
@@ -149,23 +144,10 @@ class _LoginPageState extends State<LoginPage> {
               ),
               const SizedBox(height: AppSpacing.md),
               OutlinedButton.icon(
-                onPressed: _ssoUnavailable,
-                icon: const GoogleGIcon(size: 18),
-                label: const Text('Masuk dengan Akun Google Kampus'),
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(48),
-                  foregroundColor: Colors.black87,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppRadius.lg),
-                  ),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              OutlinedButton.icon(
-                onPressed: _ssoUnavailable,
+                onPressed: widget.onUnira,
                 icon: const Icon(Icons.account_balance_outlined,
                     color: AppColors.primary),
-                label: const Text('SSO Universitas Terintegrasi'),
+                label: const Text('Masuk dengan NIM UNIRA'),
                 style: OutlinedButton.styleFrom(
                   minimumSize: const Size.fromHeight(48),
                   foregroundColor: Colors.black87,

@@ -442,6 +442,7 @@ describe("verifikasi publik", () => {
       "instructorName",
       "issuedAt",
       "moduleTitle",
+      "pathEnrollmentId",
       "recipientName",
       "revokeReason",
       "revokedAt",

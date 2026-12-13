@@ -18,6 +18,7 @@ import '../catalog/kursusku_page.dart';
 import '../certificate/certificates_page.dart';
 import '../learning/enrollment_api.dart';
 import '../learning/progress_api.dart';
+import '../path/path_catalog_page.dart';
 import '../payment/payment_history_page.dart';
 import '../promo/promo_page.dart';
 import '../catalog/catalog_page.dart';
@@ -536,6 +537,9 @@ class _StudentDashboardState extends State<StudentDashboard> {
       _Shortcut(Icons.library_books_outlined, 'Semua\nKursus',
           AppColors.primarySoft, AppColors.primaryContainer,
           () => _openTabOrPush(1, CatalogPage(api: widget.api))),
+      _Shortcut(Icons.route_outlined, 'Learning\nPath',
+          AppColors.warningSoft, AppColors.warning,
+          () => _push(PathCatalogPage(api: widget.api))),
       _Shortcut(Icons.school_outlined, 'Kursus\nSaya',
           AppColors.infoSoft, AppColors.info,
           () => _openTabOrPush(2, KursuskuPage(api: widget.api))),

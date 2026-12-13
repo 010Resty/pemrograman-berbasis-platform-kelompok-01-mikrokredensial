@@ -16,6 +16,7 @@
 		moduleId = '',
 		moduleTitle = '',
 		courseTitle = '',
+		pathEnrollmentId,
 		onSubmit
 	}: {
 		assignment: AssignmentDetail;
@@ -24,6 +25,7 @@
 		moduleId?: string;
 		moduleTitle?: string;
 		courseTitle?: string;
+		pathEnrollmentId?: number | null;
 		onSubmit?: (submission: AssignmentSubmission) => void;
 	} = $props();
 
@@ -53,7 +55,7 @@
 			return;
 		}
 		let cancelled = false;
-		fetchTaskStatus(mid)
+		fetchTaskStatus(mid, pathEnrollmentId ? { pathEnrollmentId } : undefined)
 			.then((s) => {
 				if (!cancelled) {
 					taskStatus = s;
@@ -176,7 +178,8 @@
 			// Nama dari sesi login; NIM dari input manual (maks 30, opsional).
 			studentName: sessionName,
 			studentNim: studentNim.trim().slice(0, 30),
-			note: note.trim()
+			note: note.trim(),
+			...(pathEnrollmentId ? { pathEnrollmentId } : {})
 		};
 		phase = { kind: 'uploading', file, previewUrl: url, progress: 0 };
 		try {

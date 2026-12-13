@@ -17,6 +17,7 @@ import patunganRoutes from "./modules/patungan/patungan.routes";
 import profileRoutes from "./modules/profile/profile.routes";
 import applicationRoutes from "./modules/applications/application.routes";
 import dashboardRoutes from "./modules/dashboard/dashboard.routes";
+import learningPathRoutes from "./modules/learning-paths/learning-path.routes";
 import { uploadsRouter, filesRouter } from "./modules/uploads/upload.routes";
 import express, { Application, Request, Response, NextFunction } from "express";
 import cors from "cors";
@@ -113,6 +114,8 @@ app.use("/api/v1", progressRoutes);
 app.use("/api/v1", quizRoutes);
 // Enrollment & akses kursus (pendaftaran mandiri gratis, grant/revoke admin)
 app.use("/api/v1", enrollmentRoutes);
+// Learning Path branching DAG (admin kelola, peserta enroll/select cabang)
+app.use("/api/v1", learningPathRoutes);
 // Pengumpulan & penilaian tugas (riwayat append-only, lulus ditentukan server)
 app.use("/api/v1", submissionRoutes);
 // Sertifikat per modul (kelayakan, penerbitan idempoten, verifikasi, cabut)

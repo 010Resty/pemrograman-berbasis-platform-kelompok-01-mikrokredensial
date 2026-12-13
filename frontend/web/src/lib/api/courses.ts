@@ -66,18 +66,19 @@ function req<T>(path: string, options: { method?: string; body?: unknown } = {})
 	});
 }
 
+/** Minimal: judul + deskripsi. Sisanya opsional (diisi admin/edit menyusul). */
 export interface CreateCourseInput {
 	title: string;
-	category: string;
-	level: string;
-	durationMonths: number;
 	description: string;
+	category?: string;
+	level?: string;
+	durationMonths?: number;
 	coverUrl?: string | null;
 	period?: 'upcoming' | 'ongoing' | 'ended';
-	startMonth: string;
-	priceNominal: number;
-	outcomes: string[];
-	tools: string[];
+	startMonth?: string;
+	priceNominal?: number;
+	outcomes?: string[];
+	tools?: string[];
 }
 
 /** Status publikasi server → label UI halaman instruktur. */
@@ -203,7 +204,7 @@ export async function updateCourse(
 	return (data as { course?: BackendCourse }).course ?? (data as BackendCourse);
 }
 
-/** Hapus kursus + seluruh tree di server (teacher pemilik/pengampu, admin). */
+/** Hapus kursus + seluruh tree di server (admin saja, K-01 kurikulum). */
 export async function deleteCourse(id: number): Promise<void> {
 	await req(`/courses/${id}`, { method: 'DELETE' });
 }
@@ -275,6 +276,14 @@ export async function fetchMaterialsBySub(subId: number): Promise<BackendMateria
 	return Array.isArray(data) ? data : ((data as { materials?: BackendMaterial[] }).materials ?? []);
 }
 
+/** Daftar materi langsung di bawah modul (flat Tahap 8, tanpa sub-modul). */
+export async function fetchModuleMaterials(moduleId: number): Promise<BackendMaterial[]> {
+	const data = await req<{ materials?: BackendMaterial[] } | BackendMaterial[]>(
+		`/modules/${moduleId}/materials`
+	);
+	return Array.isArray(data) ? data : ((data as { materials?: BackendMaterial[] }).materials ?? []);
+}
+
 export async function createMaterial(
 	subId: number,
 	input: {
@@ -287,6 +296,28 @@ export async function createMaterial(
 ): Promise<BackendMaterial> {
 	const data = await req<{ material?: BackendMaterial } | BackendMaterial>(
 		`/submodules/${subId}/materials`,
+		{ method: 'POST', body: input }
+	);
+	return (data as { material?: BackendMaterial }).material ?? (data as unknown as BackendMaterial);
+}
+
+/**
+ * Buat materi langsung di bawah modul (flat Tahap 8, tanpa sub-modul).
+ * Jalur utama baru: POST /modules/:mid/materials (subModuleId NULL).
+ * Jalur lama via sub-modul Deprecated (Sunset 01 Mar 2027).
+ */
+export async function createMaterialFlat(
+	moduleId: number,
+	input: {
+		title: string;
+		type: string;
+		duration?: string | null;
+		content: string;
+		position: number;
+	}
+): Promise<BackendMaterial> {
+	const data = await req<{ material?: BackendMaterial } | BackendMaterial>(
+		`/modules/${moduleId}/materials`,
 		{ method: 'POST', body: input }
 	);
 	return (data as { material?: BackendMaterial }).material ?? (data as unknown as BackendMaterial);

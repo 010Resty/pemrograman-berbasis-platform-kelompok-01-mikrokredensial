@@ -1,0 +1,27 @@
+﻿{
+  "$schema": "https://opencode.ai/config.json",
+  "provider": {
+    "djava": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "djava.cc",
+      "options": {
+        "baseURL": "https://api.djava.cc/v1",
+        "apiKey": "{env:DJAVA_API_KEY}"
+      },
+      "models": {
+        "djava/deepseek-4.1-flash-7": { "name": "DeepSeek 4.1 Flash 7" },
+        "djava/deepseek-4.1-flash-8": { "name": "DeepSeek 4.1 Flash 8" }
+      }
+    }
+  },
+  "models": {
+  "djava/deepseek-4.1-flash-7": {
+    "name": "DeepSeek 4.1 Flash 7",
+    "options": { "stream": false }
+  },
+  "djava/deepseek-4.1-flash-8": {
+    "name": "DeepSeek 4.1 Flash 8",
+    "options": { "stream": false }
+  }
+}
+}

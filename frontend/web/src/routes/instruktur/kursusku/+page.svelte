@@ -11,7 +11,6 @@
 		type CoursePeriod as MetaPeriod
 	} from '$lib/data/course-meta';
 	import {
-		deleteCourse,
 		toCourseView,
 		markServerKelola,
 		type BackendCourse
@@ -19,11 +18,8 @@
 	import PromoProposeModal from '$lib/components/instruktur/PromoProposeModal.svelte';
 	import {
 		loadMyCourses,
-		loadCourseTree,
-		invalidateMyCourses,
-		invalidateCourseTree
+		loadCourseTree
 	} from '$lib/stores/instructor-courses.svelte';
-	import WarningModal from '$lib/components/WarningModal.svelte';
 	import { toast } from '$lib/stores/toast.svelte';
 
 	type Status = 'all' | 'Aktif' | 'Draft' | 'Diarsipkan';
@@ -41,12 +37,6 @@
 	let loading = $state(true);
 	let loadError = $state('');
 
-	/** State hapus kursus (konfirmasi via WarningModal pola proyek). */
-	let showDelete = $state(false);
-	let deleting = $state(false);
-	let deleteTarget = $state<{ id: number; title: string } | null>(null);
-	let deleteError = $state('');
-
 	/** State ajukan kursus ke promo (approve admin sebelum tampil). */
 	let promoModalOpen = $state(false);
 	let promoCourse = $state<{ id: number; title: string } | null>(null);
@@ -54,35 +44,6 @@
 	function openPromoModal(course: { id: number; title: string }): void {
 		promoCourse = course;
 		promoModalOpen = true;
-	}
-
-	function askDeleteCourse(id: number, title: string): void {
-		deleteTarget = { id, title };
-		deleteError = '';
-		showDelete = true;
-	}
-
-	async function confirmDeleteCourse(): Promise<void> {
-		if (!deleteTarget || deleting) return;
-		deleting = true;
-		deleteError = '';
-		try {
-			await deleteCourse(deleteTarget.id);
-			const removed = deleteTarget.id;
-			const removedTitle = deleteTarget.title;
-			serverCourses = serverCourses.filter((c) => c.id !== removed);
-			// Mutasi sukses: invalidasi cache domain agar kunjungan berikutnya baca server.
-			invalidateMyCourses();
-			invalidateCourseTree(removed);
-			deleteTarget = null;
-			showDelete = false;
-			toast.success(`Kursus “${removedTitle}” dihapus.`);
-		} catch (e) {
-			deleteError = e instanceof Error ? e.message : 'Gagal menghapus kursus.';
-			toast.error(deleteError);
-		} finally {
-			deleting = false;
-		}
 	}
 
 	async function load(): Promise<void> {
@@ -239,17 +200,8 @@
 	<PageHeader
 		eyebrow="Menu Utama · Kursusku"
 		title="Kursusku"
-		description={`${serverCourses.length} kursus kamu ampu · ${serverCourses.reduce((n, c) => n + c.modules.length, 0)} modul · ${serverCourses.reduce((n, c) => n + c.totalMaterials, 0)} materi.`}
-	>
-		{#snippet actions()}
-			<a
-				href={resolve('/instruktur/kursusku/tambah')}
-				class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-bold text-white transition-all duration-200 ease-smooth hover:bg-blue-700 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-blue-600"
-			>
-				<i class="fa-solid fa-plus" aria-hidden="true"></i> Buat Kursus Baru
-			</a>
-		{/snippet}
-	</PageHeader>
+		description={`${serverCourses.length} kursus kamu ampu · ${serverCourses.reduce((n, c) => n + c.modules.length, 0)} modul · ${serverCourses.reduce((n, c) => n + c.totalMaterials, 0)} materi. Kursus dibuat oleh admin; tugasmu mengelola materi di dalamnya.`}
+	/>
 
 	<div
 		class="grid grid-cols-1 gap-4 sm:grid-cols-3"
@@ -462,15 +414,6 @@
 								<i class="fa-solid fa-arrow-right shrink-0 text-xs opacity-80" aria-hidden="true"
 								></i>
 							</a>
-							<button
-								type="button"
-								onclick={() => askDeleteCourse(course.id, course.title)}
-								aria-label={`Hapus kursus ${course.title}`}
-								title="Hapus kursus beserta seluruh kurikulumnya"
-								class="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl border border-red-200 text-red-600 transition-colors duration-200 ease-smooth hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-red-600"
-							>
-								<i class="fa-solid fa-trash-can" aria-hidden="true"></i>
-							</button>
 						</div>
 						<button
 							type="button"
@@ -484,15 +427,6 @@
 			{/each}
 		</div>
 	{/if}
-
-	{#if deleteError}
-		<p
-			role="alert"
-			class="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-700"
-		>
-			<i class="fa-solid fa-triangle-exclamation mr-1.5" aria-hidden="true"></i>{deleteError}
-		</p>
-	{/if}
 </div>
 
 <PromoProposeModal
@@ -503,20 +437,4 @@
 		promoCourse = null;
 	}}
 	onsuccess={(title) => toast.success(`“${title}” diajukan ke promo, menunggu persetujuan admin.`)}
-/>
-
-<WarningModal
-	bind:open={showDelete}
-	type="danger"
-	title="Hapus kursus ini?"
-	message={deleteTarget
-		? `“${deleteTarget.title}” beserta seluruh modul, sub-modul, dan materinya akan dihapus permanen dan tidak bisa dikembalikan.`
-		: 'Kursus beserta seluruh kurikulumnya akan dihapus permanen.'}
-	confirmText="Ya, hapus kursus"
-	cancelText="Batal"
-	confirmAriaLabel={deleteTarget
-		? `Konfirmasi hapus kursus ${deleteTarget.title}`
-		: 'Konfirmasi hapus kursus'}
-	loading={deleting}
-	onconfirm={() => void confirmDeleteCourse()}
 />

@@ -152,12 +152,10 @@
 						<div class="px-6 pb-6 text-center">
 							<i class="fa-solid fa-folder-open mb-2 text-2xl text-slate-300" aria-hidden="true"></i>
 							<p class="text-sm font-semibold text-slate-600">Belum ada kursus yang kamu ampu.</p>
-							<a
-								href="/instruktur/kursusku/tambah"
-								class="mt-3 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600"
-							>
-								<i class="fa-solid fa-plus" aria-hidden="true"></i> Buat Kursus Baru
-							</a>
+							<p class="mx-auto mt-1 max-w-md text-xs text-slate-500">
+								Kursus dibuat oleh admin dan ditugaskan kepadamu. Hubungi admin bila ada
+								materi yang perlu kamu kelola.
+							</p>
 						</div>
 					{:else}
 						<div class="divide-y divide-slate-100">

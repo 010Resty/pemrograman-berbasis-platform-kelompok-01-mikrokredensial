@@ -16,15 +16,36 @@
 		fetchPublicCourseList,
 		type BackendCourse
 	} from '$lib/api/courses';
-	import { fileUrl } from '$lib/api/courses';
-	import { buildSrcSet } from '$lib/api/responsive';
+	import { fetchPathDetail, fetchPaths } from '$lib/api/learning-paths';
+	import PathLandingCard from '$lib/components/learning-path/PathLandingCard.svelte';
 
 	const COVER_FALLBACK =
 		'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=800&q=80';
 
 	/* ---------- Sorotan beranda (hero + keunggulan + promosi instruktur) ---------- */
 	/** Data awal dari server load (SSR) agar crawler menerima konten, bukan skeleton. */
-	let { data }: { data: { origin: string; spot: BackendCourse[] } } = $props();
+	/** Satu grup + daftar nama kursusnya untuk kartu landing. */
+	interface LandingCardGroup {
+		id: number;
+		title: string;
+		courses: string[];
+	}
+
+	/** Learning Path versi ringkas untuk kartu landing (dibentuk di server & browser). */
+	interface LandingPathView {
+		id: number;
+		slug: string;
+		title: string;
+		description: string | null;
+		coverImage: string | null;
+		priceLabel: string;
+		priceNominal: number;
+		courseCount: number;
+		courses: string[];
+		groups: LandingCardGroup[];
+	}
+
+	let { data }: { data: { origin: string; spot: BackendCourse[]; paths: LandingPathView[] } } = $props();
 	const lang: Locale = $derived(page.params.lang === 'en' ? 'en' : 'id');
 	// svelte-ignore state_referenced_locally -- seed SSR: snapshot awal, update via fetch browser
 	let spotCourses = $state<BackendCourse[]>(data.spot);
@@ -78,13 +99,82 @@
 		} else {
 			void loadSorotan();
 		}
+		if (landingPaths.length === 0) {
+			void loadLandingPaths();
+		}
 	});
 
 	/** Sorotan utama hero: kursus terbit pertama dari katalog nyata. */
 	const featuredCourse = $derived(spotCourses[0] ?? null);
 
 	/** Kursus gratis (priceNominal 0) dari data backend asli — tanpa mock. */
-	const freeCourses = $derived(spotCourses.filter((c) => (c.priceNominal ?? 0) === 0).slice(0, 3));
+	/** Learning Path terbit (maks 3) beserta isi cabangnya untuk kartu landing. */
+	// svelte-ignore state_referenced_locally -- seed SSR: snapshot awal, update via fetch browser
+	// svelte-ignore state_referenced_locally -- seed SSR: snapshot awal, update via fetch browser
+	let landingPaths = $state<LandingPathView[]>(data.paths);
+	// svelte-ignore state_referenced_locally -- seed SSR: snapshot awal, update via fetch browser
+	let pathsLoading = $state(data.paths.length === 0);
+	let pathsSeq = 0;
+
+	async function loadLandingPaths(): Promise<void> {
+		const my = ++pathsSeq;
+		pathsLoading = true;
+		try {
+			const list = await fetchPaths();
+			const pubs = list.paths.filter((p) => p.status === 'published').slice(0, 3);
+			let titles = new Map<number, string>();
+			try {
+				const cs = await fetchPublicCourseList({ status: 'published', limit: 100 });
+				titles = new Map(cs.map((c) => [c.id, c.title]));
+			} catch {
+				titles = new Map();
+			}
+			const out: LandingPathView[] = [];
+			for (const p of pubs) {
+				if (my !== pathsSeq) return;
+				try {
+					const d = await fetchPathDetail(p.id);
+					const courseByNode = new Map(d.nodes.map((n) => [n.id, n.courseId]));
+					const seen: string[] = [];
+					const pushName = (courseId: number | undefined) => {
+						if (courseId === undefined) return;
+						const nm = titles.get(courseId) ?? `Course #${courseId}`;
+						if (!seen.includes(nm)) seen.push(nm);
+					};
+					for (const n of d.nodes) pushName(n.courseId);
+					out.push({
+						id: p.id,
+						slug: p.slug,
+						title: p.title,
+						description: p.description,
+						coverImage: p.coverImage,
+						priceLabel: p.priceLabel,
+						priceNominal: p.priceNominal,
+						courseCount: new Set(d.nodes.map((n) => n.courseId)).size,
+						courses: seen,
+						groups: d.groups.map((g) => {
+							const names: string[] = [];
+							for (const o of d.options.filter((x) => x.groupId === g.id)) {
+								const cid = courseByNode.get(o.entryNodeId);
+								const nm = cid !== undefined ? (titles.get(cid) ?? `Course #${cid}`) : null;
+								if (nm && !names.includes(nm)) names.push(nm);
+							}
+							return { id: g.id, title: g.title, courses: names };
+						})
+					});
+				} catch {
+					// Lewati Path yang gagal dimuat; jangan gagalkan seluruh section.
+				}
+			}
+			if (my !== pathsSeq) return;
+			landingPaths = out;
+		} catch (e) {
+			if (my !== pathsSeq) return;
+			toast.error(e instanceof Error ? e.message : t(lang, 'home.spotFailTitle'));
+		} finally {
+			if (my === pathsSeq) pathsLoading = false;
+		}
+	}
 
 	const keunggulan = $derived([
 		{
@@ -312,9 +402,9 @@
 		</div>
 	</section>
 
-	<!-- Kursus gratis (data backend asli; sembunyi bila tidak ada) -->
-	{#if spotLoading}
-		<section aria-label={t(lang, 'home.freeTitle')} class="border-b border-mist bg-white">
+	<!-- Learning Path (data backend asli; sembunyi bila tidak ada) -->
+	{#if pathsLoading}
+		<section aria-label={t(lang, 'home.pathTitle')} class="border-b border-mist bg-white">
 			<div class="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
 				<div class="grid grid-cols-1 gap-5 md:grid-cols-3" role="status" aria-label={t(lang, 'catalog.loadingAria')}>
 					{#each [1, 2, 3] as i (i)}
@@ -329,75 +419,47 @@
 				</div>
 			</div>
 		</section>
-	{:else if freeCourses.length > 0}
-		<section aria-labelledby="free-heading" class="border-b border-mist bg-white">
+	{:else if landingPaths.length > 0}
+		<section aria-labelledby="path-heading" class="border-b border-mist bg-white">
 			<div class="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-16">
 				<div use:reveal class="flex flex-wrap items-end justify-between gap-4">
 					<div class="max-w-2xl">
 						<p class="flex items-center gap-3 font-heading text-xs font-bold tracking-[0.18em] text-teal uppercase">
 							<span class="h-px w-8 bg-teal" aria-hidden="true"></span>
-							{t(lang, 'home.freeEyebrow')}
+							{t(lang, 'home.pathEyebrow')}
 						</p>
-						<h2 id="free-heading" class="mt-3 font-heading text-3xl font-extrabold tracking-tight text-abyss sm:text-4xl">
-							{t(lang, 'home.freeTitle')}
+						<h2 id="path-heading" class="mt-3 font-heading text-3xl font-extrabold tracking-tight text-abyss sm:text-4xl">
+							{t(lang, 'home.pathTitle')}
 						</h2>
 						<p class="mt-2 max-w-xl text-sm leading-relaxed text-slate-600 sm:text-base">
-							{t(lang, 'home.freeSub')}
+							{t(lang, 'home.pathSub')}
 						</p>
 					</div>
 					<a
-						href={lp(lang, '/pelatihan')}
+						href="/user/paths"
 						class="group inline-flex min-h-[44px] items-center gap-2 rounded-full border border-mist bg-white px-5 font-heading text-sm font-bold text-abyss transition-all duration-200 hover:-translate-y-0.5 hover:border-royal hover:text-royal focus-visible:outline-2 focus-visible:outline-royal"
 					>
-						{t(lang, 'home.freeCtaAll')} <i class="fa-solid fa-arrow-right text-xs transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true"></i>
+						{t(lang, 'home.pathCtaAll')} <i class="fa-solid fa-arrow-right text-xs transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true"></i>
 					</a>
 				</div>
 				<ul class="mt-8 grid grid-cols-1 gap-5 md:grid-cols-3">
-					{#each freeCourses as course, i (course.id)}
-						<li
-							use:reveal={{ delay: i * 70 }}
-							class="group relative flex flex-col overflow-hidden rounded-2xl border border-mist bg-white transition-all duration-200 hover:-translate-y-1 hover:border-teal/50 hover:shadow-xl hover:shadow-slate-900/10"
-						>
-							<div class="relative overflow-hidden" aria-hidden="true">
-								<img
-									src={course.image ? fileUrl(course.image) : COVER_FALLBACK}
-									srcset={course.image ? (buildSrcSet(fileUrl(course.image), [400, 800]) ?? undefined) : undefined}
-									sizes="(max-width: 768px) 100vw, 33vw"
-									alt=""
-									class="h-44 w-full object-cover transition duration-500 group-hover:scale-[1.03]"
-									loading="lazy"
-									decoding="async"
-								/>
-								<span class="absolute top-3 left-3 rounded-md bg-teal px-3 py-1 font-heading text-xs font-bold text-white uppercase">
-									{t(lang, 'home.freeBadge')}
-								</span>
-							</div>
-							<div class="flex flex-1 flex-col justify-between gap-4 p-5">
-								<div>
-									<p class="text-xs font-semibold text-slate-500">
-										<span class="font-heading font-bold tracking-wide text-blue-700 uppercase">{course.level}</span>
-										{#if course.category}
-											<span> · {course.category}</span>
-										{/if}
-									</p>
-									<h3 class="mt-2 font-heading text-base leading-snug font-bold text-abyss">
-										<a
-											href={lp(lang, `/modules/${course.id}`)}
-											class="rounded transition-colors duration-200 group-hover:text-royal focus-visible:outline-2 focus-visible:outline-royal after:absolute after:inset-0"
-											aria-label={t(lang, 'catalog.cardAria', { title: course.title })}
-										>{course.title}</a>
-									</h3>
-									<p class="mt-1 text-xs text-slate-500">
-										{t(lang, 'home.taughtBy')}: {instructorNames.get(course.id) ?? '…'}
-									</p>
-								</div>
-								<div class="flex items-center justify-between border-t border-mist pt-4">
-									<span class="font-heading text-sm font-extrabold text-teal">{course.priceLabel}</span>
-									<span class="inline-flex items-center gap-1.5 text-xs font-bold text-royal">
-										{t(lang, 'home.seeDetail')} <i class="fa-solid fa-arrow-right text-[11px]" aria-hidden="true"></i>
-									</span>
-								</div>
-							</div>
+					{#each landingPaths as p, i (p.id)}
+						<li use:reveal={{ delay: i * 70 }}>
+							<PathLandingCard
+								title={p.title}
+								description={p.description}
+								coverImage={p.coverImage}
+								coverFallback={COVER_FALLBACK}
+								priceLabel={p.priceLabel}
+								isFree={(p.priceNominal ?? 0) <= 0}
+								freeBadge={t(lang, 'home.freeBadge')}
+								groups={p.groups}
+								flatCourses={p.courses}
+								metaText={`${p.courseCount} ${t(lang, 'home.pathCourses')} · ${p.groups.length} ${t(lang, 'home.pathGroups')}`}
+								moreText={t(lang, 'home.pathMore')}
+								ctaText={t(lang, 'home.pathCta')}
+								detailHref={`/user/paths/${p.id}`}
+							/>
 						</li>
 					{/each}
 				</ul>

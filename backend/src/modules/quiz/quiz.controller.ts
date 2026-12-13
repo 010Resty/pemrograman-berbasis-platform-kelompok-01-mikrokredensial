@@ -17,6 +17,10 @@ import {
   replaceQuiz,
 } from "./quiz.service";
 import { tryAutoIssueForMaterial } from "../certificates/certificate.service";
+import {
+  PathError,
+  assertPathUnlockedForMaterial,
+} from "../learning-paths/learning-path.service";
 
 const uid = (req: AuthenticatedRequest): number | null => {
   const id = Number(req.user?.id);
@@ -200,6 +204,19 @@ export const attemptHandler = async (
     }
     const userId = await guardRead(req, res, materialId);
     if (userId === null) return;
+    // Gate Path (opsional, kompat): ?pathEnrollmentId= wajib unlocked.
+    const pathEnrollmentId = Number((req.query as Record<string, unknown>).pathEnrollmentId);
+    if (Number.isInteger(pathEnrollmentId) && pathEnrollmentId > 0) {
+      try {
+        await assertPathUnlockedForMaterial(userId, materialId, pathEnrollmentId);
+      } catch (e) {
+        if (e instanceof PathError && e.code === "PATH_LOCKED") {
+          res.status(403).json({ status: "error", message: e.message, code: e.code, data: null });
+          return;
+        }
+        throw e;
+      }
+    }
     const parsed = quizAttemptInputSchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({

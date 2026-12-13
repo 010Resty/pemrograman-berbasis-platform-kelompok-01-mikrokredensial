@@ -6,12 +6,14 @@ import {
   attachPaymentProof,
   attachProofSchema,
   cancelPayment,
+  createPathPayment,
   createPayment,
   createPaymentSchema,
   listMyPayments,
   listPaymentsAdmin,
   markMyPaymentsSeen,
   myPaymentForCourse,
+  myPaymentForPath,
   paymentQrFor,
   refreshDokuQr,
   verifyPayment,
@@ -77,6 +79,37 @@ export const createHandler = async (req: AuthenticatedRequest, res: Response, ne
   }
 };
 
+// POST /api/v1/paths/:id/payments — ajukan pembelian paket Learning Path (satu transaksi).
+export const createPathHandler = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  try {
+    const userId = needAuth(req, res);
+    if (userId === null) return;
+    const pathId = Number(req.params.id);
+    if (!Number.isInteger(pathId) || pathId <= 0) {
+      res.status(404).json({ status: "error", message: "Learning Path tidak ditemukan", data: null });
+      return;
+    }
+    const parsed = createPaymentSchema.safeParse(req.body ?? {});
+    if (!parsed.success) {
+      res.status(400).json({
+        status: "error",
+        message: "Data pembayaran tidak valid",
+        errors: parsed.error.issues.map((i) => ({ field: i.path.length > 0 ? String(i.path[0]) : "body", message: i.message })),
+        data: null,
+      });
+      return;
+    }
+    try {
+      const result = await createPathPayment(userId, pathId, parsed.data);
+      res.status(201).json({ status: "success", message: "Pengajuan pembelian paket dibuat.", data: result });
+    } catch (e) {
+      if (!paymentError(res, e)) throw e;
+    }
+  } catch (e) {
+    next(e);
+  }
+};
+
 // PATCH /api/v1/payments/:id/proof — lampirkan/ganti bukti bayar (pemilik, status menunggu).
 export const attachProofHandler = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
   try {
@@ -124,9 +157,9 @@ export const cancelHandler = async (req: AuthenticatedRequest, res: Response, ne
   }
 };
 
-// GET /api/v1/me/payments — daftar milik sendiri, atau satu kursus bila ?courseId=.
-// Tanpa courseId: 200 {items,total,page,limit} (filter status/limit/page opsional,
-// untuk bell peserta). Dengan courseId: 200 antrean terakhir kursus itu / null.
+// GET /api/v1/me/payments — daftar milik sendiri, atau satu kursus/path bila ?courseId= / ?pathId=.
+// Tanpa filter: 200 {items,total,page,limit} (filter status/limit/page opsional,
+// untuk bell peserta). Dengan courseId/pathId: 200 antrean terakhir / null.
 export const myPaymentHandler = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
   try {
     const userId = needAuth(req, res);
@@ -142,6 +175,19 @@ export const myPaymentHandler = async (req: AuthenticatedRequest, res: Response,
         status: "success",
         message: "Status pembayaran",
         data: await myPaymentForCourse(userId, courseId),
+      });
+      return;
+    }
+    if (q.pathId !== undefined) {
+      const pathId = Number(q.pathId);
+      if (!Number.isInteger(pathId) || pathId <= 0) {
+        res.status(400).json({ status: "error", message: "pathId tidak valid", data: null });
+        return;
+      }
+      res.status(200).json({
+        status: "success",
+        message: "Status pembelian paket",
+        data: await myPaymentForPath(userId, pathId),
       });
       return;
     }
@@ -192,9 +238,10 @@ export const listHandler = async (req: AuthenticatedRequest, res: Response, next
     const status =
       q.status === "menunggu" || q.status === "diverifikasi" || q.status === "ditolak" ? q.status : undefined;
     const courseId = typeof q.courseId === "string" && /^\d+$/.test(q.courseId) ? Number(q.courseId) : undefined;
+    const pathId = typeof q.pathId === "string" && /^\d+$/.test(q.pathId) ? Number(q.pathId) : undefined;
     const limit = typeof q.limit === "string" && /^\d+$/.test(q.limit) ? Number(q.limit) : undefined;
     const page = typeof q.page === "string" && /^\d+$/.test(q.page) ? Number(q.page) : undefined;
-    const data = await listPaymentsAdmin({ status, courseId, limit, page });
+    const data = await listPaymentsAdmin({ status, courseId, pathId, limit, page });
     res.status(200).json({
       status: "success",
       message: "Antrean pembayaran",

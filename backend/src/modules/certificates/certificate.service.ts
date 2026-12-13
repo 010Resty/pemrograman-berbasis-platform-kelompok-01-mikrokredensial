@@ -100,6 +100,8 @@ export interface PublicCertificate {
   /** null = sertifikat level kursus (Fase B). */
   moduleId: number | null;
   moduleTitle: string | null;
+  /** Konteks Path: NOT NULL = sertifikat per-Course-Path (moduleId NULL + pathEnrollmentId NOT NULL). */
+  pathEnrollmentId: number | null;
   /** Nama instruktur utama kursus (untuk blok tanda tangan). Opsional. */
   instructorName?: string | null;
   /** URL gambar tanda tangan instruktur utama (null = fallback nama diketik). */
@@ -119,6 +121,7 @@ const toPublicCertificate = (row: {
   courseTitle: string;
   moduleId: number | null;
   moduleTitle: string | null;
+  pathEnrollmentId: number | null;
   status: string;
   issuedAt: Date;
   revokedAt: Date | null;
@@ -135,6 +138,7 @@ const certWithTitles = async (certId: number): Promise<PublicCertificate | null>
       courseTitle: courses.title,
       moduleId: certificates.moduleId,
       moduleTitle: modules.title,
+      pathEnrollmentId: certificates.pathEnrollmentId,
       status: certificates.status,
       issuedAt: certificates.issuedAt,
       revokedAt: certificates.revokedAt,
@@ -917,6 +921,7 @@ export const listMyCertificates = async (
       courseTitle: courses.title,
       moduleId: certificates.moduleId,
       moduleTitle: modules.title,
+      pathEnrollmentId: certificates.pathEnrollmentId,
       status: certificates.status,
       issuedAt: certificates.issuedAt,
       revokedAt: certificates.revokedAt,
@@ -955,7 +960,12 @@ const primaryInstructorName = async (courseId: number): Promise<string> => {
       .select({ name: users.name })
       .from(courseInstructors)
       .innerJoin(users, eq(users.id, courseInstructors.userId))
-      .where(eq(courseInstructors.courseId, courseId))
+      .where(
+        and(
+          eq(courseInstructors.courseId, courseId),
+          eq(courseInstructors.isActive, true)
+        )
+      )
       .orderBy(asc(courseInstructors.assignedAt), asc(courseInstructors.userId))
       .limit(1);
     if (link[0]?.name) return link[0].name;
@@ -1062,6 +1072,8 @@ export interface PublicVerification {
   courseTitle: string;
   /** null = sertifikat level kursus. */
   moduleTitle: string | null;
+  /** Konteks Path: NOT NULL = sertifikat per-Course-Path. */
+  pathEnrollmentId: number | null;
   /** Nama instruktur utama kursus (untuk blok tanda tangan). */
   instructorName: string | null;
   /** URL gambar tanda tangan instruktur utama (null = fallback nama diketik). */
@@ -1083,6 +1095,7 @@ export const verifyCertificate = async (
       courseId: certificates.courseId,
       courseTitle: courses.title,
       moduleTitle: modules.title,
+      pathEnrollmentId: certificates.pathEnrollmentId,
       status: certificates.status,
       issuedAt: certificates.issuedAt,
       revokedAt: certificates.revokedAt,
@@ -1112,6 +1125,7 @@ export const verifyCertificate = async (
     recipientName: row.recipientName,
     courseTitle: row.courseTitle,
     moduleTitle: row.moduleTitle,
+    pathEnrollmentId: row.pathEnrollmentId,
     instructorName,
     signatureUrl,
     status: row.status,
@@ -1160,7 +1174,7 @@ const managedCourseIds = async (
   const a = await db
     .select({ id: courseInstructors.courseId })
     .from(courseInstructors)
-    .where(eq(courseInstructors.userId, userId));
+    .where(and(eq(courseInstructors.userId, userId), eq(courseInstructors.isActive, true)));
   const b = await db
     .select({ id: courses.id })
     .from(courses)
@@ -1185,6 +1199,8 @@ export interface InstructorCertificateItem {
   /** null = sertifikat level kursus. */
   moduleId: number | null;
   moduleTitle: string | null;
+  /** Konteks Path: NOT NULL = per-Course-Path. */
+  pathEnrollmentId?: number | null;
   issuedAt: Date;
   status: InstructorCertificateStatus;
   revokedAt: Date | null;
@@ -1201,6 +1217,7 @@ const toInstructorItem = (row: {
   courseTitle: string;
   moduleId: number | null;
   moduleTitle: string | null;
+  pathEnrollmentId?: number | null;
   status: string;
   issuedAt: Date;
   revokedAt: Date | null;
@@ -1218,6 +1235,7 @@ const toInstructorItem = (row: {
   courseTitle: row.courseTitle,
   moduleId: row.moduleId,
   moduleTitle: row.moduleTitle,
+  pathEnrollmentId: row.pathEnrollmentId ?? null,
   issuedAt: row.issuedAt,
   status:
     row.status === "revoked"
@@ -1322,6 +1340,7 @@ export const listCertificates = async (
       courseTitle: courses.title,
       moduleId: certificates.moduleId,
       moduleTitle: modules.title,
+      pathEnrollmentId: certificates.pathEnrollmentId,
       status: certificates.status,
       issuedAt: certificates.issuedAt,
       revokedAt: certificates.revokedAt,
@@ -1387,6 +1406,7 @@ export const getCertificateDetail = async (
       courseTitle: courses.title,
       moduleId: certificates.moduleId,
       moduleTitle: modules.title,
+      pathEnrollmentId: certificates.pathEnrollmentId,
       status: certificates.status,
       issuedAt: certificates.issuedAt,
       revokedAt: certificates.revokedAt,
@@ -1478,6 +1498,7 @@ export const revokeCertificate = async (
       courseTitle: courses.title,
       moduleId: certificates.moduleId,
       moduleTitle: modules.title,
+      pathEnrollmentId: certificates.pathEnrollmentId,
       status: certificates.status,
       issuedAt: certificates.issuedAt,
       revokedAt: certificates.revokedAt,

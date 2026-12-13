@@ -8,6 +8,7 @@ import 'features/auth/auth_scaffold.dart';
 import 'features/auth/login_page.dart';
 import 'features/auth/password_pages.dart';
 import 'features/auth/register_page.dart';
+import 'features/auth/unira_login_page.dart';
 import 'features/auth/verify_email_page.dart';
 import 'features/home/home_router.dart';
 import 'theme/app_theme.dart';
@@ -45,7 +46,7 @@ class AristotelesApp extends StatefulWidget {
   State<AristotelesApp> createState() => _AristotelesAppState();
 }
 
-enum _AuthRoute { login, register, verify, forgot, reset }
+enum _AuthRoute { login, register, verify, forgot, reset, unira }
 
 class _AristotelesAppState extends State<AristotelesApp> {
   _AuthRoute _route = _AuthRoute.login;
@@ -92,6 +93,12 @@ class _AristotelesAppState extends State<AristotelesApp> {
           session: widget.session,
           onRegister: () => _go(_AuthRoute.register),
           onForgot: () => _go(_AuthRoute.forgot),
+          onUnira: () => _go(_AuthRoute.unira),
+        );
+      case _AuthRoute.unira:
+        return UniraLoginPage(
+          session: widget.session,
+          onBack: () => _go(_AuthRoute.login),
         );
       case _AuthRoute.register:
         return RegisterPage(

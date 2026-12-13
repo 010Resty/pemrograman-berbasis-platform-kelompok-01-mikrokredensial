@@ -14,6 +14,7 @@ import {
   voucherRedemptions,
 } from "../../db/schema";
 import { getCourseStatsMap } from "../dashboard/dashboard.service";
+import { resolveAvatarUrl } from "../../utils/avatar";
 
 export class AdminError extends Error {
   readonly http: number;
@@ -139,6 +140,7 @@ export const listUsers = async (
         role: users.role,
         isActive: users.isActive,
         avatarFileId: users.avatarFileId,
+        photoUrl: users.photoUrl,
         coverFileId: users.coverFileId,
         createdAt: users.createdAt,
       })
@@ -157,7 +159,7 @@ export const listUsers = async (
       expertise: r.expertise,
       role: r.role,
       isActive: r.isActive,
-      avatarUrl: r.avatarFileId ? `/api/v1/files/${r.avatarFileId}/content` : null,
+      avatarUrl: resolveAvatarUrl(r.avatarFileId, r.photoUrl ?? null, r.id),
       coverUrl: r.coverFileId ? `/api/v1/files/${r.coverFileId}/content` : null,
       createdAt: r.createdAt,
     })),
@@ -215,6 +217,7 @@ export const getUserById = async (id: number): Promise<AdminUserDetail> => {
       role: users.role,
       isActive: users.isActive,
       avatarFileId: users.avatarFileId,
+      photoUrl: users.photoUrl,
       coverFileId: users.coverFileId,
       createdAt: users.createdAt,
     })
@@ -243,7 +246,7 @@ export const getUserById = async (id: number): Promise<AdminUserDetail> => {
     expertise: user.expertise,
     role: user.role,
     isActive: user.isActive,
-    avatarUrl: user.avatarFileId ? `/api/v1/files/${user.avatarFileId}/content` : null,
+    avatarUrl: resolveAvatarUrl(user.avatarFileId, user.photoUrl ?? null, user.id),
     coverUrl: user.coverFileId ? `/api/v1/files/${user.coverFileId}/content` : null,
     createdAt: user.createdAt,
     enrollmentCount: Number(enrRows[0]?.n ?? 0),
@@ -298,6 +301,7 @@ export const createTeacher = async (
         role: users.role,
         isActive: users.isActive,
         avatarFileId: users.avatarFileId,
+        photoUrl: users.photoUrl,
         coverFileId: users.coverFileId,
         createdAt: users.createdAt,
       })
@@ -314,7 +318,7 @@ export const createTeacher = async (
           expertise: row.expertise,
           role: row.role,
           isActive: row.isActive,
-          avatarUrl: row.avatarFileId ? `/api/v1/files/${row.avatarFileId}/content` : null,
+          avatarUrl: resolveAvatarUrl(row.avatarFileId, row.photoUrl ?? null, row.id),
           coverUrl: row.coverFileId ? `/api/v1/files/${row.coverFileId}/content` : null,
           createdAt: row.createdAt,
         }
@@ -391,6 +395,7 @@ export const updateUser = async (
         role: users.role,
         isActive: users.isActive,
         avatarFileId: users.avatarFileId,
+        photoUrl: users.photoUrl,
         coverFileId: users.coverFileId,
         createdAt: users.createdAt,
       })
@@ -407,7 +412,7 @@ export const updateUser = async (
           expertise: row.expertise,
           role: row.role,
           isActive: row.isActive,
-          avatarUrl: row.avatarFileId ? `/api/v1/files/${row.avatarFileId}/content` : null,
+          avatarUrl: resolveAvatarUrl(row.avatarFileId, row.photoUrl ?? null, row.id),
           coverUrl: row.coverFileId ? `/api/v1/files/${row.coverFileId}/content` : null,
           createdAt: row.createdAt,
         }
@@ -459,10 +464,23 @@ export const assignInstructor = async (
     );
   }
   await db.transaction(async (tx) => {
+    // Satu Course satu Instruktur aktif: nonaktifkan penugasan aktif lain
+    // (riwayat dipertahankan, bukan dihapus) lalu aktifkan penugasan ini.
+    // Idempoten: menugaskan ulang Instruktur yang sama tetap satu baris aktif.
+    await tx
+      .update(courseInstructors)
+      .set({ isActive: false })
+      .where(
+        and(
+          eq(courseInstructors.courseId, courseId),
+          eq(courseInstructors.isActive, true),
+          sql`${courseInstructors.userId} <> ${target.id}`
+        )
+      );
     await tx
       .insert(courseInstructors)
-      .values({ courseId, userId: target.id })
-      .onDuplicateKeyUpdate({ set: { userId: target.id } });
+      .values({ courseId, userId: target.id, isActive: true })
+      .onDuplicateKeyUpdate({ set: { isActive: true } });
     await writeAuditLog(tx, {
       actorUserId: actorId,
       action: "instructor.assign",
@@ -493,7 +511,8 @@ export const unassignInstructor = async (
     .where(
       and(
         eq(courseInstructors.courseId, courseId),
-        eq(courseInstructors.userId, targetId)
+        eq(courseInstructors.userId, targetId),
+        eq(courseInstructors.isActive, true)
       )
     )
     .limit(1);
@@ -501,12 +520,14 @@ export const unassignInstructor = async (
     throw new AdminError(
       404,
       "ASSIGNMENT_NOT_FOUND",
-      "Penugasan tidak ditemukan"
+      "Penugasan aktif tidak ditemukan"
     );
   }
   await db.transaction(async (tx) => {
+    // Nonaktifkan (bukan hapus) agar riwayat penugasan tetap utuh.
     await tx
-      .delete(courseInstructors)
+      .update(courseInstructors)
+      .set({ isActive: false })
       .where(
         and(
           eq(courseInstructors.courseId, courseId),

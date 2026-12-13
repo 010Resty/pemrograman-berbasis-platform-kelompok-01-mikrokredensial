@@ -212,10 +212,10 @@ describe("admin: CRUD kategori", () => {
 
 describe("kursus: validasi kategori DB", () => {
   it("kursus baru boleh pakai kategori admin + tolak asing 400", async () => {
-    const ok = await api("POST", "/api/v1/courses", tokens.teacher, validCourse("Fotografi"));
+    const ok = await api("POST", "/api/v1/courses", tokens.admin, validCourse("Fotografi"));
     assert.equal(ok.http, 201, JSON.stringify(ok.json));
 
-    const bad = await api("POST", "/api/v1/courses", tokens.teacher, validCourse("Astrologi"));
+    const bad = await api("POST", "/api/v1/courses", tokens.admin, validCourse("Astrologi"));
     assert.equal(bad.http, 400);
     assert.equal(bad.json.code, "INVALID_CATEGORY");
   });
@@ -230,7 +230,7 @@ describe("kursus: validasi kategori DB", () => {
     const rejected = await api(
       "POST",
       "/api/v1/courses",
-      tokens.teacher,
+      tokens.admin,
       validCourse("Fotografi")
     );
     assert.equal(rejected.http, 400);
@@ -291,5 +291,61 @@ describe("kursus: validasi kategori DB", () => {
     );
     assert.equal(missing.http, 404);
     assert.equal(missing.json.code, "CATEGORY_NOT_FOUND");
+  });
+});
+
+describe("kursus: tambah/ubah/hapus hanya admin (guru kelola isi via modul/materi)", () => {
+  it("teacher 403 untuk POST/PATCH/DELETE /courses; admin 200", async () => {
+    const created = await api<{ id: number }>(
+      "POST",
+      "/api/v1/courses",
+      tokens.admin,
+      validCourse("Fotografi Digital")
+    );
+    assert.equal(created.http, 201, JSON.stringify(created.json));
+    const id = created.json.data.id;
+
+    const asTeacherPost = await api("POST", "/api/v1/courses", tokens.teacher, validCourse("Fotografi Digital"));
+    assert.equal(asTeacherPost.http, 403);
+
+    const asTeacherPatch = await api("PATCH", `/api/v1/courses/${id}`, tokens.teacher, {
+      title: "Ubah Oleh Guru Yang Cukup Panjang",
+    });
+    assert.equal(asTeacherPatch.http, 403);
+
+    const asTeacherDelete = await api("DELETE", `/api/v1/courses/${id}`, tokens.teacher);
+    assert.equal(asTeacherDelete.http, 403);
+
+    const asAdminPatch = await api("PATCH", `/api/v1/courses/${id}`, tokens.admin, {
+      title: "Ubah Oleh Admin Yang Cukup Panjang",
+    });
+    assert.equal(asAdminPatch.http, 200);
+
+    const asAdminDelete = await api("DELETE", `/api/v1/courses/${id}`, tokens.admin);
+    assert.equal(asAdminDelete.http, 200);
+  });
+
+  it("buat cepat: judul + deskripsi cukup; default gratis/draft; validasi inti tetap", async () => {
+    const minimal = await api<{ id: number; priceNominal: number; status: string; category: string | null }>(
+      "POST",
+      "/api/v1/courses",
+      tokens.admin,
+      {
+        title: "Kursus Minimal Cukup Panjang Judulnya",
+        description: "Deskripsi kursus minimal yang cukup panjang untuk lolos validasi tiga puluh karakter.",
+      }
+    );
+    assert.equal(minimal.http, 201, JSON.stringify(minimal.json));
+    assert.equal(minimal.json.data.priceNominal, 0);
+    assert.equal(minimal.json.data.status, "draft");
+    assert.equal(minimal.json.data.category, null);
+
+    const short = await api("POST", "/api/v1/courses", tokens.admin, {
+      title: "Pendek",
+      description: "Deskripsi kursus minimal yang cukup panjang untuk lolos validasi tiga puluh karakter.",
+    });
+    assert.equal(short.http, 400);
+
+    await api("DELETE", `/api/v1/courses/${minimal.json.data.id}`, tokens.admin);
   });
 });

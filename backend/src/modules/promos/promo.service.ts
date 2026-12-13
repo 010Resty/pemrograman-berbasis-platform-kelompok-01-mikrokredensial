@@ -494,7 +494,8 @@ const isCourseManager = async (
     .where(
       and(
         eq(courseInstructors.courseId, courseId),
-        eq(courseInstructors.userId, userId)
+        eq(courseInstructors.userId, userId),
+        eq(courseInstructors.isActive, true)
       )
     )
     .limit(1);
@@ -639,7 +640,7 @@ export const listInstructorPromoMemberships = async (userId: number) => {
   const links = await db
     .select({ courseId: courseInstructors.courseId })
     .from(courseInstructors)
-    .where(eq(courseInstructors.userId, userId));
+    .where(and(eq(courseInstructors.userId, userId), eq(courseInstructors.isActive, true)));
   const created = await db
     .select({ id: courses.id })
     .from(courses)

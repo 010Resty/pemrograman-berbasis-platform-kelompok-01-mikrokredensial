@@ -210,6 +210,12 @@
 
 
 					<div class="flex flex-1 flex-col gap-3 p-5 text-sm">
+						{#if cert.pathEnrollmentId}
+							<p class="inline-flex items-center gap-1.5 self-start rounded-full border border-violet-200 bg-violet-50 px-2.5 py-0.5 text-[11px] font-bold text-violet-700">
+								<i class="fa-solid fa-route" aria-hidden="true"></i> Sertifikat Learning Path
+								(Enrollment #{cert.pathEnrollmentId})
+							</p>
+						{/if}
 						<dl class="space-y-2 text-[13px]">
 							<div class="flex justify-between gap-2">
 								<dt class="text-slate-500">Kursus</dt>

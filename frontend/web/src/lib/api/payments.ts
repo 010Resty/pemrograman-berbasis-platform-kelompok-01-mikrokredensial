@@ -17,7 +17,8 @@ export type PaymentGateway = 'manual' | 'doku';
 export interface MyPayment {
 	id: number;
 	invoice: string;
-	courseId: number;
+	courseId: number | null;
+	pathId: number | null;
 	method: string;
 	gateway: PaymentGateway;
 	amountExpected: number;
@@ -100,10 +101,40 @@ export async function fetchMyPayment(courseId: number): Promise<MyPayment | null
 	}
 }
 
+export async function createPathPayment(
+	pathId: number,
+	input: { gateway?: PaymentGateway; proofFileId?: number } = {}
+): Promise<MyPayment> {
+	try {
+		const created = await apiRequest<MyPayment>(`/paths/${pathId}/payments`, {
+			method: 'POST',
+			body: input,
+			token: getAccessToken()
+		});
+		invalidateCache('bell:');
+		return created;
+	} catch (e) {
+		await handlePrivateRequestError(e);
+		throw e;
+	}
+}
+
+export async function fetchMyPathPayment(pathId: number): Promise<MyPayment | null> {
+	try {
+		return await apiRequest<MyPayment | null>(`/me/payments?pathId=${pathId}`, {
+			token: getAccessToken()
+		});
+	} catch (e) {
+		await handlePrivateRequestError(e);
+		throw e;
+	}
+}
+
 export interface MyPaymentListItem {
 	id: number;
 	invoice: string;
-	courseId: number;
+	courseId: number | null;
+	pathId: number | null;
 	courseTitle: string | null;
 	method: string;
 	gateway: PaymentGateway;
@@ -175,7 +206,8 @@ export interface AdminPaymentRow {
 	userId: number;
 	userEmail: string;
 	userName: string;
-	courseId: number;
+	courseId: number | null;
+	pathId: number | null;
 	courseTitle: string | null;
 	invoice: string;
 	method: string;
@@ -198,12 +230,14 @@ export interface AdminPaymentRow {
 export async function fetchAdminPayments(params: {
 	status?: PaymentStatus;
 	courseId?: number;
+	pathId?: number;
 	limit?: number;
 	page?: number;
 }): Promise<{ items: AdminPaymentRow[]; total: number; page: number }> {
 	const qs = new URLSearchParams();
 	if (params.status) qs.set('status', params.status);
 	if (params.courseId !== undefined) qs.set('courseId', String(params.courseId));
+	if (params.pathId !== undefined) qs.set('pathId', String(params.pathId));
 	if (params.limit !== undefined) qs.set('limit', String(params.limit));
 	if (params.page !== undefined) qs.set('page', String(params.page));
 	const q = qs.toString();
@@ -246,9 +280,9 @@ export async function downloadProofFile(fileId: number): Promise<Blob> {
 
 /** Batalkan antrean menunggu milik sendiri (hard delete di server).
  * Berhasil = baris hilang total; gagal (sudah diputus admin) = pesan error. */
-export async function cancelPayment(paymentId: number): Promise<{ id: number; courseId: number; cancelled: boolean }> {
+export async function cancelPayment(paymentId: number): Promise<{ id: number; courseId: number | null; pathId: number | null; cancelled: boolean }> {
 	try {
-		const out = await apiRequest<{ id: number; courseId: number; cancelled: boolean }>(
+		const out = await apiRequest<{ id: number; courseId: number | null; pathId: number | null; cancelled: boolean }>(
 			`/payments/${paymentId}`,
 			{ method: 'DELETE', token: getAccessToken() }
 		);

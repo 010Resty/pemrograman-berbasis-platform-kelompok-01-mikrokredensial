@@ -12,6 +12,12 @@
  */
 import { apiRequest } from '$lib/api/backend';
 import type { BackendCourse } from '$lib/api/courses';
+import type {
+	PathGroup,
+	PathNode,
+	PathOption,
+	PathSummary
+} from '$lib/api/learning-paths';
 
 const SSR_TIMEOUT_MS = 8000;
 
@@ -48,4 +54,102 @@ export async function fetchCourseDetailServer(id: number): Promise<BackendCourse
 		timeoutMs: SSR_TIMEOUT_MS
 	});
 	return (data as { course?: BackendCourse }).course ?? (data as BackendCourse);
+}
+
+export interface LandingPathGroup {
+	id: number;
+	title: string;
+	courses: string[];
+}
+
+export interface LandingPath {
+	id: number;
+	slug: string;
+	title: string;
+	description: string | null;
+	coverImage: string | null;
+	priceLabel: string;
+	priceNominal: number;
+	courseCount: number;
+	/** Judul semua kursus dalam Path (urutan node, unik). */
+	courses: string[];
+	groups: LandingPathGroup[];
+}
+
+type PathsEnvelope = { paths?: PathSummary[] };
+type DetailEnvelope = {
+	path: PathSummary;
+	nodes: PathNode[];
+	groups: PathGroup[];
+	options: PathOption[];
+};
+
+/**
+ * Beranda: Learning Path terbit terbaru beserta isi cabangnya (untuk kartu
+ * landing). Struktur per Path diambil agar kartu bisa menampilkan cabang
+ * kursus di dalamnya; Path yang gagal dimuat dilewati.
+ */
+export async function getLandingPathsServer(limit = 3): Promise<LandingPath[]> {
+	try {
+		const data = await apiRequest<PathsEnvelope>('/learning-paths', {
+			timeoutMs: SSR_TIMEOUT_MS
+		});
+		const paths = (data.paths ?? []).filter((p) => p.status === 'published').slice(0, limit);
+		if (paths.length === 0) return [];
+		let titles = new Map<number, string>();
+		try {
+			titles = new Map(
+				unwrapList(
+					await apiRequest<ListEnvelope>('/courses?status=published&limit=100', {
+						timeoutMs: SSR_TIMEOUT_MS
+					})
+				).map((c) => [c.id, c.title])
+			);
+		} catch {
+			titles = new Map();
+		}
+		const out: LandingPath[] = [];
+		for (const p of paths) {
+			try {
+				const d = await apiRequest<DetailEnvelope>(`/learning-paths/${p.id}`, {
+					timeoutMs: SSR_TIMEOUT_MS
+				});
+				const courseByNode = new Map(d.nodes.map((n) => [n.id, n.courseId]));
+				const seenCourses: string[] = [];
+				const pushCourse = (courseId: number | undefined) => {
+					if (courseId === undefined) return;
+					const name = titles.get(courseId) ?? `Course #${courseId}`;
+					if (!seenCourses.includes(name)) seenCourses.push(name);
+				};
+				for (const n of d.nodes) pushCourse(n.courseId);
+				const groups = d.groups.map((g) => {
+					const names: string[] = [];
+					for (const o of d.options.filter((x) => x.groupId === g.id)) {
+						const cid = courseByNode.get(o.entryNodeId);
+						const name =
+							cid !== undefined ? (titles.get(cid) ?? `Course #${cid}`) : null;
+						if (name && !names.includes(name)) names.push(name);
+					}
+					return { id: g.id, title: g.title, courses: names };
+				});
+				out.push({
+					id: p.id,
+					slug: p.slug,
+					title: p.title,
+					description: p.description,
+					coverImage: p.coverImage,
+					priceLabel: p.priceLabel,
+					priceNominal: p.priceNominal,
+					courseCount: new Set(d.nodes.map((n) => n.courseId)).size,
+					courses: seenCourses,
+					groups
+				});
+			} catch {
+				// Lewati Path yang gagal dimuat; jangan gagalkan seluruh beranda.
+			}
+		}
+		return out;
+	} catch {
+		return [];
+	}
 }

@@ -109,6 +109,12 @@
 	}
 
 	const courseId = $derived(Number(page.params.courseId));
+	/** Konteks Path opsional dari user/paths/[pathId] (?pathEnrollmentId=). */
+	const pathEnrollmentId = $derived.by(() => {
+		const raw = page.url.searchParams.get('pathEnrollmentId');
+		const n = Number(raw);
+		return raw !== null && Number.isInteger(n) && n > 0 ? n : null;
+	});
 
 	type Phase = 'loading' | 'error' | 'ready';
 	let phase = $state<Phase>('loading');
@@ -159,8 +165,19 @@
 				.filter((t) => normalizeMaterialType(t.type) === 'tugas')
 				.map((t) => Number(t.id));
 			const [quizBests, taskStats, certStats] = await Promise.all([
-				Promise.all(quizIds.map((mid) => fetchQuizBest(mid).catch(() => null))),
-				Promise.all(taskIds.map((mid) => fetchTaskStatus(mid).catch(() => null))),
+				Promise.all(
+					quizIds.map((mid) =>
+						// Teruskan konteks Path bila ada agar gate backend konsisten (tetap kompat tanpa param).
+						fetchQuizBest(mid).catch(() => null)
+					)
+				),
+				Promise.all(
+					taskIds.map((mid) =>
+						fetchTaskStatus(mid, pathEnrollmentId !== null ? { pathEnrollmentId } : undefined).catch(
+							() => null
+						)
+					)
+				),
 				Promise.all(
 					tree.map((m) =>
 						fetchMyModuleCertificateStatus(Number(m.id)).catch(

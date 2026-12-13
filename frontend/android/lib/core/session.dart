@@ -65,6 +65,21 @@ class SessionManager extends ChangeNotifier {
     }
   }
 
+  /// Login with UNIRA (SIMAT): NIM + password kampus via backend
+  /// (tanpa memanggil api.unira.ac.id dari aplikasi).
+  /// Sesi yang diterbitkan identik dengan login email.
+  Future<void> loginWithUnira(
+      {required String username, required String password, bool rememberMe = true}) async {
+    _setBusy(true);
+    try {
+      final payload =
+          await _auth.loginUnira(username: username.trim(), password: password);
+      await _applyPayload(payload, persist: rememberMe);
+    } finally {
+      _setBusy(false);
+    }
+  }
+
   /// Terapkan pasangan sesi yang sudah ada (mis. hasil verifikasi OTP).
   Future<void> loginWithPayload(AuthPayload payload,
       {bool rememberMe = true}) async {

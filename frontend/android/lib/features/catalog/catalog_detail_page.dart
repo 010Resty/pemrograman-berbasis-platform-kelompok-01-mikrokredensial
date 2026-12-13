@@ -7,6 +7,7 @@ import '../learning/enrollment_api.dart';
 import '../payment/payment_page.dart';
 import '../profile/profile_api.dart';
 import 'catalog_api.dart';
+import 'course_detail_page.dart';
 
 /// Detail kursus: info, enroll gratis / tukar voucher / bayar.
 class CatalogDetailPage extends StatefulWidget {
@@ -138,7 +139,7 @@ class _CatalogDetailPageState extends State<CatalogDetailPage> {
             Text(c.description!, style: AppText.body),
           ],
           const SizedBox(height: AppSpacing.lg),
-          if (hasAccess)
+          if (hasAccess) ...[
             Card(
               margin: EdgeInsets.zero,
               elevation: 0,
@@ -152,8 +153,28 @@ class _CatalogDetailPageState extends State<CatalogDetailPage> {
                 title: Text('Anda sudah memiliki akses kursus ini.',
                     style: AppText.bodyStrong),
               ),
-            )
-          else if (c.isFree)
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            FilledButton.icon(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => CourseDetailPage(
+                      api: widget.api, courseId: c.id),
+                ),
+              ),
+              icon: const Icon(Icons.play_arrow),
+              label: const Padding(
+                padding: EdgeInsets.symmetric(vertical: AppSpacing.md),
+                child: Text('Mulai belajar'),
+              ),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(48),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                ),
+              ),
+            ),
+          ] else if (c.isFree)
             FilledButton.icon(
               onPressed: _enrollFree,
               icon: const Icon(Icons.play_arrow),

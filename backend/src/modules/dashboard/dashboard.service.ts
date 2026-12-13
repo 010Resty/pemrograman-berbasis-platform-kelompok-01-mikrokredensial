@@ -59,7 +59,7 @@ const managedCourseIds = async (
   const a = await db
     .select({ id: courseInstructors.courseId })
     .from(courseInstructors)
-    .where(eq(courseInstructors.userId, userId));
+    .where(and(eq(courseInstructors.userId, userId), eq(courseInstructors.isActive, true)));
   const b = await db
     .select({ id: courses.id })
     .from(courses)

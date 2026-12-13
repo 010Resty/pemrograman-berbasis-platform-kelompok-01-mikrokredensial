@@ -107,12 +107,20 @@ export async function saveQuizSet(
 	return req(`/materials/${materialId}/quiz`, { method: 'PUT', body: input });
 }
 
-/** Kirim jawaban; penilaian dilakukan server. Skor klien tidak dikirim. */
+/** Kirim jawaban; penilaian dilakukan server. Skor klien tidak dikirim.
+ * Bila `pathEnrollmentId` diisi → `?pathEnrollmentId=` agar backend tolak
+ * 403 PATH_LOCKED bila Course terkunci di Path. Tanpa param = kompat lama.
+ */
 export async function submitQuizAttempt(
 	materialId: number,
-	answers: QuizAttemptAnswer[]
+	answers: QuizAttemptAnswer[],
+	opts?: { pathEnrollmentId?: number }
 ): Promise<QuizAttemptResult> {
-	return req(`/materials/${materialId}/quiz-attempts`, {
+	const q =
+		opts?.pathEnrollmentId && opts.pathEnrollmentId > 0
+			? `?pathEnrollmentId=${opts.pathEnrollmentId}`
+			: '';
+	return req(`/materials/${materialId}/quiz-attempts${q}`, {
 		method: 'POST',
 		body: { answers }
 	});

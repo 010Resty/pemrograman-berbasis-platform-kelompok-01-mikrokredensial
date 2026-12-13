@@ -12,6 +12,10 @@ import {
   submitInputSchema,
 } from "./submission.service";
 import { tryAutoIssueForMaterial } from "../certificates/certificate.service";
+import {
+  PathError,
+  assertPathUnlockedForMaterial,
+} from "../learning-paths/learning-path.service";
 
 const uid = (req: AuthenticatedRequest): number | null => {
   const id = Number(req.user?.id);
@@ -77,6 +81,19 @@ export const submitHandler = async (
     if (userId === null) return;
     const materialId = validMaterialId(req, res);
     if (materialId === null) return;
+    // Gate Path (opsional, kompat)
+    const pathEnrollmentId = Number((req.query as Record<string, unknown>).pathEnrollmentId);
+    if (Number.isInteger(pathEnrollmentId) && pathEnrollmentId > 0) {
+      try {
+        await assertPathUnlockedForMaterial(userId, materialId, pathEnrollmentId);
+      } catch (e) {
+        if (e instanceof PathError && e.code === "PATH_LOCKED") {
+          res.status(403).json({ status: "error", message: e.message, code: e.code, data: null });
+          return;
+        }
+        throw e;
+      }
+    }
     const parsed = submitInputSchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({

@@ -73,6 +73,18 @@ class AuthApi {
     );
   }
 
+  /// Login with UNIRA (SIMAT): NIM + password kampus.
+  /// Backend menukar ke token UNIRA server-side lalu menerbitkan sesi
+  /// Aristoteles biasa (AuthPayload sama seperti login email).
+  Future<AuthPayload> loginUnira(
+      {required String username, required String password}) {
+    return _api.post<AuthPayload>(
+      '/auth/unira/login',
+      body: {'username': username, 'password': password},
+      fromData: AuthPayload.fromJson,
+    );
+  }
+
   Future<AuthPayload> refresh(String refreshToken) {
     return _api.post<AuthPayload>(
       '/auth/refresh',

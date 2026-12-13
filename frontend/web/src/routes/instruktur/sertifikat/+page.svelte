@@ -692,16 +692,10 @@
 						Belum ada kursus yang Anda kelola
 					</p>
 					<p class="mx-auto mt-1 max-w-md text-xs text-slate-500">
-						Belum ada data kursus. Pastikan Anda tercatat sebagai pengampu kursus, lalu buat
-						kursus pertama Anda.
+						Belum ada data kursus. Kursus dibuat oleh admin — pastikan Anda tercatat sebagai
+						pengampu kursus, lalu muat ulang daftar.
 					</p>
 					<div class="mt-4 flex flex-col items-center justify-center gap-2 sm:flex-row">
-						<a
-							href="/instruktur/kursusku/tambah"
-							class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600"
-						>
-							<i class="fa-solid fa-plus" aria-hidden="true"></i> Tambah kursus
-						</a>
 						<button
 							type="button"
 							onclick={() => {

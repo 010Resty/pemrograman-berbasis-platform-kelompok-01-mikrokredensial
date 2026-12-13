@@ -20,10 +20,10 @@ instructorRouter.get(
   listMine
 );
 
-router.post("/", authenticate, requireRole("teacher", "admin"), create);
+router.post("/", authenticate, requireRole("admin"), create);
 router.get("/:id", optionalAuthenticate, publicReadLimiter(), detail);
-router.patch("/:id", authenticate, requireRole("teacher", "admin"), update);
-router.delete("/:id", authenticate, requireRole("teacher", "admin"), remove);
+router.patch("/:id", authenticate, requireRole("admin"), update);
+router.delete("/:id", authenticate, requireRole("admin"), remove);
 
 export default router;
 export { instructorRouter };

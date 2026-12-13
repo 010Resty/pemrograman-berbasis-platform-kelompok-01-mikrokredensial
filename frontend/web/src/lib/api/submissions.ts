@@ -18,9 +18,16 @@ export interface TaskStatus {
 	bestScore: number | null;
 }
 
-export async function fetchTaskStatus(materialId: number): Promise<TaskStatus> {
+export async function fetchTaskStatus(
+	materialId: number,
+	opts?: { pathEnrollmentId?: number }
+): Promise<TaskStatus> {
 	try {
-		return await apiRequest<TaskStatus>(`/materials/${materialId}/submissions/status`, {
+		const q =
+			opts?.pathEnrollmentId && opts.pathEnrollmentId > 0
+				? `?pathEnrollmentId=${opts.pathEnrollmentId}`
+				: '';
+		return await apiRequest<TaskStatus>(`/materials/${materialId}/submissions/status${q}`, {
 			token: getAccessToken()
 		});
 	} catch (e) {
@@ -86,10 +93,15 @@ export function isServableSubmissionFile(fileUrl: string | null | undefined): bo
  * Pengelola (teacher/admin pengampu) menerima semua baris + `manager: true`.
  */
 export async function fetchMaterialSubmissions(
-	materialId: number
+	materialId: number,
+	opts?: { pathEnrollmentId?: number }
 ): Promise<MaterialSubmissionsResult> {
 	try {
-		return await apiRequest<MaterialSubmissionsResult>(`/materials/${materialId}/submissions`, {
+		const q =
+			opts?.pathEnrollmentId && opts.pathEnrollmentId > 0
+				? `?pathEnrollmentId=${opts.pathEnrollmentId}`
+				: '';
+		return await apiRequest<MaterialSubmissionsResult>(`/materials/${materialId}/submissions${q}`, {
 			token: getAccessToken()
 		});
 	} catch (e) {

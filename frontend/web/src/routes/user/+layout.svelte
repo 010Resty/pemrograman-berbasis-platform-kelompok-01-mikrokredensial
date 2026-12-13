@@ -181,6 +181,7 @@
 			children: [
 				{ label: 'Dashboard', icon: 'fa-house', href: '/user' },
 				{ label: 'Kursusku', icon: 'fa-book-open', href: '/user/kursusku', badge: courseBadge },
+				{ label: 'Learning Path', icon: 'fa-route', href: '/user/paths' },
 				{ label: 'Semua Kursus', icon: 'fa-layer-group', href: '/user/semua-kursus' },
 				{ label: 'Riwayat Pembayaran', icon: 'fa-money-bill-transfer', href: '/user/pembayaran', badge: pendingPayments > 0 ? String(pendingPayments) : undefined },
 				{ label: 'Sertifikat', icon: 'fa-award', href: '/user/sertifikat', badge: certBadge }
@@ -349,10 +350,13 @@
 								</div>
 								<div class="p-1.5" role="none">
 									{#if pendingPayments > 0}
+										{@const pp = pendingSample[0]}
 										<a
 											role="menuitem"
-											href={pendingSample[0]
-												? `/user/pembayaran/${pendingSample[0].courseId}`
+											href={pp
+												? pp.pathId !== null && pp.pathId !== undefined
+													? `/user/pembayaran/path/${pp.pathId}`
+													: `/user/pembayaran/${pp.courseId}`
 												: '/user/semua-kursus'}
 											class="flex items-start gap-2.5 rounded-lg px-3 py-2 text-sm text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-600"
 											onclick={closeNotifMenu}
@@ -360,15 +364,18 @@
 											<i class="fa-solid fa-money-bill-transfer mt-0.5 w-4 text-center text-blue-500" aria-hidden="true"></i>
 											<span>
 												<span class="block font-semibold text-slate-800">{pendingPayments} pembayaran menunggu</span>
-												<span class="block text-xs text-slate-500">{pendingSample[0]?.courseTitle ?? 'Menunggu verifikasi admin'} — cek bukti bayar.</span>
+												<span class="block text-xs text-slate-500">{pp?.pathId !== null && pp?.pathId !== undefined ? `Paket Path #${pp.pathId}` : (pp?.courseTitle ?? 'Menunggu verifikasi admin')} — cek bukti bayar.</span>
 											</span>
 										</a>
 									{/if}
 									{#if rejectedPayments > 0}
+										{@const rp = rejectedSample[0]}
 										<a
 											role="menuitem"
-											href={rejectedSample[0]
-												? `/user/pembayaran/${rejectedSample[0].courseId}`
+											href={rp
+												? rp.pathId !== null && rp.pathId !== undefined
+													? `/user/pembayaran/path/${rp.pathId}`
+													: `/user/pembayaran/${rp.courseId}`
 												: '/user/semua-kursus'}
 											class="flex items-start gap-2.5 rounded-lg px-3 py-2 text-sm text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-600"
 											onclick={closeNotifMenu}
@@ -376,7 +383,7 @@
 											<i class="fa-solid fa-circle-exclamation mt-0.5 w-4 text-center text-red-500" aria-hidden="true"></i>
 											<span>
 												<span class="block font-semibold text-slate-800">{rejectedPayments} pembayaran ditolak</span>
-												<span class="block text-xs text-slate-500">{rejectedSample[0]?.rejectReason ?? rejectedSample[0]?.courseTitle ?? 'Perlu perbaikan'} — ajukan ulang.</span>
+												<span class="block text-xs text-slate-500">{rp?.rejectReason ?? (rp?.pathId !== null && rp?.pathId !== undefined ? `Paket Path #${rp.pathId}` : (rp?.courseTitle ?? 'Perlu perbaikan'))} — ajukan ulang.</span>
 											</span>
 										</a>
 									{/if}

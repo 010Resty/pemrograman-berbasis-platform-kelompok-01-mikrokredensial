@@ -7,7 +7,7 @@ import '../../theme/app_tokens.dart';
 import '../../widgets/course_card.dart';
 import '../learning/enrollment_api.dart';
 import '../learning/progress_api.dart';
-import 'catalog_detail_page.dart';
+import 'course_detail_page.dart';
 import 'course_progress.dart';
 
 /// Kursus Saya: metrik ringkas + filter status + kartu progres per kursus.
@@ -343,10 +343,12 @@ class _KursuskuPageState extends State<KursuskuPage> {
     );
   }
 
+  /// Kursus di sini sudah terdaftar → langsung ke tampilan belajar
+  /// (modul → materi + progres), seperti web user/kursusku/[courseId].
   void _open(int courseId) async {
     await Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => CatalogDetailPage(
+        builder: (_) => CourseDetailPage(
             api: widget.api, courseId: courseId),
       ),
     );

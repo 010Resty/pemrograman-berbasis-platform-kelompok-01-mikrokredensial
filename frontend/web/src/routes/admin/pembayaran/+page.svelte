@@ -248,7 +248,11 @@
 					<div class="flex items-start justify-between gap-3">
 						<div class="min-w-0">
 							<p class="font-mono text-xs font-bold text-slate-500">{p.invoice}</p>
-							<p class="mt-0.5 truncate text-sm font-bold text-slate-900">{p.courseTitle ?? `Kursus #${p.courseId}`}</p>
+							{#if p.pathId !== null && p.pathId !== undefined}
+								<p class="mt-0.5 truncate text-sm font-bold text-emerald-800">Paket Path #{p.pathId}</p>
+							{:else}
+								<p class="mt-0.5 truncate text-sm font-bold text-slate-900">{p.courseTitle ?? `Kursus #${p.courseId}`}</p>
+							{/if}
 							<p class="mt-0.5 truncate text-xs text-slate-500">{p.userName} · {p.userEmail}</p>
 						</div>
 						<span class={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${statusBadge(p.status)}`}>

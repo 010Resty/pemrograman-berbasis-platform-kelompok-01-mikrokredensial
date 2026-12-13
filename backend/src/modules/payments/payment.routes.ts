@@ -5,6 +5,7 @@ import {
   attachProofHandler,
   cancelHandler,
   createHandler,
+  createPathHandler,
   listHandler,
   markPaymentsSeenHandler,
   myPaymentHandler,
@@ -20,6 +21,7 @@ const admin = [authenticate, requireRole("admin")];
 // Pembayaran QRIS: manual lawas (bukti + verifikasi admin) + DOKU dinamis.
 // Dibatasi per IP: cegah spam antrean + brute-force paymentId.
 router.post("/courses/:id/payments", authenticate, authOtpLimiter(), createHandler);
+router.post("/paths/:id/payments", authenticate, authOtpLimiter(), createPathHandler);
 router.patch("/payments/:id/proof", authenticate, authOtpLimiter(), attachProofHandler);
 router.delete("/payments/:id", authenticate, authOtpLimiter(), cancelHandler);
 router.get("/payments/:id/qr", authenticate, qrHandler);

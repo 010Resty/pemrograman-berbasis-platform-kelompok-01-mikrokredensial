@@ -118,6 +118,12 @@
 	const courseId = $derived(Number(page.params.courseId));
 	const moduleParam = $derived(page.params.moduleId);
 	const materialParam = $derived(page.params.materialId);
+	/** Konteks Path opsional: ?pathEnrollmentId= → gate PATH_LOCKED + sinkron progres Path. */
+	const pathEnrollmentId = $derived.by(() => {
+		const raw = page.url.searchParams.get('pathEnrollmentId');
+		const n = Number(raw);
+		return raw !== null && Number.isInteger(n) && n > 0 ? n : null;
+	});
 
 	let detail = $state<BackendCourse | null>(null);
 	let tree = $state<CourseModule[]>([]);
@@ -193,9 +199,16 @@
 		if (!/^\d+$/.test(id) || doneIds.has(id)) return;
 		doneIds.add(id);
 		try {
-			await markMaterialComplete(Number(id));
-		} catch {
+			await markMaterialComplete(
+				Number(id),
+				pathEnrollmentId !== null ? { pathEnrollmentId } : undefined
+			);
+		} catch (e) {
 			doneIds.delete(id);
+			// Gate Path: beri pesan jujur bila Course terkunci, jangan diam.
+			if (e instanceof Error && /PATH_LOCKED/i.test(e.message)) {
+				toast.error('Course terkunci di Path ini — selesaikan prasyarat / pilih cabang dulu.');
+			}
 		}
 	}
 
@@ -1019,6 +1032,7 @@
 								{#if material.type === 'kuis'}
 									<QuizMaterial
 										materialId={material.id}
+										pathEnrollmentId={pathEnrollmentId}
 										onPass={() => void serverMarkDone(material.id)}
 									/>
 								{:else if material.type === 'tugas'}
@@ -1029,6 +1043,7 @@
 										moduleId={module.id}
 										moduleTitle={module.title}
 										courseTitle={course.title}
+										pathEnrollmentId={pathEnrollmentId}
 										onSubmit={() => void serverMarkDone(material.id)}
 									/>
 								{:else if contentHtml}

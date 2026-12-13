@@ -102,7 +102,7 @@
 	const stats = $derived<Stat[]>([
 		{ label: 'Total Peserta', value: fmt(overview?.totalStudents ?? 0), change: 'akun terdaftar', icon: 'fa-users', tone: 'blue', href: resolve('/admin/peserta') },
 		{ label: 'Instruktur', value: fmt(overview?.totalTeachers ?? 0), change: 'akun pengampu', icon: 'fa-chalkboard-user', tone: 'violet', href: resolve('/admin/instrukturs') },
-		{ label: 'Kursus', value: fmt(overview?.totalCourses ?? 0), change: 'termasuk draft & arsip', icon: 'fa-layer-group', tone: 'emerald', href: resolve('/admin/courses') },
+		{ label: 'Kursus', value: fmt(overview?.totalCourses ?? 0), change: 'termasuk draft & arsip', icon: 'fa-layer-group', tone: 'emerald', href: resolve('/admin/learning-paths') },
 		{ label: 'Sertifikat Terbit', value: fmt(overview?.totalCertificates ?? 0), change: 'status aktif', icon: 'fa-award', tone: 'amber' }
 	]);
 
@@ -247,7 +247,7 @@
 		<a href="/admin/invitations" class="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-violet-600 px-4 py-3 text-xs font-bold text-white shadow-lg shadow-violet-600/25 transition-colors hover:bg-violet-700 focus-visible:outline-2 focus-visible:outline-violet-600">
 			<i class="fa-solid fa-envelope-open-text" aria-hidden="true"></i> Undang Instruktur
 		</a>
-		<a href="/admin/courses" class="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-xs font-bold text-white shadow-lg shadow-emerald-600/25 transition-colors hover:bg-emerald-700 focus-visible:outline-2 focus-visible:outline-emerald-600">
+		<a href="/admin/learning-paths" class="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-xs font-bold text-white shadow-lg shadow-emerald-600/25 transition-colors hover:bg-emerald-700 focus-visible:outline-2 focus-visible:outline-emerald-600">
 			<i class="fa-solid fa-plus" aria-hidden="true"></i> Buat Kursus
 		</a>
 		<a
@@ -297,7 +297,7 @@
 		<section aria-labelledby="h-courses" class="overflow-hidden rounded-2xl border border-slate-200/60 bg-white">
 			<div class="flex items-center justify-between p-6 pb-4">
 				<h2 id="h-courses" class="text-lg font-bold text-slate-900">Kursus Terbaru</h2>
-				<a href="/admin/courses" class="text-sm font-semibold text-blue-600 hover:text-blue-700">Kelola</a>
+				<a href="/admin/learning-paths" class="text-sm font-semibold text-blue-600 hover:text-blue-700">Kelola</a>
 			</div>
 			<ul class="divide-y divide-slate-100">
 				{#if recentCourses.length === 0}

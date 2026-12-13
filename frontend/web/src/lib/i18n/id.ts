@@ -87,6 +87,7 @@ export const id = {
 		back: 'Kembali'
 	},
 	home: {
+		badge: 'Platform Mikrokredensial Universitas Madura',
 		heroTitleA: 'Belajar Hari Ini.',
 		heroTitleB: 'Bangun',
 		heroTitleAccent: 'Masa Depanmu.',
@@ -157,6 +158,16 @@ export const id = {
 		freeSub: 'Nol rupiah untuk memulai — pilih kursus gratis, pelajari materinya, dan raih sertifikat setelah syarat terpenuhi.',
 		freeCtaAll: 'Lihat semua kursus',
 		freeBadge: 'Gratis',
+		pathEyebrow: 'Jalur Siap Kerja',
+		pathTitle: 'Pilih Learning Path, bukan kursus satuan',
+		pathSub:
+			'Satu paket berisi alur belajar lengkap dengan pilihan cabang — daftar sekali, ikuti tahap demi tahap.',
+		pathCtaAll: 'Lihat semua Path',
+		pathCta: 'Lihat Path',
+		pathCourses: 'kursus',
+		pathGroups: 'grup',
+		pathMore: 'lainnya',
+		pathEmpty: 'Belum ada Learning Path yang dipublish. Cek lagi nanti.',
 		inspCardBadge: 'Contoh',
 		inspCardName: 'Nama Instruktur',
 		inspCardField: 'Bidang keahlian · contoh tampilan profil',

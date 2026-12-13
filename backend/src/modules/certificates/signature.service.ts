@@ -43,14 +43,14 @@ export const getMySignature = async (teacherId: number) => {
 
 /**
  * Instruktur utama kursus (aturan SAMA seperti nama yang tercetak di PDF):
- * pengampu terawal → pembuat kursus → null (fallback generik).
+ * pengampu aktif terawal → pembuat kursus → null (fallback generik).
  */
 export const primaryInstructorId = async (courseId: number): Promise<number | null> => {
   try {
     const link = await db
       .select({ userId: courseInstructors.userId })
       .from(courseInstructors)
-      .where(eq(courseInstructors.courseId, courseId))
+      .where(and(eq(courseInstructors.courseId, courseId), eq(courseInstructors.isActive, true)))
       .orderBy(asc(courseInstructors.assignedAt), asc(courseInstructors.userId))
       .limit(1);
     if (link[0]) return link[0].userId;
@@ -97,7 +97,7 @@ const clearCoursePdfCacheForSigner = async (teacherId: number): Promise<number> 
     const linked = await db
       .selectDistinct({ courseId: courseInstructors.courseId })
       .from(courseInstructors)
-      .where(eq(courseInstructors.userId, teacherId));
+      .where(and(eq(courseInstructors.userId, teacherId), eq(courseInstructors.isActive, true)));
     const created = await db
       .select({ id: courses.id })
       .from(courses)
@@ -215,7 +215,12 @@ export const primaryBatchByCourse = async (
           userId: courseInstructors.userId,
         })
         .from(courseInstructors)
-        .where(inArray(courseInstructors.courseId, uniq))
+        .where(
+          and(
+            inArray(courseInstructors.courseId, uniq),
+            eq(courseInstructors.isActive, true)
+          )
+        )
         .orderBy(
           asc(courseInstructors.courseId),
           asc(courseInstructors.assignedAt),

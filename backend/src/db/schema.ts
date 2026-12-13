@@ -226,7 +226,9 @@ export const courseCategories = mysqlTable(
   })
 );
 
-// Relasi pengampu: satu kursus bisa diampu banyak instruktur dan sebaliknya.
+// Relasi pengampu: satu Course tepat satu Instruktur aktif; satu Instruktur
+// boleh mengampu banyak Course. Kolom isActive membedakan penugasan aktif
+// dari riwayat (penggantian menonaktifkan baris lama, bukan menghapusnya).
 // Dipakai menegakkan "instruktur mengelola kursus tanggung jawabnya".
 export const courseInstructors = mysqlTable(
   "course_instructors",
@@ -243,6 +245,7 @@ export const courseInstructors = mysqlTable(
         onDelete: "cascade",
         onUpdate: "cascade",
       }),
+    isActive: boolean("is_active").notNull().default(true),
     assignedAt: timestamp("assigned_at").defaultNow().notNull(),
   },
   (table) => ({
@@ -252,6 +255,11 @@ export const courseInstructors = mysqlTable(
     // Arah sebaliknya: kursus per instruktur (listMyCourses, dasbor).
     courseInstructorUserIdx: index("course_instructors_user_idx").on(
       table.userId
+    ),
+    // Lookup penugasan aktif per kursus (validasi publish, daftar pengampu).
+    courseInstructorActiveIdx: index("course_instructors_active_idx").on(
+      table.courseId,
+      table.isActive
     ),
   })
 );
@@ -769,12 +777,18 @@ export const payments = mysqlTable(
         onDelete: "cascade",
         onUpdate: "cascade",
       }),
-    courseId: int("course_id")
-      .notNull()
-      .references(() => courses.id, {
-        onDelete: "cascade",
-        onUpdate: "cascade",
-      }),
+    courseId: int("course_id").references(() => courses.id, {
+      onDelete: "cascade",
+      onUpdate: "cascade",
+    }),
+    // Paket Learning Path (Tahap 1): satu pembayaran paket memberi entitlement
+    // ke seluruh Course dalam Path. Tepat satu dari courseId/pathId yang terisi.
+    // courseId NULL = pembayaran paket; pathId NULL = pembayaran individual.
+    // FK set-null: riwayat pembayaran tetap utuh bila Path dihapus.
+    pathId: int("path_id").references((): AnyMySqlColumn => learningPaths.id as unknown as AnyMySqlColumn, {
+      onDelete: "set null",
+      onUpdate: "cascade",
+    }),
     invoice: varchar("invoice", { length: 50 }).notNull().unique(),
     method: mysqlEnum("method", ["qris"]).notNull().default("qris"),
     amountExpected: int("amount_expected").notNull(),
@@ -831,6 +845,8 @@ export const payments = mysqlTable(
     // Antrean admin (status / kursus) + daftar milik sendiri (userId+status).
     paymentStatusIdx: index("payments_status_idx").on(table.status),
     paymentCourseIdx: index("payments_course_idx").on(table.courseId),
+    // Pembelian paket Path (Tahap 1): lookup antrean per (user, path, status).
+    paymentPathIdx: index("payments_path_idx").on(table.pathId),
     paymentUserStatusIdx: index("payments_user_status_idx").on(
       table.userId,
       table.status
@@ -867,7 +883,6 @@ export const revenueLedger = mysqlTable(
     id: int("id").autoincrement().primaryKey(),
     paymentId: int("payment_id")
       .notNull()
-      .unique()
       .references(() => payments.id, {
         onDelete: "restrict",
         onUpdate: "cascade",
@@ -892,6 +907,12 @@ export const revenueLedger = mysqlTable(
   (table) => ({
     ledgerInstructorIdx: index("revenue_ledger_instructor_idx").on(table.instructorId),
     ledgerCourseIdx: index("revenue_ledger_course_idx").on(table.courseId),
+    // Tahap 1 paket Path: satu pembayaran paket -> banyak baris (satu per Course).
+    // Keunikan per (payment, course) menjaga idempoten retry webhook/verify.
+    ledgerPaymentCourseUniq: uniqueIndex("revenue_ledger_payment_course_uniq").on(
+      table.paymentId,
+      table.courseId
+    ),
   })
 );
 
@@ -986,6 +1007,16 @@ export const certificates = mysqlTable(
         onDelete: "cascade",
         onUpdate: "cascade",
       }),
+    // Konteks Path (Tahap Learning Path): NULL = pra-Path / modul-kursus lama.
+    // Sertifikat per Course-Path: moduleId NULL + pathEnrollmentId NOT NULL.
+    // Tetap valid walau cabang ditukar (leave tidak menyentuh baris ini).
+    pathEnrollmentId: int("path_enrollment_id").references(
+      (): AnyMySqlColumn => pathEnrollments.id as unknown as AnyMySqlColumn,
+      {
+        onDelete: "cascade",
+        onUpdate: "cascade",
+      }
+    ),
     // NULL = sertifikat level kursus (terbit bila semua modul tuntas,
     // Fase B). Keunikan sertifikat kursus (satu per peserta+kursus)
     // ditegakkan di lapisan aplikasi (cek-dulu-dalam-transaksi +
@@ -1038,6 +1069,14 @@ export const certificates = mysqlTable(
       table.status
     ),
     moduleIdx: index("certificates_module_idx").on(table.moduleId),
+    // Konteks Path: lookup sertifikat per enrollment Path + keunikan
+    // per-Course-Path (retry paralel aman, tetap valid setelah tukar cabang).
+    pathEnrollmentIdx: index("certificates_path_enrollment_idx").on(
+      table.pathEnrollmentId
+    ),
+    userCoursePathUniq: uniqueIndex(
+      "certificates_user_course_path_uniq"
+    ).on(table.userId, table.courseId, table.pathEnrollmentId),
     issuedIdx: index("certificates_issued_idx").on(table.issuedAt),
     // Sertifikat milik peserta per kursus (profil / verifikasi kelulusan).
     certificateUserCourseIdx: index("certificates_user_course_idx").on(
@@ -1413,6 +1452,543 @@ export const userAuthProviders = mysqlTable(
     providerUsernameIdx: index("user_auth_providers_username_idx").on(
       table.provider,
       table.providerUsername
+    ),
+  })
+);
+
+// ================= LEARNING PATH (Branching DAG) =================
+// Tahap 1 expansion: Course sebagai referensi reusable (RESTRICT).
+// Progres terisolasi per pathEnrollment (lihat pathCourseProgress).
+
+export const learningPaths = mysqlTable(
+  "learning_paths",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    slug: varchar("slug", { length: 100 }).notNull().unique(),
+    title: varchar("title", { length: 200 }).notNull(),
+    description: text("description"),
+    coverImage: varchar("cover_image", { length: 500 }),
+    status: mysqlEnum("status", ["draft", "published", "archived"])
+      .notNull()
+      .default("draft"),
+    // Model builder: legacy = peta graph lama (nodes/edges/groups);
+    // staged = susunan vertikal Tahap → (Jalur) → Kursus tanpa edge manual.
+    // Path lama tetap legacy; hanya Path baru yang dibuat sebagai staged.
+    builderMode: mysqlEnum("builder_mode", ["legacy", "staged"])
+      .notNull()
+      .default("legacy"),
+    version: int("version").notNull().default(1),
+    // Harga paket Learning Path (Tahap 1 pembelian paket).
+    // 0 = gratis (cukup enroll). >0 = wajib bayar paket atau per-Course.
+    // Label tampil ("GRATIS" / "Rp...") + nominal untuk logika paket.
+    priceLabel: varchar("price_label", { length: 100 }).notNull().default("GRATIS"),
+    priceNominal: int("price_nominal").notNull().default(0),
+    createdBy: int("created_by").references(() => users.id, {
+      onDelete: "set null",
+      onUpdate: "cascade",
+    }),
+    publishedAt: timestamp("published_at"),
+    archivedAt: timestamp("archived_at"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+  },
+  (table) => ({
+    pathStatusIdx: index("learning_paths_status_idx").on(table.status),
+    pathStatusPublishedIdx: index("learning_paths_status_published_idx").on(
+      table.status,
+      table.publishedAt
+    ),
+  })
+);
+
+export const learningPathNodes = mysqlTable(
+  "learning_path_nodes",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    pathId: int("path_id")
+      .notNull()
+      .references(() => learningPaths.id, {
+        onDelete: "cascade",
+        onUpdate: "cascade",
+      }),
+    courseId: int("course_id")
+      .notNull()
+      .references(() => courses.id, {
+        onDelete: "restrict",
+        onUpdate: "cascade",
+      }),
+    nodeKey: varchar("node_key", { length: 64 }).notNull(),
+    isStart: boolean("is_start").notNull().default(false),
+    isRequired: boolean("is_required").notNull().default(true),
+    position: int("position").notNull().default(0),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => ({
+    nodePathIdx: index("learning_path_nodes_path_idx").on(table.pathId),
+    nodeCourseIdx: index("learning_path_nodes_course_idx").on(table.courseId),
+    nodePathCourseKeyUniq: uniqueIndex(
+      "learning_path_nodes_path_course_key_uniq"
+    ).on(table.pathId, table.courseId, table.nodeKey),
+  })
+);
+
+export const learningPathEdges = mysqlTable(
+  "learning_path_edges",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    pathId: int("path_id")
+      .notNull()
+      .references(() => learningPaths.id, {
+        onDelete: "cascade",
+        onUpdate: "cascade",
+      }),
+    fromNodeId: int("from_node_id")
+      .notNull()
+      .references(() => learningPathNodes.id, {
+        onDelete: "cascade",
+        onUpdate: "cascade",
+      }),
+    toNodeId: int("to_node_id")
+      .notNull()
+      .references(() => learningPathNodes.id, {
+        onDelete: "cascade",
+        onUpdate: "cascade",
+      }),
+    kind: mysqlEnum("kind", ["requires", "branch", "converge"])
+      .notNull()
+      .default("requires"),
+    dependency: mysqlEnum("dependency", ["ALL", "ANY"])
+      .notNull()
+      .default("ALL"),
+    branchGroupId: int("branch_group_id").references(
+      (): AnyMySqlColumn => learningPathBranchGroups.id as unknown as AnyMySqlColumn,
+      {
+        onDelete: "set null",
+        onUpdate: "cascade",
+      }
+    ),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => ({
+    edgePathFromIdx: index("learning_path_edges_path_from_idx").on(
+      table.pathId,
+      table.fromNodeId
+    ),
+    edgeToIdx: index("learning_path_edges_to_idx").on(table.toNodeId),
+    edgePathFromToUniq: uniqueIndex(
+      "learning_path_edges_path_from_to_uniq"
+    ).on(table.pathId, table.fromNodeId, table.toNodeId),
+  })
+);
+
+export const learningPathBranchGroups = mysqlTable(
+  "learning_path_branch_groups",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    pathId: int("path_id")
+      .notNull()
+      .references(() => learningPaths.id, {
+        onDelete: "cascade",
+        onUpdate: "cascade",
+      }),
+    key: varchar("key", { length: 64 }).notNull(),
+    title: varchar("title", { length: 200 }).notNull(),
+    description: text("description"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => ({
+    branchGroupPathIdx: index("learning_path_branch_groups_path_idx").on(
+      table.pathId
+    ),
+    branchGroupPathKeyUniq: uniqueIndex(
+      "learning_path_branch_groups_path_key_uniq"
+    ).on(table.pathId, table.key),
+  })
+);
+
+export const learningPathBranchOptions = mysqlTable(
+  "learning_path_branch_options",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    groupId: int("group_id")
+      .notNull()
+      .references(() => learningPathBranchGroups.id, {
+        onDelete: "cascade",
+        onUpdate: "cascade",
+      }),
+    fromNodeId: int("from_node_id")
+      .notNull()
+      .references(() => learningPathNodes.id, {
+        onDelete: "cascade",
+        onUpdate: "cascade",
+      }),
+    entryNodeId: int("entry_node_id")
+      .notNull()
+      .references(() => learningPathNodes.id, {
+        onDelete: "cascade",
+        onUpdate: "cascade",
+      }),
+    title: varchar("title", { length: 200 }).notNull(),
+    position: int("position").notNull().default(0),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => ({
+    branchOptionGroupIdx: index("learning_path_branch_options_group_idx").on(
+      table.groupId
+    ),
+    branchOptionFromIdx: index("learning_path_branch_options_from_idx").on(
+      table.fromNodeId
+    ),
+    branchOptionGroupEntryUniq: uniqueIndex(
+      "learning_path_branch_options_group_entry_uniq"
+    ).on(table.groupId, table.entryNodeId),
+  })
+);
+
+// Wali Path (monitoring saja; nilai tetap via course_instructors).
+// canGrade = Course-teacher; viewPath = Path-teacher; publish = Admin.
+export const learningPathTeachers = mysqlTable(
+  "learning_path_teachers",
+  {
+    pathId: int("path_id")
+      .notNull()
+      .references(() => learningPaths.id, {
+        onDelete: "cascade",
+        onUpdate: "cascade",
+      }),
+    userId: int("user_id")
+      .notNull()
+      .references(() => users.id, {
+        onDelete: "cascade",
+        onUpdate: "cascade",
+      }),
+    assignedBy: int("assigned_by").references(() => users.id, {
+      onDelete: "set null",
+      onUpdate: "cascade",
+    }),
+    assignedAt: timestamp("assigned_at").defaultNow().notNull(),
+  },
+  (table) => ({
+    pk: primaryKey({ columns: [table.pathId, table.userId] }),
+    pathTeacherUserIdx: index("learning_path_teachers_user_idx").on(
+      table.userId
+    ),
+  })
+);
+
+export const pathEnrollments = mysqlTable(
+  "path_enrollments",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    pathId: int("path_id")
+      .notNull()
+      .references(() => learningPaths.id, {
+        onDelete: "cascade",
+        onUpdate: "cascade",
+      }),
+    userId: int("user_id")
+      .notNull()
+      .references(() => users.id, {
+        onDelete: "cascade",
+        onUpdate: "cascade",
+      }),
+    status: mysqlEnum("status", ["active", "completed", "cancelled"])
+      .notNull()
+      .default("active"),
+    enrolledAt: timestamp("enrolled_at").defaultNow().notNull(),
+    completedAt: timestamp("completed_at"),
+  },
+  (table) => ({
+    pathEnrollmentPathUserUniq: uniqueIndex(
+      "path_enrollments_path_user_uniq"
+    ).on(table.pathId, table.userId),
+    pathEnrollmentUserStatusIdx: index(
+      "path_enrollments_user_status_idx"
+    ).on(table.userId, table.status),
+    pathEnrollmentPathStatusIdx: index(
+      "path_enrollments_path_status_idx"
+    ).on(table.pathId, table.status),
+  })
+);
+
+export const pathBranchSelections = mysqlTable(
+  "path_branch_selections",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    pathEnrollmentId: int("path_enrollment_id")
+      .notNull()
+      .references(() => pathEnrollments.id, {
+        onDelete: "cascade",
+        onUpdate: "cascade",
+      }),
+    groupId: int("group_id")
+      .notNull()
+      .references(() => learningPathBranchGroups.id, {
+        onDelete: "cascade",
+        onUpdate: "cascade",
+      }),
+    optionId: int("option_id")
+      .notNull()
+      .references(() => learningPathBranchOptions.id, {
+        onDelete: "cascade",
+        onUpdate: "cascade",
+      }),
+    status: mysqlEnum("status", ["active", "left"])
+      .notNull()
+      .default("active"),
+    selectedAt: timestamp("selected_at").defaultNow().notNull(),
+    leftAt: timestamp("left_at"),
+  },
+  (table) => ({
+    branchSelEnrollmentOptionUniq: uniqueIndex(
+      "path_branch_selections_enrollment_option_uniq"
+    ).on(table.pathEnrollmentId, table.optionId),
+    branchSelEnrollmentStatusIdx: index(
+      "path_branch_selections_enrollment_status_idx"
+    ).on(table.pathEnrollmentId, table.status),
+  })
+);
+
+export const pathBranchHistory = mysqlTable("path_branch_history", {
+  id: int("id").autoincrement().primaryKey(),
+  pathEnrollmentId: int("path_enrollment_id")
+    .notNull()
+    .references(() => pathEnrollments.id, {
+      onDelete: "cascade",
+      onUpdate: "cascade",
+    }),
+  groupId: int("group_id").references(() => learningPathBranchGroups.id, {
+    onDelete: "set null",
+    onUpdate: "cascade",
+  }),
+  optionId: int("option_id").references(() => learningPathBranchOptions.id, {
+    onDelete: "set null",
+    onUpdate: "cascade",
+  }),
+  action: mysqlEnum("action", ["selected", "left", "reselected"]).notNull(),
+  actorUserId: int("actor_user_id").references(() => users.id, {
+    onDelete: "set null",
+    onUpdate: "cascade",
+  }),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const pathCourseProgress = mysqlTable(
+  "path_course_progress",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    pathEnrollmentId: int("path_enrollment_id")
+      .notNull()
+      .references(() => pathEnrollments.id, {
+        onDelete: "cascade",
+        onUpdate: "cascade",
+      }),
+    courseId: int("course_id")
+      .notNull()
+      .references(() => courses.id, {
+        onDelete: "cascade",
+        onUpdate: "cascade",
+      }),
+    nodeId: int("node_id").references(() => learningPathNodes.id, {
+      onDelete: "cascade",
+      onUpdate: "cascade",
+    }),
+    status: mysqlEnum("status", [
+      "locked",
+      "available",
+      "in_progress",
+      "completed",
+    ])
+      .notNull()
+      .default("locked"),
+    progressPercent: int("progress_percent").notNull().default(0),
+    completedAt: timestamp("completed_at"),
+    updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+  },
+  (table) => ({
+    courseProgressEnrollmentCourseNodeUniq: uniqueIndex(
+      "path_course_progress_enrollment_course_node_uniq"
+    ).on(table.pathEnrollmentId, table.courseId, table.nodeId),
+    courseProgressEnrollmentStatusIdx: index(
+      "path_course_progress_enrollment_status_idx"
+    ).on(table.pathEnrollmentId, table.status),
+  })
+);
+
+// ---------- Tahap (model staged; builder baru, satu halaman vertikal) ----------
+// Path "staged" disusun Tahap → (Jalur) → Kursus tanpa edge manual.
+// - Tahap Wajib: kursus menempel langsung ke stage (laneId NULL), semua wajib selesai.
+// - Tahap Pilihan: kursus menempel lewat jalur (laneId terisi); cukup jalur terpilih yang selesai.
+// Path lama (builder_mode legacy) tetap memakai nodes/edges/groups dan tidak tersentuh.
+
+export const pathStages = mysqlTable(
+  "path_stages",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    pathId: int("path_id")
+      .notNull()
+      .references(() => learningPaths.id, {
+        onDelete: "cascade",
+        onUpdate: "cascade",
+      }),
+    // wajib = semua kursus tahap harus selesai; pilihan = cukup jalur terpilih yang selesai.
+    kind: mysqlEnum("kind", ["wajib", "pilihan"]).notNull(),
+    title: varchar("title", { length: 200 }).notNull(),
+    position: int("position").notNull().default(0),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => ({
+    pathStagePathIdx: index("path_stages_path_idx").on(table.pathId),
+    pathStagePathPosIdx: index("path_stages_path_position_idx").on(
+      table.pathId,
+      table.position
+    ),
+  })
+);
+
+export const pathStageLanes = mysqlTable(
+  "path_stage_lanes",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    stageId: int("stage_id")
+      .notNull()
+      .references(() => pathStages.id, {
+        onDelete: "cascade",
+        onUpdate: "cascade",
+      }),
+    title: varchar("title", { length: 200 }).notNull(),
+    position: int("position").notNull().default(0),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => ({
+    pathStageLaneStageIdx: index("path_stage_lanes_stage_idx").on(
+      table.stageId
+    ),
+    pathStageLaneStagePosIdx: index("path_stage_lanes_stage_position_idx").on(
+      table.stageId,
+      table.position
+    ),
+  })
+);
+
+export const pathStageCourses = mysqlTable(
+  "path_stage_courses",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    pathId: int("path_id")
+      .notNull()
+      .references(() => learningPaths.id, {
+        onDelete: "cascade",
+        onUpdate: "cascade",
+      }),
+    stageId: int("stage_id")
+      .notNull()
+      .references(() => pathStages.id, {
+        onDelete: "cascade",
+        onUpdate: "cascade",
+      }),
+    // NULL = kursus langsung menempel ke tahap Wajib;
+    // terisi = anggota jalur pada tahap Pilihan (wajib diisi untuk tahap pilihan).
+    laneId: int("lane_id").references(() => pathStageLanes.id, {
+      onDelete: "cascade",
+      onUpdate: "cascade",
+    }),
+    courseId: int("course_id")
+      .notNull()
+      .references(() => courses.id, {
+        onDelete: "restrict",
+        onUpdate: "cascade",
+      }),
+    position: int("position").notNull().default(0),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => ({
+    // Satu kursus hanya boleh muncul sekali dalam satu Path (aturan tahap 1).
+    // pathId didenormalisasi agar aturan ini bisa ditegakkan unik di DB.
+    pathStageCoursePathCourseUniq: uniqueIndex(
+      "path_stage_courses_path_course_uniq"
+    ).on(table.pathId, table.courseId),
+    pathStageCourseStageIdx: index("path_stage_courses_stage_idx").on(
+      table.stageId
+    ),
+    pathStageCourseLaneIdx: index("path_stage_courses_lane_idx").on(
+      table.laneId
+    ),
+    pathStageCourseCourseIdx: index("path_stage_courses_course_idx").on(
+      table.courseId
+    ),
+  })
+);
+
+// Pilihan jalur peserta per tahap (satu tahap satu jalur aktif).
+// - Ganti jalur = baris lama jadi 'left' (riwayat + progres tersimpan), bukan hapus.
+// - Pilih ulang jalur yang sama = aktifkan ulang baris ini (upsert), bukan baris baru.
+// - "Tepat satu aktif" ditegakkan di service dalam transaksi + lock (tahap berikutnya).
+export const pathLaneSelections = mysqlTable(
+  "path_lane_selections",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    userId: int("user_id")
+      .notNull()
+      .references(() => users.id, {
+        onDelete: "cascade",
+        onUpdate: "cascade",
+      }),
+    stageId: int("stage_id")
+      .notNull()
+      .references(() => pathStages.id, {
+        onDelete: "cascade",
+        onUpdate: "cascade",
+      }),
+    laneId: int("lane_id")
+      .notNull()
+      .references(() => pathStageLanes.id, {
+        onDelete: "cascade",
+        onUpdate: "cascade",
+      }),
+    // active = jalur yang sedang dipilih; left = pilihan yang ditinggalkan.
+    status: mysqlEnum("status", ["active", "left"])
+      .notNull()
+      .default("active"),
+    selectedAt: timestamp("selected_at").defaultNow().notNull(),
+    leftAt: timestamp("left_at"),
+  },
+  (table) => ({
+    pathLaneSelectionUserStageLaneUniq: uniqueIndex(
+      "path_lane_selections_user_stage_lane_uniq"
+    ).on(table.userId, table.stageId, table.laneId),
+    pathLaneSelectionUserStageStatusIdx: index(
+      "path_lane_selections_user_stage_status_idx"
+    ).on(table.userId, table.stageId, table.status),
+  })
+);
+
+// Tahap selesai per peserta (sticky: sekali tercatat tidak pernah dihapus,
+// walau peserta ganti jalur — kelulusan Path = semua tahap berstatus selesai).
+export const pathStageCompletions = mysqlTable(
+  "path_stage_completions",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    userId: int("user_id")
+      .notNull()
+      .references(() => users.id, {
+        onDelete: "cascade",
+        onUpdate: "cascade",
+      }),
+    stageId: int("stage_id")
+      .notNull()
+      .references(() => pathStages.id, {
+        onDelete: "cascade",
+        onUpdate: "cascade",
+      }),
+    completedAt: timestamp("completed_at").defaultNow().notNull(),
+  },
+  (table) => ({
+    pathStageCompletionUserStageUniq: uniqueIndex(
+      "path_stage_completions_user_stage_uniq"
+    ).on(table.userId, table.stageId),
+    pathStageCompletionUserIdx: index("path_stage_completions_user_idx").on(
+      table.userId
     ),
   })
 );

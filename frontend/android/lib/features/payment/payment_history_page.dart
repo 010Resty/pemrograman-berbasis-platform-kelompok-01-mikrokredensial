@@ -5,6 +5,7 @@ import '../../core/offline_cache.dart';
 import '../../shared_ui.dart';
 import '../../theme/app_tokens.dart';
 import 'payment_api.dart';
+import 'path_payment_page.dart';
 import 'payment_page.dart';
 
 /// Riwayat pembayaran peserta: filter status + ketuk untuk lanjut.
@@ -40,6 +41,7 @@ class _PaymentHistoryPageState extends State<PaymentHistoryPage> {
         'id': p.id,
         'invoice': p.invoice,
         'courseId': p.courseId,
+        'pathId': p.pathId,
         'courseTitle': p.courseTitle,
         'status': p.status,
         'amountExpected': p.amountExpected,
@@ -247,8 +249,10 @@ class _PaymentHistoryPageState extends State<PaymentHistoryPage> {
                                         leading: const Icon(
                                             Icons.receipt_long),
                                         title: Text(
-                                          p.courseTitle ??
-                                              'Kursus #${p.courseId}',
+                                          p.isPathPackage
+                                              ? 'Paket Path #${p.pathId} — semua Course'
+                                              : (p.courseTitle ??
+                                                  'Kursus #${p.courseId}'),
                                           style: const TextStyle(
                                               fontWeight: FontWeight.bold),
                                         ),
@@ -297,9 +301,14 @@ class _PaymentHistoryPageState extends State<PaymentHistoryPage> {
                                         onTap: () => Navigator.of(context)
                                             .push(
                                           MaterialPageRoute(
-                                            builder: (_) => PaymentPage(
-                                                api: widget.api,
-                                                courseId: p.courseId),
+                                            builder: (_) => p.isPathPackage
+                                                ? PathPaymentPage(
+                                                    api: widget.api,
+                                                    pathId: p.pathId!,
+                                                    pathTitle: 'Paket Path #${p.pathId}')
+                                                : PaymentPage(
+                                                    api: widget.api,
+                                                    courseId: p.courseId!),
                                           ),
                                         )
                                             .then((_) {

@@ -1,5 +1,5 @@
 {
- "contractVersion": "1.6.0",
+ "contractVersion": "1.7.0",
  "backendPrefix": "/api/v1",
  "note": "Mirror ringkas backend/docs/API_CONTRACT.md untuk kebutuhan aplikasi web + Android. Bila berbeda dengan perilaku backend, backend yang menang.",
  "auth": "Authorization: Bearer <JWT 15m>",
@@ -123,23 +123,24 @@
    "id": "course.create",
    "method": "POST",
    "path": "/courses",
-   "access": "teacher",
-   "body": "selalu status draft",
+   "access": "admin",
+   "body": "{title, description} wajib; lainnya opsional; guru ditetapkan via POST /admin/courses/:id/instructors",
    "success": "201"
   },
   {
    "id": "course.patch",
    "method": "PATCH",
    "path": "/courses/:id",
-   "access": "manager",
+   "access": "admin",
+   "body": "info + status; guru ubah via modul/materi",
    "success": "200"
   },
   {
    "id": "course.delete",
    "method": "DELETE",
    "path": "/courses/:id",
-   "access": "manager",
-   "success": "200"
+   "access": "admin",
+   "success": "200 (cascade tree)"
   },
   {
    "id": "category.list",
@@ -318,8 +319,23 @@
    "method": "POST",
    "path": "/courses/:id/payments",
    "access": "user",
-   "body": "{gateway?: manual|doku, proofFileId?, voucherCode?, patunganGroupId?} idempoten per antrean menunggu",
+   "body": "{gateway?: manual|doku, proofFileId?, voucherCode?, patunganGroupId?} idempoten per antrean menunggu; 403 COURSE_LOCKED bila terkunci di enrollment Path; 403 PATH_ENROLL_REQUIRED bila bagian Path tapi belum enroll (kecuali node awal/standalone)",
    "success": "201 (+dokuReferenceId/dokuExpiresAt bila doku)"
+  },
+  {
+   "id": "pay.path-create",
+   "method": "POST",
+   "path": "/paths/:id/payments",
+   "access": "user",
+   "body": "{gateway?: manual|doku, proofFileId?} tanpa voucher/patungan (v1); idempoten per antrean menunggu; 409 ALREADY_OWNED bila sudah punya paket",
+   "success": "201 paket (INV-PATH-*) + grant semua Course saat verifikasi"
+  },
+  {
+   "id": "pay.path-one",
+   "method": "GET",
+   "path": "/me/payments?pathId=",
+   "access": "user",
+   "success": "200 antrean paket terakhir / null (polling)"
   },
   {
    "id": "pay.proof",
@@ -363,7 +379,7 @@
    "method": "GET",
    "path": "/me/payments?courseId=",
    "access": "user",
-   "success": "200 antrean terakhir / null (polling)"
+   "success": "200 antrean terakhir / null (polling; paket via ?pathId=)"
   },
   {
    "id": "pay.my-list",
@@ -377,6 +393,7 @@
    "method": "GET",
    "path": "/admin/payments",
    "access": "admin",
+   "body": "filter status/courseId/pathId/limit/page",
    "success": "200 {items,total}"
   },
   {
@@ -621,7 +638,7 @@
    "method": "POST|DELETE",
    "path": "/admin/courses/:id/instructors*",
    "access": "admin",
-   "success": "tugas/lepas pengampu"
+   "success": "tugas/lepas pengampu; POST menggantikan (satu aktif per Course, riwayat nonaktif dipertahankan), DELETE menonaktifkan"
   },
   {
    "id": "admin.grant",
@@ -671,6 +688,82 @@
    "path": "/admin/instructor-applications*",
    "access": "admin",
    "success": "review + invite atomik"
+  },
+  {
+   "id": "path.create",
+   "method": "POST",
+   "path": "/admin/paths",
+   "access": "admin",
+   "body": "{slug, title, description?} selalu draft; publish langsung tanpa approval; builderMode legacy|staged (default legacy)",
+   "success": "201 {id}"
+  },
+  {
+   "id": "path.publish",
+   "method": "POST",
+   "path": "/admin/paths/:id/publish",
+   "access": "admin",
+   "success": "200 published; 422 bila cycle/orphan/course-draft/grup-kosong/course-tanpa-instruktur (PATH_COURSE_NO_INSTRUCTOR) atau multi-instruktur aktif (PATH_COURSE_MULTIPLE_INSTRUCTORS); grup: POST buat + POST opsi + PATCH judul + DELETE grup beserta opsi"
+  },
+  {
+   "id": "path.add-course",
+   "method": "POST",
+   "path": "/admin/paths/:id/courses",
+   "access": "admin",
+   "body": "{courseId, nodeKey, isStart?, isRequired?} reuse RESTRICT; draft boleh masuk Draft Path (arsip ditolak; published dicek saat publish)",
+   "success": "201 {id}"
+  },
+  {
+   "id": "path.update-node",
+   "method": "PATCH",
+   "path": "/admin/paths/:id/nodes/:nodeId",
+   "access": "admin",
+   "body": "{nodeKey?, isStart?, isRequired?, position?} min 1 field; 409 bila nodeKey bentrok",
+   "success": "200"
+  },
+  {
+   "id": "path.add-edge",
+   "method": "POST",
+   "path": "/admin/paths/:id/graph/edges",
+   "access": "admin",
+   "body": "{fromNodeId, toNodeId, kind: requires|branch|converge, dependency: ALL|ANY}",
+   "success": "201; 422 CIRCULAR_DEPENDENCY"
+  },
+  {
+   "id": "path.branch",
+   "method": "POST",
+   "path": "/admin/paths/:id/branches/groups + .../groups/:groupId/options",
+   "access": "admin",
+   "success": "201 grup + opsi (entryNodeId); DELETE .../groups/:groupId 200 hapus grup + opsinya (node anggota dihapus per node oleh klien); PATCH judul grup juga didukung"
+   },
+   {
+    "id": "path.stages",
+    "method": "POST|GET|PATCH|DELETE",
+    "path": "/admin/paths/:id/stages* + /admin/paths/:id/lanes/:laneId",
+    "access": "admin",
+    "body": "tahap {title, kind wajib|pilihan}; jalur {title}; kursus {courseId, laneId optional}",
+    "success": "201/200; GET tree: stages dengan lanes dan courses + info kursus; wajib tanpa lane, pilihan wajib lane; 1 kursus sekali per Path"
+  },
+  {
+   "id": "path.enroll",
+   "method": "POST",
+   "path": "/paths/:id/enroll",
+   "access": "user",
+   "success": "201 aktif + init course_progress (root available); 200 idempoten"
+  },
+  {
+   "id": "path.branch-select",
+   "method": "POST",
+   "path": "/paths/:id/enrollments/:enrollmentId/branches/select|leave",
+   "access": "user",
+   "body": "{optionId} boleh N aktif; leave 403 bila ada Course completed",
+   "success": "200 + history append-only"
+  },
+  {
+   "id": "path.cert-claim",
+   "method": "POST",
+   "path": "/paths/:id/enrollments/:enrollmentId/courses/:courseId/certificate",
+   "access": "user",
+   "success": "201 baru / 200 idempoten (UNIQUE user,course,pathEnrollment); tetap valid setelah tukar cabang"
   }
  ]
 }

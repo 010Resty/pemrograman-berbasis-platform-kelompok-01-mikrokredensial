@@ -15,6 +15,7 @@ function buildForm(file: File, meta: UploadMeta): FormData {
 	fd.append('studentName', meta.studentName);
 	fd.append('studentNim', meta.studentNim);
 	fd.append('note', meta.note);
+	if (meta.pathEnrollmentId) fd.append('pathEnrollmentId', String(meta.pathEnrollmentId));
 	return fd;
 }
 
@@ -52,8 +53,14 @@ export function uploadAssignmentPdf(
 	});
 }
 
-export async function fetchSubmissions(materialId?: string): Promise<AssignmentSubmission[]> {
+export async function fetchSubmissions(
+	materialId?: string,
+	opts?: { pathEnrollmentId?: number }
+): Promise<AssignmentSubmission[]> {
 	const q = materialId ? `?materialId=${encodeURIComponent(materialId)}` : '';
+	// Riwayat server tidak butuh gate Path; param disimpan untuk kompat masa depan
+	// (submit via POST yang membawa gate). Sengaja tidak dikirim agar cache stabil.
+	void opts;
 	const token = getAccessToken();
 	const res = await fetch(`/api/assignments/upload${q}`, {
 		headers: {

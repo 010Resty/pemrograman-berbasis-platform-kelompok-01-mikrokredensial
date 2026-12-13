@@ -35,7 +35,7 @@ const courseError = (res: Response, e: unknown): boolean => {
   return false;
 };
 
-// POST /api/v1/courses — buat kursus (teacher, admin). Selalu draft.
+// POST /api/v1/courses — buat kursus (admin saja, K-01 kurikulum). Selalu draft.
 export const create = async (
   req: AuthenticatedRequest,
   res: Response,
@@ -187,7 +187,7 @@ export const detail = async (
   }
 };
 
-// PATCH /api/v1/courses/:id — ubah info + status (admin, pemilik/pengampu).
+// PATCH /api/v1/courses/:id — ubah info + status (admin saja; guru ubah via modul/materi).
 export const update = async (
   req: AuthenticatedRequest,
   res: Response,
@@ -201,7 +201,9 @@ export const update = async (
     }
     const userId = Number(req.user?.id);
     const role = req.user?.role ?? "";
-    if (!Number.isInteger(userId) || !(await canManageCourse(userId, role, id))) {
+    // Defense-in-depth: route sudah requireRole(admin), controller tetap tolak non-admin
+    // agar teacher pengelola tidak bisa lolos bila route berubah.
+    if (!Number.isInteger(userId) || role !== "admin") {
       const exists = await getCourseById(id);
       res
         .status(exists ? 403 : 404)
@@ -233,7 +235,7 @@ export const update = async (
   }
 };
 
-// DELETE /api/v1/courses/:id — hapus kursus + tree (admin, pemilik/pengampu).
+// DELETE /api/v1/courses/:id — hapus kursus + tree (admin saja).
 // Cover internal ikut dibersihkan best-effort agar tidak yatim di disk.
 export const remove = async (
   req: AuthenticatedRequest,
@@ -248,7 +250,8 @@ export const remove = async (
     }
     const userId = Number(req.user?.id);
     const role = req.user?.role ?? "";
-    if (!Number.isInteger(userId) || !(await canManageCourse(userId, role, id))) {
+    // Defense-in-depth: hanya admin, konsisten dengan POST/PATCH + route requireRole(admin).
+    if (!Number.isInteger(userId) || role !== "admin") {
       const exists = await getCourseById(id);
       res
         .status(exists ? 403 : 404)

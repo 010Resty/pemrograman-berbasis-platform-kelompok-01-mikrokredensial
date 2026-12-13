@@ -45,7 +45,7 @@ envelope 404/500 global tanpa `code`, dan `GET /invitations/validate` tanpa `cod
 ### 1.3 Kepemilikan & akses belajar (dipakai lintas modul)
 
 - `canManageCourse(userId, role, courseId)` = `admin` ATAU `courses.createdBy`
-  ATAU baris `course_instructors` → penjaga tulis kurikulum/kuis/tugas/sertifikat.
+  ATAU baris **aktif** `course_instructors` (`isActive=true`; baris nonaktif = riwayat) → penjaga tulis kurikulum/kuis/tugas/sertifikat.
 - `canReadCourseTree` = `published`/`archived` publik; `draft` hanya pengelola
   (asing → **404**, anti-enumerasi).
 - `hasCourseAccess`/`resolveLearningGuard` = admin/pengelola ATAU enrollment
@@ -103,9 +103,9 @@ katalog publik = `published` + `archived`; `draft` tidak bocor.
 |---|---|---|---|
 | `GET /courses?category=&period=&level=&q=&status=published\|archived&limit=&page=&sort=newest\|oldest` | publik | 200 array kursus (default limit 20, maks 100; `status` selain dua nilai → diabaikan = keduanya; `level` asing → diabaikan) | 200 selalu (query tak valid → fallback default, bukan 400) |
 | `GET /courses/:id` | opsional | 200 detail + `instructors[]`; arsip publik; draft → 404 kecuali pengelola | 404 hilang/draft-asing/id non-int |
-| `POST /courses` | teacher/admin | 201; **selalu `status:'draft'`**; relasi pengampu pembuat atomik | 400 Zod (`title` 10–120, `category` string 1–100 wajib AKTIF di tabel kelola-admin, `level` ∈ {Pemula, Menengah, Lanjutan} default Pemula, `durationMonths` 1–36, `description` 30–5000, `coverUrl` kosong/`/api/…`/http(s) ≤500, `period` ∈ {upcoming, ongoing, ended}, `startMonth` 1–100, `priceNominal` int ≥0, `outcomes` 2–20 × ≥10 karakter, `tools` 1–20) + `INVALID_CATEGORY` bila kategori asing/nonaktif |
-| `PATCH /courses/:id` | teacher/admin + pengelola | 200 (termasuk ganti `status` draft↔published↔archived; `priceNominal` → `priceLabel` dihitung ulang; ganti `category` wajib aktif) | 400 schema parsial kosong/tak valid + `INVALID_CATEGORY`; 403 pengelola-bukan (`exists?403:404`) |
-| `DELETE /courses/:id` | teacher/admin + pengelola | 200 `data:null`; cascade tree via FK; cover internal `/api/v1/files/:id/content` dibersihkan best-effort | 403/404 pola sama |
+| `POST /courses` | admin | 201; **selalu `status:'draft'`**; guru 403 (tambah kursus hak admin). **Buat cepat: hanya `title` 10–120 + `description` 30–5000 yang wajib**; lainnya opsional (`category` string 1–100 opsional, kosong = NULL belum dikategorikan, bila diisi wajib AKTIF di tabel kelola-admin; `level` default Pemula; `durationMonths` 1–36 opsional; `coverUrl` kosong/`/api/…`/http(s) ≤500; `period` default upcoming; `startMonth` 1–100 opsional; `priceNominal` int ≥0 default 0; `outcomes` 0–20 × ≥10 karakter default []; `tools` 0–20 default []) | 400 Zod + `INVALID_CATEGORY` bila kategori asing/nonaktif |
+| `PATCH /courses/:id` | admin | 200 (termasuk ganti `status` draft↔published↔archived; `priceNominal` → `priceLabel` dihitung ulang; ganti `category` wajib aktif, kosongkan = NULL); guru 403 (ubah isi via modul/materi) | 400 schema parsial kosong/tak valid + `INVALID_CATEGORY`; 403 pengelola-bukan (`exists?403:404`) |
+| `DELETE /courses/:id` | admin | 200 `data:null`; cascade tree via FK; cover internal `/api/v1/files/:id/content` dibersihkan best-effort; guru 403 | 403/404 pola sama |
 | `GET /instructor/courses[?scope=mine]` | teacher/admin | teacher (atau admin `scope=mine`): kursus yang diampu/dibuat; admin default: semua + filter `status` | 401/403 |
 | `GET /courses/rankings?limit=` | publik | 200 array `{courseId,title,category,level,image,priceLabel,priceNominal,period,studentCount,instructorNames[]}` — published saja, urut enrollment aktif terbanyak (tanpa rating; backend belum punya penilaian) | limit non-angka → default 10 (dibatasi 1–50) |
 
@@ -141,8 +141,9 @@ Tulis: teacher/admin + `canManageCourse` (403 bila bukan pengelola).
 | `GET /materials/:matId` | butuh hak akses | draft-asing 404; tanpa akses: anon 401, terdaftar 403 `NO_ACCESS` |
 | `POST /courses/:courseId/modules` `{title 3–255, description ≤5000?, type materi\|tugas\|kuis, position 0–10000}` | tulis | 201 |
 | `PATCH/DELETE /modules/:mid` | tulis | hapus cascade |
-| `POST /modules/:mid/submodules`, `PATCH/DELETE /submodules/:sid` | tulis | hapus submodul menghapus materinya satu-per-satu |
-| `POST /submodules/:sid/materials` `{title 3–255, type 7-nilai (materi/tugas/kuis/video/bacaan/audio/foto), duration ≤50?, content JSON Tiptap ≤1jt char, contentSchemaVersion 1–99?, passScore 0–100? default 70, position}` | tulis | 400 bila Tiptap tak valid (node/mark whitelist, tolak `data:`/`javascript:`, kedalaman ≤50) |
+| `POST /modules/:mid/materials` `{title 3–255, type 7-nilai (materi/tugas/kuis/video/bacaan/audio/foto), duration ≤50?, content JSON Tiptap ≤1jt char, contentSchemaVersion 1–99?, passScore 0–100? default 70, position}` **(Tahap 8 flat: Course → Module → Material, `subModuleId` NULL; jalur utama baru)** | tulis | 201 `Materi dibuat (flat, tanpa sub-modul)`; 400 bila Tiptap tak valid |
+| `POST /modules/:mid/submodules`, `PATCH/DELETE /submodules/:sid` | tulis | **Deprecated** (`Deprecation: true`, `Sunset: Sun, 01 Mar 2027`; `Link: </api/v1/modules/:mid/materials>; rel="successor-version"` pada create). Hapus submodul ditolak bila masih ada materi → **409 `SUBMODULE_NOT_EMPTY` + `data.materialCount`** (pindahkan/hapus materi dulu via flat atau hapus satu-per-satu). Kosong → hapus seperti dulu |
+| `POST /submodules/:sid/materials` `{title 3–255, type 7-nilai (materi/tugas/kuis/video/bacaan/audio/foto), duration ≤50?, content JSON Tiptap ≤1jt char, contentSchemaVersion 1–99?, passScore 0–100? default 70, position}` | tulis | **Deprecated** (`Deprecation: true`); 201 seperti dulu; 400 bila Tiptap tak valid (node/mark whitelist, tolak `data:`/`javascript:`, kedalaman ≤50) |
 | `PATCH/DELETE /materials/:matId` | tulis | patch parsial non-kosong + opsional `expectedUpdatedAt` (409 `MATERIAL_CONFLICT` + `data.currentUpdatedAt` bila berubah sejak dibuka), `changeSignificance: ringan\|penting` + `changeReason` (dicatat di audit K-08) |
 | `GET /materials/:matId/changes?limit=` | teacher/admin pengelola | — | 200 riwayat resmi dari audit (`action, actorName, metadata{changed,significance,reason}, createdAt`; terbaru dulu, maks 100) |
 
@@ -169,7 +170,7 @@ Uji: `enrollments.test.ts` (14 kasus: sukses, duplikat, semua penolakan, gating,
 
 | Endpoint | Auth | Sukses | Error |
 |---|---|---|---|
-| `POST /materials/:id/progress` | JWT + hak akses | 200 `{materialId,completed:true,alreadyCompleted,certificateIssued}` (idempoten; baris kedua hanya refresh waktu; sertifikat modul auto-terbit bila baru lengkap) | 403 `NO_ACCESS`; 404 draft-asing/hilang/id buruk |
+| `POST /materials/:id/progress[?pathEnrollmentId=]` | JWT + hak akses | 200 `{materialId,completed:true,alreadyCompleted,certificateIssued}` (idempoten; baris kedua hanya refresh waktu; sertifikat modul auto-terbit bila baru lengkap). Bila `pathEnrollmentId` diisi: Course materi harus `available/in_progress` di Path itu, bila Course tuntas → `path_course_progress` ditandai `completed` + unlock tetangga (best-effort, tak gagalkan progres) | 403 `NO_ACCESS`; 403 `PATH_LOCKED` (Course terkunci di Path); 404 draft-asing/hilang/id buruk |
 | `DELETE /materials/:id/progress` | JWT + hak akses | 200 `data:null` (idempoten) | sama |
 | `GET /me/progress[?courseId=]` | JWT | 200 `number[]` milik sendiri | 400 `courseId` tak valid; 404 kursus asing/hilang |
 | `GET /me/progress/summary` | JWT | 200 `{totalCourses,totalMaterials,completedMaterials,percent,perCourse[]}` — persen = Σ selesai / Σ materi kursus yang diikuti × 100, **satu desimal** (mis. 63.9) | 401 tanpa token |
@@ -186,7 +187,7 @@ Materi harus `type:'kuis'` (selain itu 400). Penilaian 100% server; skor klien d
 |---|---|---|---|
 | `PUT /materials/:id/quiz` | teacher/admin pengelola | 200 bank baru `{isCorrect,explanation,imageUrl/audioUrl/fileUrl/fileName?}` (lampiran opsional, wajib URL berkas server `/api/v1/files/...`; ganti atomik; snapshot lama utuh) | 400 (0/2 kunci, <2 opsi, 0 soal, URL lampiran asing); 403 siswa; 400 non-kuis |
 | `GET /materials/:id/quiz` | JWT + hak akses | 200 soal **tanpa** `isCorrect`/`explanation` (dengan lampiran bila ada) | 400 non-kuis; 404; 403 `NO_ACCESS`; 401 |
-| `POST /materials/:id/quiz-attempts` | JWT + hak akses | 201 `{attemptId,score,total,correct,passScore,passed,bestScore,attempts,overallPassed,certificateIssued}`; `score=round(correct/total*100)`; `passScore` = snapshot materi; append-only; sertifikat modul auto-terbit bila baru lengkap | 400 (skor buatan, duplikat `questionId`, id asing, opsi lintas soal, kuis kosong) |
+| `POST /materials/:id/quiz-attempts[?pathEnrollmentId=]` | JWT + hak akses | 201 `{attemptId,score,total,correct,passScore,passed,bestScore,attempts,overallPassed,certificateIssued}`; `score=round(correct/total*100)`; `passScore` = snapshot materi; append-only; sertifikat modul auto-terbit bila baru lengkap. Bila `pathEnrollmentId` diisi: wajib unlocked di Path, bila terkunci → 403 `PATH_LOCKED` | 400 (skor buatan, duplikat `questionId`, id asing, opsi lintas soal, kuis kosong); 403 `PATH_LOCKED`/`NO_ACCESS` |
 | `GET /materials/:id/quiz-attempts` | JWT + hak akses | 200 riwayat milik sendiri (tanpa kunci/snapshot/answers) | 403/404 |
 | `GET /materials/:id/quiz-best` | JWT + hak akses | 200 `{attempts,bestScore,effectivePassScore,passed}`; lulus **menempel** (OR atas snapshot tiap percobaan) | 403/404 |
 
@@ -201,7 +202,7 @@ Alur: `POST /api/v1/uploads` (`kind:"assignment"`, PDF ≤10MB, magic-bytes) →
 
 | Endpoint | Auth/Role | Body | Sukses | Error |
 |---|---|---|---|---|
-| `POST /materials/:id/submissions` | JWT + hak akses | strict `{fileId, studentNim?(1–30), note?(≤2000)}`; nama dari profil; `studentNim`/nilai/feedback klien **ditolak skema** | 201 baris baru `{status:'submitted',fileUrl:/api/v1/files/:id/content,...}` (resubmit = baris baru, riwayat utuh) | 400 `NOT_TASK`/`INVALID_FILE_KIND`/Zod; 403 `NO_ACCESS`/`FILE_FORBIDDEN` (berkas milik orang lain); 404 berkas/materi |
+| `POST /materials/:id/submissions[?pathEnrollmentId=]` | JWT + hak akses | strict `{fileId, studentNim?(1–30), note?(≤2000)}`; nama dari profil; `studentNim`/nilai/feedback klien **ditolak skema** | 201 baris baru `{status:'submitted',fileUrl:/api/v1/files/:id/content,...}` (resubmit = baris baru, riwayat utuh). Bila `pathEnrollmentId` diisi: wajib unlocked, terkunci → 403 `PATH_LOCKED` | 400 `NOT_TASK`/`INVALID_FILE_KIND`/Zod; 403 `NO_ACCESS`/`PATH_LOCKED`/`FILE_FORBIDDEN` (berkas milik orang lain); 404 berkas/materi |
 | `GET /materials/:id/submissions[?userId=]` | JWT | — | 200 `{manager,rows[]}` (peserta: milik sendiri; pengelola: semua + saring) | 403/404 |
 | `GET /materials/:id/submissions/status` | JWT + hak akses | — | 200 `{attempts,graded,passed,lastStatus,bestScore,lastSubmission}`; lulus menempel (`EXISTS passed`) | 403/404 |
 | `GET /materials/:id/submissions/:subId` | JWT | — | 200 (milik sendiri/pengelola; asing → 404) | 403/404 |
@@ -243,6 +244,53 @@ Satu baris per (peserta, modul); `UNIQUE(userId,moduleId)` + transaksi = idempot
 
 Tidak ada PDF server (keputusan: JSON + halaman printable). Re-issue pasca-revoke terminal (409).
 Uji: `certificates.test.ts` (8: eligible+terbit+idempoten+snapshot, NOT_ELIGIBLE, verify, list/scope/eligibility, revoke+audit, concurrency paralel).
+
+**Sertifikat per-Course-Path (Learning Path):** `certificates.pathEnrollmentId` NULL = pra-Path / modul-kursus lama; NOT NULL + `moduleId` NULL = sertifikat level kursus dalam satu enrollment Path. Keunikan `UNIQUE(userId,courseId,pathEnrollmentId)` → klaim paralel idempoten; tetap valid walau cabang ditukar (leave tak menyentuh baris ini). Klaim via `POST /paths/:id/enrollments/:eid/courses/:cid/certificate` (lihat §9b).
+
+---
+
+## 9b. Learning Path — `/learning-paths`, `/paths/*`, `/admin/paths/*`, `/me/path-enrollments`
+
+Branching DAG Tahap 1: Course sebagai referensi reusable (`learning_path_nodes.courseId` → `courses.id` `ON DELETE RESTRICT`, hapus course yang dipakai Path ditolak FK). Progres terisolasi per `path_enrollments` (`path_course_progress`), bukan `enrollments`/`progress` kursus biasa.
+
+| Endpoint | Auth/Role | Sukses | Error |
+|---|---|---|---|
+| `POST /admin/paths` `{slug 3–100 [a-z0-9-], title 10–200, description?, coverImage?, priceNominal? int ≥0 default 0}` | admin | 201 `{id}` selalu `draft`; publish langsung tanpa approval; harga paket tersimpan sebagai `priceNominal/priceLabel`; `builderMode` default legacy (staged = Builder vertikal baru) | 400 Zod; 409 slug taken |
+| `PATCH /admin/paths/:id` `{slug?, title?, description?, coverImage?, priceNominal?}` min 1 field; hanya draft | admin | 200 | 400 kosong; 409 slug taken / bukan draft |
+| `POST /admin/paths/:id/publish` | admin | 200 `published` | 422 bila cycle/orphan/course-draft/grup-kosong/course-tanpa-instruktur/course-multi-instruktur (`CIRCULAR_DEPENDENCY`, `PATH_COURSE_NOT_PUBLISHED`, `PATH_COURSE_NO_INSTRUCTOR`, `PATH_COURSE_MULTIPLE_INSTRUCTORS` dkk: tiap Course wajib tepat satu Instruktur aktif) |
+| `POST /admin/paths/:id/archive` | admin | 200 `archived` | 403/404 |
+| `POST /admin/paths/:id/courses` `{courseId!, nodeKey 1–64, isStart?, isRequired?}` | admin | 201 `{id}` node | 400/404; 409 bila `nodeKey` bentrok dalam Path; 422 `PATH_COURSE_ARCHIVED` bila Course arsip (draft boleh masuk Draft Path, validasi published saat publish) |
+| `PATCH /admin/paths/:id/nodes/:nodeId` `{nodeKey?, isStart?, isRequired?, position 0–10000?}` min 1 field | admin | 200 | 400 kosong; 409 bentrok |
+| `DELETE /admin/paths/:id/nodes/:nodeId` | admin | 200 (cascade edges/options/progress terkait) | 403/404 |
+| `POST /admin/paths/:id/graph/edges` `{fromNodeId!, toNodeId!, kind requires\|branch\|converge default requires, dependency ALL\|ANY default ALL, branchGroupId?}` | admin | 201 | 400/404; 422 `CIRCULAR_DEPENDENCY` |
+| `DELETE /admin/paths/:id/graph/edges/:edgeId` | admin | 200 | 403/404 |
+| `POST /admin/paths/:id/branches/groups` `{key, title 3–200, description?}` + `POST .../groups/:groupId/options` `{fromNodeId!, entryNodeId!, title 3–200}` + `DELETE .../groups/:groupId` + `PATCH .../groups/:groupId` `{title 3-200}` | admin | 201 grup + opsi; 200 grup dihapus beserta opsinya (node anggota dihapus dulu per node oleh klien); 200 judul grup diubah | 400/404 (`BRANCH_GROUP_NOT_FOUND` bila grup beda Path); 409 bila bukan draft |
+| `POST /paths/:id/enroll` | JWT user | 201 aktif + init `path_course_progress` (root `available`); 200 idempoten bila sudah enroll | 403/404 |
+| `GET /paths/:id/access`, `GET /paths/:id/progress`, `GET /me/path-enrollments` | JWT | 200 `{hasAccess, enrollment?, unlockedCourseIds[]}` / `{total,completed,percent,nodes,progresses,selections}` | 401/404 |
+| `POST /paths/:id/enrollments/:eid/branches/select` `{optionId!}` / `.../leave` | JWT pemilik | 200 + `path_branch_history` append-only (boleh N aktif; leave 403 bila ada Course `completed` di cabang itu; pilih ulang memulihkan progres) | 400/403 `BRANCH_LOCKED`/bukan milik; 404 |
+| `POST /paths/:id/enrollments/:eid/courses/:cid/certificate` | JWT pemilik | 201 baru / 200 idempoten per `UNIQUE(user,course,pathEnrollment)`; tetap valid setelah tukar cabang | 403 `NOT_ELIGIBLE`/`PATH_LOCKED`/bukan milik; 404 |
+
+Gate belajar: `POST /materials/:id/progress`, `POST /materials/:id/quiz-attempts`, `POST /materials/:id/submissions` menerima opsional `?pathEnrollmentId=`; bila diisi, Course materi wajib unlocked di enrollment itu (terkunci → 403 `PATH_LOCKED`). Tanpa param = perilaku lama (kompat).
+Uji: `learning-paths/__tests__/learning-path.test.ts`, `learning-paths/__tests__/path-stages-schema.test.ts` (skema + constraint Tahap 1).
+
+### 9c. Tahap (model staged) — `/admin/paths/:id/stages*`, `/admin/paths/:id/lanes/:laneId`
+
+Builder vertikal Tahap -> (Jalur) -> Kursus untuk Path `builderMode=staged`. Path lama (`legacy`) tidak tersentuh: node/edge/grup lama tetap dipakai Builder lama.
+
+Publish Path staged ditolak dengan `422 PATH_STAGED_PUBLISH_UNSUPPORTED` sampai validasi publish tahap dibuat (tahap berikutnya).
+
+| Endpoint | Auth | Body | Sukses | Error |
+|---|---|---|---|---|
+| `POST /admin/paths/:id/stages` `{title 3-200, kind: wajib\|pilihan}` | admin | - | 201 `{id}` tahap (position = max+1) | 400 validasi; 404/409 |
+| `GET /admin/paths/:id/stages` | admin | - | 200 `{stages:[{id,kind,title,position,lanes:[...],courses:[{id,courseId,title,status,priceNominal,instructorName,position}]}]}` | 404 bila Path hilang |
+| `PATCH /admin/paths/:id/stages/:stageId` `{title?, position?}` | admin | min 1 field | 200 | 400 kosong; 404 `STAGE_NOT_FOUND`; 409 |
+| `DELETE /admin/paths/:id/stages/:stageId` | admin | - | 200 (cascade: jalur, kursus tahap, pilihan jalur, progres tahap) | 404/409 (`PATH_IN_USE` bila ada enrollment aktif) |
+| `POST .../stages/:stageId/lanes` `{title 3-200}` | admin | - | 201 `{id}` (hanya tahap Pilihan) | 400 (`LANE_NOT_ALLOWED` bila tahap Wajib); 404/409 |
+| `PATCH /admin/paths/:id/lanes/:laneId` `{title?, position?}` | admin | min 1 field | 200 | 400/404 (`LANE_NOT_FOUND`); 409 |
+| `DELETE /admin/paths/:id/lanes/:laneId` | admin | - | 200 (link kursus ikut terhapus; kursus master utuh) | 404/409 |
+| `POST .../stages/:stageId/courses` `{courseId!, laneId?}` | admin | wajib: tanpa lane; pilihan: lane wajib | 201 `{id}` (position = max+1; duplikat per Path ditolak) | 400 (`LANE_REQUIRED`/`LANE_NOT_ALLOWED`); 404 (`COURSE_NOT_FOUND`/`LANE_NOT_FOUND`); 409 `COURSE_ALREADY_IN_PATH`; 409 bila bukan draft |
+| `PATCH .../stages/:stageId/courses/:itemId` `{position!}` | admin | geser urutan | 200 | 400/404 (`STAGE_COURSE_NOT_FOUND`); 409 |
+| `DELETE .../stages/:stageId/courses/:itemId` | admin | lepas kursus dari tahap | 200 (hanya link yang dihapus) | 404/409 |
 
 ---
 
@@ -334,7 +382,7 @@ kalah tidak dikonsumsi. `amountExpected` adalah tagihan otoritatif (server hitun
 
 | Endpoint | Auth/Role | Body | Sukses | Error |
 |---|---|---|---|---|
-| `POST /courses/:id/payments` | JWT + rate-limit | `{proofFileId?, voucherCode?}` (strict) | 201 antrean (idempoten per antrean terbuka) `{invoice,amountExpected,voucherCode,promoSlug,discountAmount,...}` + audit `payment.create` | 400 kursus gratis; 403 `ENROLLMENT_CLOSED` (arsip/ended), `NEEDS_MANUAL_GRANT` bila berbayar tanpa jalur ini? tidak — ini JALUR bayarnya; 404 kursus/draft; 409 `ALREADY_ENROLLED`; `VOUCHER_INVALID` (+ kode asli voucher) |
+| `POST /courses/:id/payments` | JWT + rate-limit | `{proofFileId?, voucherCode?}` (strict) | 201 antrean (idempoten per antrean terbuka) `{invoice,amountExpected,voucherCode,promoSlug,discountAmount,...}` + audit `payment.create` | 400 kursus gratis; 403 `ENROLLMENT_CLOSED` (arsip/ended), `COURSE_LOCKED` (prereq Path belum selesai — Tahap 1B), `NEEDS_MANUAL_GRANT` bila berbayar tanpa jalur ini? tidak — ini JALUR bayarnya; 404 kursus/draft; 409 `ALREADY_ENROLLED`; `VOUCHER_INVALID` (+ kode asli voucher) |
 | `PATCH /payments/:id/proof` | JWT + rate-limit | `{proofFileId!}` (gambar jpg/png/webp ≤5MB, magic-bytes, milik sendiri) | 200 + audit `payment.proof` | 400 `FILE_INVALID`/kind; 403 bukan milik; 404; 409 `PAYMENT_LOCKED` |
 | `DELETE /payments/:id` | JWT + rate-limit | — (batalkan antrean menunggu milik sendiri; hard delete + hapus file bukti bila tak dipakai antrean lain; patungan → anggota kembali `unpaid`) | 200 `{id,courseId,cancelled}` + audit `payment.cancel` | 401; 404; 409 `PAYMENT_LOCKED` (sudah diputus admin) / `GROUP_NOT_PENDING` |
 | `GET /me/payments?courseId=` | JWT | — | 200 antrean terakhir kursus itu / `null` (untuk polling klien) | — |
@@ -361,6 +409,28 @@ dipertahankan untuk antrean lawas). Nominal otoritatif tetap
 Uji: `doku/__tests__/doku.test.ts` (unit kripto/status/gate/QR tanpa DB/jaringan).
 
 ---
+
+### 10c3. Paket Learning Path — `/paths/:id/payments`, `/me/payments?pathId=`
+
+Tahap 1: satu transaksi paket memberi entitlement ke SELURUH Course dalam Path
+(termasuk semua branch). Entitlement ≠ eligibility: grant `enrollments` + `pathEnrollments`
+aktif + init `pathCourseProgress`, tapi Course tetap `locked` sampai prereq selesai.
+Harga paket `learning_paths.priceNominal/priceLabel` (0 = gratis → enroll langsung).
+Voucher/promo/patungan tidak berlaku untuk paket di v1 (butuh keputusan).
+
+| Endpoint | Auth/Role | Sukses | Error |
+|---|---|---|---|
+| `POST /paths/:id/payments` `{proofFileId?, gateway?: manual\|doku}` (strict; tanpa voucher/patungan) | JWT + rate-limit | 201 antrean paket `{invoice INV-PATH-*,amountExpected=priceNominal,...}` + audit `payment.create kind:path-package`; idempoten per antrean menunggu; DOKU: QR + refresh sama seperti Course | 400 `PATH_FREE` (gratis → enroll), `PATH_NO_VOUCHER`/`PATH_NO_PATUNGAN`, `DOKU_NO_PROOF`; 403 `ENROLLMENT_CLOSED`; 404 `PATH_NOT_FOUND`/draft; 409 `ALREADY_OWNED` (sudah punya paket terverifikasi), `DOKU_QUEUE_CONFLICT`; 503 DOKU belum siap |
+| `GET /me/payments?pathId=` | JWT | 200 antrean paket terakhir / `null` (polling) | 400 pathId invalid |
+| `GET /me/payments?status=&limit=&page=` | JWT | 200 `{items[... pathId ...],total}` (bell; mencakup paket + individual) | 401 |
+| `GET /admin/payments?...&pathId=` | admin | 200 `{items[... pathId ...],total}` | — |
+| `POST /admin/payments/:id/verify` (paket) | admin | terima: grant semua Course + revenue per-Course proporsional + audit; tolak wajib alasan | 400 `AMOUNT_INSUFFICIENT`; 404; 409 `PAYMENT_LOCKED` |
+| `POST /payments/doku/notify` (paket) | publik + signature | sukses = `grantPathSuccess` + audit (idempoten `deduped`) | sama seperti Course |
+
+Beli paket setelah punya sebagian Course individual: grant sisanya, tanpa refund/kompensasi otomatis (tandai butuh keputusan bisnis).
+Beli individual: backend tolak `403 COURSE_LOCKED` bila Course terkunci di semua enrollment Path aktif miliknya, atau `403 PATH_ENROLL_REQUIRED` bila Course hanya ada di Path published tapi user belum enroll Path mana pun yang memuatnya (kecuali Course adalah node awal — titik masuk — atau standalone di luar Path mana pun).
+
+Uji: `payments/__tests__/path-package.test.ts` (baru, Tahap 1).
 
 ## 10d. Pengajuan instruktur & dasbor — `/instructor-applications*`, `/instructor/dashboard`
 
@@ -402,8 +472,8 @@ Persen global milik admin; snapshot hak per pembayaran terverifikasi (manual + w
 | `GET /admin/users/:id` | admin | — | 200 detail + `{avatarUrl,coverUrl,enrollmentCount,certificateCount}` tanpa `passwordHash` | 403/404 |
 | `POST /admin/users` | admin | `{name 2–100, email, password 8–72}` (role dikunci `teacher`) | 201 + audit `user.create` | 400/409 `EMAIL_TAKEN` |
 | `PATCH /admin/users/:id` | admin | `{name? 2–100, email?, expertise? ≤100 ("" = hapus), isActive?}` (min. 1 field; ganti status diri sendiri dilarang) | 200 + audit `user.update` | 400 validasi/ubah-status-diri; 404; 409 `EMAIL_TAKEN` |
-| `POST /admin/courses/:id/instructors` | admin | `{userId\|email}` (target harus teacher/admin) | 201 + audit | 400 `NOT_TEACHER`; 404 |
-| `DELETE /admin/courses/:id/instructors/:userId` | admin | — | 200 + audit | 404 `ASSIGNMENT_NOT_FOUND` |
+| `POST /admin/courses/:id/instructors` | admin | `{userId\|email}` (target harus teacher/admin) | 201 + audit; penetapan menggantikan Instruktur aktif lain (satu aktif per Course; riwayat nonaktif dipertahankan) | 400 `NOT_TEACHER`; 404 |
+| `DELETE /admin/courses/:id/instructors/:userId` | admin | — | 200 + audit; menonaktifkan penugasan (riwayat dipertahankan), bukan hapus baris | 404 `ASSIGNMENT_NOT_FOUND` |
 
 Catatan: `courses.createdBy` tetap pengelola walau baris `course_instructors` dilepas.
 

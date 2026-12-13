@@ -8,6 +8,7 @@ import '../../theme/app_tokens.dart';
 import '../../widgets/course_card.dart';
 import '../promo/promo_api.dart';
 import '../promo/promo_page.dart';
+import '../path/path_catalog_page.dart';
 import 'catalog_api.dart';
 import 'catalog_detail_page.dart';
 
@@ -170,6 +171,18 @@ class _CatalogPageState extends State<CatalogPage> {
   Widget build(BuildContext context) {
     final body = Column(
       children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+              AppSpacing.md, AppSpacing.md, AppSpacing.md, AppSpacing.sm),
+          child: OutlinedButton.icon(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => PathCatalogPage(api: widget.api)),
+            ),
+            icon: const Icon(Icons.route_outlined),
+            label: const Text('Lihat Learning Path (paket)'),
+            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44)),
+          ),
+        ),
         Padding(
           padding: const EdgeInsets.fromLTRB(
               AppSpacing.md, AppSpacing.md, AppSpacing.md, AppSpacing.sm),

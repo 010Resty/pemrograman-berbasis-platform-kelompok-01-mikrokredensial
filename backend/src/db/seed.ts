@@ -680,7 +680,7 @@ async function seedDemoCourse(): Promise<void> {
     )
     .limit(1);
   if (!link[0]) {
-    await db.insert(courseInstructors).values({ courseId, userId: kevinId });
+    await db.insert(courseInstructors).values({ courseId, userId: kevinId, isActive: true });
     console.log(`[seed] demo-course: tautkan pengampu kevin (user ${kevinId})`);
   }
 

@@ -52,6 +52,8 @@ export interface MyCertificate {
 	/** null = sertifikat level kursus. */
 	moduleId: number | null;
 	moduleTitle: string | null;
+	/** Konteks Path: NOT NULL = sertifikat per-Course-Path (moduleId NULL + pathEnrollmentId NOT NULL). */
+	pathEnrollmentId?: number | null;
 	/** Nama instruktur utama kursus (untuk sampul). */
 	instructorName?: string | null;
 	/** URL gambar tanda tangan instruktur utama (null = hanya nama diketik). */
@@ -82,12 +84,21 @@ export function fetchMyProgressSummary(): Promise<MyProgressSummary> {
 	return req<MyProgressSummary>('/me/progress/summary');
 }
 
-/** Tandai materi selesai milik sendiri (POST /api/v1/materials/:id/progress). */
+/** Tandai materi selesai milik sendiri (POST /api/v1/materials/:id/progress).
+ * Bila `pathEnrollmentId` diisi → diteruskan sebagai `?pathEnrollmentId=` agar
+ * backend menegakkan lock Path (403 PATH_LOCKED bila Course terkunci) + sinkron
+ * path_course_progress. Tanpa param = perilaku lama (kompat).
+ */
 export async function markMaterialComplete(
-	materialId: number
+	materialId: number,
+	opts?: { pathEnrollmentId?: number }
 ): Promise<{ materialId: number; completed: boolean; alreadyCompleted: boolean }> {
+	const q =
+		opts?.pathEnrollmentId && opts.pathEnrollmentId > 0
+			? `?pathEnrollmentId=${opts.pathEnrollmentId}`
+			: '';
 	return req<{ materialId: number; completed: boolean; alreadyCompleted: boolean }>(
-		`/materials/${materialId}/progress`,
+		`/materials/${materialId}/progress${q}`,
 		{ method: 'POST' }
 	);
 }
@@ -97,7 +108,10 @@ export function fetchMyEnrollments(): Promise<MyEnrollment[]> {
 	return req<MyEnrollment[]>('/me/enrollments');
 }
 
-/** Sertifikat milik saya (GET /api/v1/me/certificates). */
+/** Sertifikat milik saya (GET /api/v1/me/certificates).
+ * Baris per-Course-Path (`pathEnrollmentId` NOT NULL + `moduleId` NULL) tampil
+ * sebagai sertifikat level kursus biasa; bedakan via `pathEnrollmentId`.
+ */
 export function fetchMyCertificates(): Promise<MyCertificate[]> {
 	return req<MyCertificate[]>('/me/certificates');
 }

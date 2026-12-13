@@ -13,6 +13,7 @@ import {
   patchSubModuleHandler,
   deleteSubModuleHandler,
   createMaterialHandler,
+  createMaterialFlatHandler,
   listMaterialsHandler,
   listMaterialsByModuleHandler,
   getMaterialHandler,
@@ -33,6 +34,8 @@ router.patch("/modules/:mid", ...write, patchModuleHandler);
 router.delete("/modules/:mid", ...write, deleteModuleHandler);
 router.get("/modules/:mid/submodules", optionalAuthenticate, publicReadLimiter(), listSubModulesHandler);
 router.get("/modules/:mid/materials", optionalAuthenticate, publicReadLimiter(), listMaterialsByModuleHandler);
+// Flat (Tahap 8): materi langsung di bawah modul, subModuleId NULL.
+router.post("/modules/:mid/materials", ...write, createMaterialFlatHandler);
 
 // Sub-modul
 router.post("/modules/:mid/submodules", ...write, createSubModuleHandler);

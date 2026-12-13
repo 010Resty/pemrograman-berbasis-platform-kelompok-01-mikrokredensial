@@ -234,6 +234,7 @@ export const resolveGroupMembers = async (
       .where(
         and(
           eq(courseInstructors.courseId, courseId),
+          eq(courseInstructors.isActive, true),
           inArray(courseInstructors.userId, peopleIds)
         )
       ),

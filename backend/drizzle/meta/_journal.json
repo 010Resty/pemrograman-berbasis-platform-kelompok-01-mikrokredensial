@@ -267,6 +267,34 @@
       "when": 1795256400000,
       "tag": "0037_unira_avatar",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "5",
+      "when": 1795342800000,
+      "tag": "0038_path_dag",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "5",
+      "when": 1795429200000,
+      "tag": "0039_path_package",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "5",
+      "when": 1795515600000,
+      "tag": "0040_course_instructor_active",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "5",
+      "when": 1795602000000,
+      "tag": "0041_staged_path",
+      "breakpoints": true
     }
   ]
 }

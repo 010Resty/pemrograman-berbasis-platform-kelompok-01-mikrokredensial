@@ -202,13 +202,26 @@
 	{:else}
 		<ol class="grid grid-cols-1 gap-4 md:grid-cols-2" aria-label="Daftar pembayaran">
 			{#each items as p (p.id)}
+				{@const isPath = p.pathId !== null && p.pathId !== undefined}
 				<li class="flex flex-col rounded-2xl border border-slate-200/70 bg-white p-5">
 					<div class="flex items-start justify-between gap-3">
 						<div class="min-w-0">
 							<p class="font-mono text-xs font-bold text-slate-500">{p.invoice}</p>
-							<p class="mt-0.5 truncate text-sm font-bold text-slate-900">
-								{p.courseTitle ?? `Kursus #${p.courseId}`}
-							</p>
+							{#if isPath}
+								<p class="mt-0.5 inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700">
+									<i class="fa-solid fa-route" aria-hidden="true"></i> Paket Learning Path #{p.pathId}
+								</p>
+								<p class="mt-0.5 truncate text-sm font-bold text-slate-900">
+									Paket seluruh Course (termasuk semua cabang)
+								</p>
+							{:else}
+								<p class="mt-0.5 truncate text-sm font-bold text-slate-900">
+									{p.courseTitle ?? `Kursus #${p.courseId}`}
+								</p>
+								<p class="mt-0.5 inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-bold text-slate-600">
+									<i class="fa-solid fa-book-open" aria-hidden="true"></i> Course individual
+								</p>
+							{/if}
 							<p class="mt-0.5 text-xs text-slate-500">{formatDate(p.createdAt)} · {p.gateway === 'doku' ? 'QRIS dinamis' : 'Manual'}</p>
 						</div>
 						<StatusBadge kind="payment" status={p.status} class="shrink-0 text-[11px] font-bold" />
@@ -240,7 +253,7 @@
 					{/if}
 					<div class="mt-3 flex gap-2">
 						<a
-							href={resolve(`/user/pembayaran/${p.courseId}`)}
+							href={p.pathId !== null && p.pathId !== undefined ? resolve(`/user/pembayaran/path/${p.pathId}`) : resolve(`/user/pembayaran/${p.courseId}`)}
 							class="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600"
 						>
 							<i class="fa-solid fa-arrow-right" aria-hidden="true"></i>

@@ -83,18 +83,20 @@ const urlOrPath = z
 
 export const createCourseSchema = z.object({
   title: z.string().trim().min(10).max(120),
+  // Buat cepat oleh admin: hanya judul + deskripsi yang wajib.
   // Kategori valid = baris aktif di tabel course_categories (dikelola admin);
   // pengecekan DB di createCourse/updateCourse (INVALID_CATEGORY bila asing/nonaktif).
-  category: z.string().trim().min(1).max(100),
+  // Kosong = NULL (belum dikategorikan), dilengkapi kemudian.
+  category: z.string().trim().min(1).max(100).optional(),
   level: z.enum(LEVELS).default("Pemula"),
-  durationMonths: z.number().int().min(1).max(36),
+  durationMonths: z.number().int().min(1).max(36).optional(),
   description: z.string().trim().min(30).max(5000),
   coverUrl: urlOrPath.optional().nullable(),
   period: z.enum(["upcoming", "ongoing", "ended"]).default("upcoming"),
-  startMonth: z.string().trim().min(1).max(100),
-  priceNominal: z.number().int().min(0),
-  outcomes: z.array(z.string().trim().min(10)).min(2).max(20),
-  tools: z.array(z.string().trim().min(1)).min(1).max(20),
+  startMonth: z.string().trim().min(1).max(100).optional(),
+  priceNominal: z.number().int().min(0).default(0),
+  outcomes: z.array(z.string().trim().min(10)).max(20).default([]),
+  tools: z.array(z.string().trim().min(1)).max(20).default([]),
 });
 
 export const updateCourseSchema = createCourseSchema
@@ -113,7 +115,7 @@ const formatIDR = (n: number): string =>
 
 const durationLabel = (months: number): string => `${months} Bulan`;
 
-/** true bila user boleh mengelola kursus (admin atau pengampu/pembuat). */
+/** true bila user boleh mengelola kursus (admin atau pengampu aktif/pembuat). */
 export const canManageCourse = async (
   userId: number,
   role: string,
@@ -133,7 +135,8 @@ export const canManageCourse = async (
     .where(
       and(
         eq(courseInstructors.courseId, courseId),
-        eq(courseInstructors.userId, userId)
+        eq(courseInstructors.userId, userId),
+        eq(courseInstructors.isActive, true)
       )
     )
     .limit(1);
@@ -144,29 +147,35 @@ export const createCourse = async (
   ownerUserId: number,
   input: CreateCourseInput
 ) => {
-  // Kategori harus aktif di tabel kelola-admin (bukan enum kode lagi).
-  const category = await resolveActiveCategoryName(input.category);
-  if (!category) {
-    throw new CourseError(
-      400,
-      "INVALID_CATEGORY",
-      "Kategori tidak dikenal atau sedang nonaktif — pilih dari daftar resmi"
-    );
+  // Kategori opsional saat buat: bila diisi harus aktif di tabel kelola-admin
+  // (bukan enum kode lagi); kosong = NULL (belum dikategorikan, dilengkapi nanti).
+  let category: string | null = null;
+  if (input.category !== undefined) {
+    category = await resolveActiveCategoryName(input.category);
+    if (!category) {
+      throw new CourseError(
+        400,
+        "INVALID_CATEGORY",
+        "Kategori tidak dikenal atau sedang nonaktif — pilih dari daftar resmi"
+      );
+    }
   }
-  // Transaksi multi-step (drizzle skill): kursus + relasi pengampu harus atomik.
+  // Pembuat dicatat via courses.createdBy + audit course.create, tetapi TIDAK
+  // otomatis menjadi Instruktur: penugasan Instruktur adalah keputusan Admin
+  // tersendiri (satu Instruktur aktif per Course).
   const courseId = await db.transaction(async (tx) => {
     const [header] = await tx.insert(courses).values({
       title: input.title,
       description: input.description,
       category,
       level: input.level,
-      duration: durationLabel(input.durationMonths),
+      duration: input.durationMonths ? durationLabel(input.durationMonths) : null,
       image: input.coverUrl?.trim() ? input.coverUrl.trim() : null,
       status: "draft",
       priceLabel: formatIDR(input.priceNominal),
       priceNominal: input.priceNominal,
       period: input.period,
-      startMonth: input.startMonth,
+      startMonth: input.startMonth ?? null,
       outcomes: input.outcomes,
       requirements: [],
       tools: input.tools,
@@ -178,15 +187,11 @@ export const createCourse = async (
       throw new Error("Gagal membaca kursus baru");
     }
 
-    await tx.insert(courseInstructors).values({
-      courseId: id,
-      userId: ownerUserId,
-    });
     await writeCourseAudit(tx, {
       actorUserId: ownerUserId,
       action: "course.create",
       targetIdInt: id,
-      metadata: { courseId: id, title: input.title },
+      metadata: { courseId: id, title: input.title, createdBy: ownerUserId },
     });
     return id;
   });
@@ -202,11 +207,17 @@ export const getCourseById = async (courseId: number) => {
     .limit(1);
   const course = rows[0];
   if (!course) return null;
+  // Hanya penugasan aktif yang ditampilkan sebagai Instruktur.
   const instructors = await db
     .select({ id: users.id, name: users.name })
     .from(courseInstructors)
     .innerJoin(users, eq(users.id, courseInstructors.userId))
-    .where(eq(courseInstructors.courseId, courseId));
+    .where(
+      and(
+        eq(courseInstructors.courseId, courseId),
+        eq(courseInstructors.isActive, true)
+      )
+    );
   return { ...course, instructors };
 };
 
@@ -303,7 +314,12 @@ export const listRankings = async (limit = 10) => {
       .select({ courseId: courseInstructors.courseId, name: users.name })
       .from(courseInstructors)
       .innerJoin(users, eq(users.id, courseInstructors.userId))
-      .where(inArray(courseInstructors.courseId, ids)),
+      .where(
+        and(
+          inArray(courseInstructors.courseId, ids),
+          eq(courseInstructors.isActive, true)
+        )
+      ),
   ]);
   const names = new Map<number, string[]>();
   for (const r of [...creators, ...assigned]) {
@@ -332,7 +348,12 @@ export const listMyCourses = async (
   const links = await db
     .select({ courseId: courseInstructors.courseId })
     .from(courseInstructors)
-    .where(eq(courseInstructors.userId, userId));
+    .where(
+      and(
+        eq(courseInstructors.userId, userId),
+        eq(courseInstructors.isActive, true)
+      )
+    );
   const owned = new Set(links.map((l) => l.courseId));
   const created = await db
     .select({ id: courses.id })

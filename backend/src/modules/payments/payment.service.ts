@@ -9,9 +9,14 @@ import {
   enrollments,
   fileVariants,
   files,
+  learningPathNodes,
+  learningPaths,
+  pathCourseProgress,
+  pathEnrollments,
   patunganGroupMembers,
   patunganGroups,
   payments,
+  revenueLedger,
   users,
   voucherRedemptions,
   vouchers,
@@ -26,10 +31,11 @@ import {
 } from "../patungan/patungan.service";
 import {
   buildInvoice,
+  buildPathInvoice,
   computeExpectedTotal,
   isAmountSufficient,
 } from "./payment.rules";
-import { recordRevenueSnapshot } from "../revenues/revenue.service";
+import { recordRevenueSnapshot, getSettings } from "../revenues/revenue.service";
 import { getUploadsDir } from "../uploads/upload.service";
 import { DokuError, createDokuQrisOrder } from "../doku/doku.client";
 import { isDokuConfigured, loadDokuConfig } from "../doku/doku.config";
@@ -132,6 +138,114 @@ async function getPaidCourse(courseId: number) {
   return course;
 }
 
+async function getPaidPath(pathId: number) {
+  const rows = await db
+    .select({
+      id: learningPaths.id,
+      slug: learningPaths.slug,
+      title: learningPaths.title,
+      status: learningPaths.status,
+      priceNominal: learningPaths.priceNominal,
+    })
+    .from(learningPaths)
+    .where(eq(learningPaths.id, pathId))
+    .limit(1);
+  const pathRow = rows[0];
+  if (!pathRow || pathRow.status === "draft") {
+    throw new PaymentError(404, "PATH_NOT_FOUND", "Learning Path tidak ditemukan");
+  }
+  if (pathRow.status === "archived") {
+    throw new PaymentError(403, "ENROLLMENT_CLOSED", "Pendaftaran Learning Path ini sudah ditutup");
+  }
+  if (!pathRow.priceNominal || pathRow.priceNominal <= 0) {
+    throw new PaymentError(
+      400,
+      "PATH_FREE",
+      "Learning Path ini gratis — lakukan enrollment langsung tanpa bayar"
+    );
+  }
+  return pathRow;
+}
+
+async function getPathCourseIds(pathId: number): Promise<number[]> {
+  const nodes = await db
+    .select({ courseId: learningPathNodes.courseId })
+    .from(learningPathNodes)
+    .where(eq(learningPathNodes.pathId, pathId));
+  return [...new Set(nodes.map((n) => n.courseId))];
+}
+
+/**
+ * Validasi kelayakan beli individual (Tahap 1B + penyempurnaan).
+ * - Standalone (tidak di Path published mana pun) → boleh langsung.
+ * - Bagian dari Path: wajib konteks enrollment Path, tidak boleh bypass
+ *   dengan tidak enroll. Boleh dibeli bila:
+ *   (a) ada enrollment aktif miliknya di Path yang memuat Course DAN Course
+ *       unlocked (available/in_progress/completed) di >=1 enrollment itu; atau
+ *   (b) belum ada enrollment yang relevan TAPI Course adalah node awal
+ *       (isStart) di >=1 Path published yang memuatnya (titik masuk).
+ * - Multi-Path: semua konteks diperiksa, tidak mengasumsikan satu Path.
+ * Frontend wajib sembunyikan tombol, tapi backend yang memutuskan.
+ */
+export async function assertIndividualPurchasable(userId: number, courseId: number): Promise<void> {
+  const containers = await db
+    .select({ pathId: learningPathNodes.pathId, isStart: learningPathNodes.isStart })
+    .from(learningPathNodes)
+    .innerJoin(learningPaths, eq(learningPaths.id, learningPathNodes.pathId))
+    .where(and(eq(learningPathNodes.courseId, courseId), eq(learningPaths.status, "published")));
+  if (containers.length === 0) return;
+  const enrs = await db
+    .select({ id: pathEnrollments.id, pathId: pathEnrollments.pathId })
+    .from(pathEnrollments)
+    .where(
+      and(
+        eq(pathEnrollments.userId, userId),
+        eq(pathEnrollments.status, "active"),
+        inArray(
+          pathEnrollments.pathId,
+          [...new Set(containers.map((c) => c.pathId))]
+        )
+      )
+    );
+  if (enrs.length === 0) {
+    const isEntry = containers.some((c) => c.isStart);
+    if (isEntry) return;
+    throw new PaymentError(
+      403,
+      "PATH_ENROLL_REQUIRED",
+      "Untuk membeli Course ini, ikuti Learning Path terkait terlebih dahulu"
+    );
+  }
+  const relevantEnrollmentIds = [...new Set(enrs.map((e) => e.id))];
+  const prog = await db
+    .select({ status: pathCourseProgress.status })
+    .from(pathCourseProgress)
+    .where(
+      and(
+        inArray(pathCourseProgress.pathEnrollmentId, relevantEnrollmentIds),
+        eq(pathCourseProgress.courseId, courseId)
+      )
+    );
+  const unlocked = prog.some((p) => p.status !== "locked");
+  if (unlocked) return;
+  // Titik masuk di Path mana pun tetap boleh dibeli — jangan mengasumsikan
+  // satu konteks Path berlaku untuk semuanya.
+  const isEntryAnywhere = containers.some((c) => c.isStart);
+  if (isEntryAnywhere) return;
+  if (prog.length === 0) {
+    throw new PaymentError(
+      403,
+      "PATH_ENROLL_REQUIRED",
+      "Untuk membeli Course ini, ikuti Learning Path terkait terlebih dahulu"
+    );
+  }
+  throw new PaymentError(
+    403,
+    "COURSE_LOCKED",
+    "Selesaikan Course sebelumnya terlebih dahulu"
+  );
+}
+
 async function assertOwnProofFile(proofFileId: number, userId: number): Promise<void> {
   const rows = await db
     .select({ id: files.id, ownerUserId: files.ownerUserId, kind: files.kind })
@@ -155,6 +269,10 @@ export const createPayment = async (
   input: z.infer<typeof createPaymentSchema>
 ) => {
   const course = await getPaidCourse(courseId);
+
+  // Tahap 1B: backend wajib validasi kelayakan beli individual.
+  // Course terkunci di Path (prereq belum selesai) tidak boleh dibeli.
+  await assertIndividualPurchasable(userId, courseId);
 
   // Sudah punya akses aktif → tolak seperti redeem (hemat kuota voucher).
   const existing = await db
@@ -304,6 +422,329 @@ export const createPayment = async (
     }
   }
   throw new PaymentError(503, "RETRY_EXHAUSTED", "Coba lagi dalam beberapa saat");
+};
+
+/**
+ * Tahap 1A: buat antrean pembelian paket Learning Path (satu transaksi).
+ * - Harga paket dari learning_paths.priceNominal (admin). Voucher/promo/patungan
+ *   ditolak di v1 (keputusan harga paket murni). Tandai bila nanti dibutuhkan.
+ * - Idempoten per antrean menunggu (user, path). Bila sudah punya paket
+ *   terverifikasi (diverifikasi) → 409 ALREADY_OWNED agar tidak bayar ganda.
+ * - Tidak ada refund/kompensasi otomatis bila sudah punya sebagian Course
+ *   individual (kebijakan refund butuh persetujuan — lihat metadata).
+ */
+export const createPathPayment = async (
+  userId: number,
+  pathId: number,
+  input: z.infer<typeof createPaymentSchema>
+) => {
+  const pathRow = await getPaidPath(pathId);
+  if (input.voucherCode !== undefined) {
+    throw new PaymentError(
+      400,
+      "PATH_NO_VOUCHER",
+      "Pembelian paket belum mendukung voucher — bayar sesuai harga paket"
+    );
+  }
+  if (input.patunganGroupId !== undefined) {
+    throw new PaymentError(
+      400,
+      "PATH_NO_PATUNGAN",
+      "Pembelian paket tidak digabung patungan"
+    );
+  }
+  if (input.gateway === "doku" && input.proofFileId !== undefined) {
+    throw new PaymentError(
+      400,
+      "DOKU_NO_PROOF",
+      "QRIS dinamis DOKU tidak memakai bukti bayar — cukup pindai QR yang tampil"
+    );
+  }
+  const courseIds = await getPathCourseIds(pathId);
+  if (courseIds.length === 0) {
+    throw new PaymentError(422, "PATH_EMPTY", "Learning Path belum memiliki Course");
+  }
+  // Sudah punya paket terverifikasi → tolak agar tidak bayar ganda.
+  const owned = await db
+    .select({ id: payments.id })
+    .from(payments)
+    .where(
+      and(
+        eq(payments.userId, userId),
+        eq(payments.pathId, pathId),
+        eq(payments.status, "diverifikasi")
+      )
+    )
+    .limit(1);
+  if (owned[0]) {
+    throw new PaymentError(409, "ALREADY_OWNED", "Anda sudah memiliki paket Learning Path ini");
+  }
+  const expected = pathRow.priceNominal;
+  if (input.gateway === "doku") {
+    return createPathDokuPayment(userId, pathId, expected);
+  }
+  const open = await db
+    .select()
+    .from(payments)
+    .where(
+      and(
+        eq(payments.userId, userId),
+        eq(payments.pathId, pathId),
+        eq(payments.status, "menunggu")
+      )
+    )
+    .limit(1);
+  if (open[0]) {
+    const patch: Partial<typeof payments.$inferInsert> = {};
+    if (input.proofFileId !== undefined) {
+      await assertOwnProofFile(input.proofFileId, userId);
+      patch.proofFileId = input.proofFileId;
+    }
+    if (!open[0].proofFileId || input.proofFileId !== undefined) {
+      patch.amountExpected = expected;
+    }
+    if (Object.keys(patch).length > 0) {
+      await db.update(payments).set(patch).where(eq(payments.id, open[0].id));
+    }
+    const refreshed = await db.select().from(payments).where(eq(payments.id, open[0].id)).limit(1);
+    return { ...refreshed[0]!, reused: true as const };
+  }
+  if (input.proofFileId !== undefined) {
+    await assertOwnProofFile(input.proofFileId, userId);
+  }
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const invoice = buildPathInvoice(pathId);
+    try {
+      await db.insert(payments).values({
+        userId,
+        courseId: null,
+        pathId,
+        invoice,
+        method: "qris",
+        amountExpected: expected,
+        discountAmount: 0,
+        proofFileId: input.proofFileId ?? null,
+        status: "menunggu",
+      });
+      const rows = await db.select().from(payments).where(eq(payments.invoice, invoice)).limit(1);
+      await db.insert(auditLogs).values({
+        actorUserId: userId,
+        action: "payment.create",
+        targetType: "payment",
+        targetIdInt: rows[0]?.id ?? null,
+        // Tandai: pembelian individual sebelumnya tidak dikompensasi otomatis.
+        metadata: { paymentId: rows[0]?.id ?? null, pathId, invoice, kind: "path-package" },
+      });
+      return { ...rows[0]!, reused: false as const };
+    } catch (e) {
+      if (e !== null && typeof e === "object" && "code" in e && e.code === "ER_DUP_ENTRY" && attempt < 4) {
+        continue;
+      }
+      throw e;
+    }
+  }
+  throw new PaymentError(503, "RETRY_EXHAUSTED", "Coba lagi dalam beberapa saat");
+};
+
+const createPathDokuPayment = async (userId: number, pathId: number, expected: number) => {
+  const cfg = loadDokuConfig();
+  if (!isDokuConfigured(cfg)) {
+    throw new PaymentError(503, "DOKU_NOT_CONFIGURED", "Pembayaran DOKU belum dikonfigurasi — hubungi admin");
+  }
+  const open = await db
+    .select()
+    .from(payments)
+    .where(
+      and(
+        eq(payments.userId, userId),
+        eq(payments.pathId, pathId),
+        eq(payments.status, "menunggu")
+      )
+    )
+    .limit(1);
+  if (open[0] && open[0].gateway !== "doku") {
+    throw new PaymentError(
+      409,
+      "DOKU_QUEUE_CONFLICT",
+      "Masih ada antrean manual paket ini — batalkan dulu sebelum memakai QRIS dinamis"
+    );
+  }
+  const requestQr = async (invoice: string, paymentId: number) => {
+    let order;
+    try {
+      order = await createDokuQrisOrder({ invoice, amount: expected, expiredMinutes: cfg.qrisExpiredMin }, cfg);
+    } catch (e) {
+      throw asPaymentError(e);
+    }
+    await db
+      .update(payments)
+      .set({
+        dokuReferenceId: order.referenceId,
+        dokuQrString: order.qrString,
+        dokuExpiresAt: order.expiresAt,
+        amountExpected: expected,
+      })
+      .where(eq(payments.id, paymentId));
+    return order;
+  };
+  if (open[0]) {
+    const p = open[0];
+    const valid =
+      p.dokuQrString !== null &&
+      p.dokuExpiresAt !== null &&
+      new Date(p.dokuExpiresAt).getTime() > Date.now() + 60_000;
+    if (!valid) {
+      await requestQr(p.invoice, p.id);
+      await db.insert(auditLogs).values({
+        actorUserId: userId,
+        action: "payment.doku.refresh",
+        targetType: "payment",
+        targetIdInt: p.id,
+        metadata: { paymentId: p.id, pathId, invoice: p.invoice },
+      });
+    }
+    const refreshed = await db.select().from(payments).where(eq(payments.id, p.id)).limit(1);
+    return { ...refreshed[0]!, reused: true as const };
+  }
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const invoice = buildPathInvoice(pathId);
+    try {
+      const [h] = await db.insert(payments).values({
+        userId,
+        courseId: null,
+        pathId,
+        invoice,
+        method: "qris",
+        gateway: "doku",
+        amountExpected: expected,
+        status: "menunggu",
+      });
+      const id = Number((h as unknown as { insertId: number }).insertId);
+      await requestQr(invoice, id);
+      await db.insert(auditLogs).values({
+        actorUserId: userId,
+        action: "payment.create",
+        targetType: "payment",
+        targetIdInt: id,
+        metadata: { paymentId: id, pathId, invoice, gateway: "doku", kind: "path-package" },
+      });
+      const rows = await db.select().from(payments).where(eq(payments.id, id)).limit(1);
+      return { ...rows[0]!, reused: false as const };
+    } catch (e) {
+      if (e instanceof PaymentError) throw e;
+      if (e !== null && typeof e === "object" && "code" in e && e.code === "ER_DUP_ENTRY" && attempt < 4) {
+        continue;
+      }
+      throw e;
+    }
+  }
+  throw new PaymentError(503, "RETRY_EXHAUSTED", "Coba lagi dalam beberapa saat");
+};
+
+/**
+ * Grant paket Path: entitlement ke SELURUH Course (termasuk semua branch),
+ * tanpa membuka kunci akademik (eligibility tetap via pathCourseProgress).
+ * Idempoten: insert enrollment + progress dengan onDuplicateKeyUpdate,
+ * revenue per-Course proporsional harga Course (sisa pembulatan ke Course pertama).
+ */
+const grantPathSuccess = async (
+  tx: DbTx,
+  p: typeof payments.$inferSelect,
+  opts: GrantSuccessOpts & { pathId: number }
+) => {
+  const pathId = opts.pathId;
+  const nodes = await tx
+    .select({ courseId: learningPathNodes.courseId, nodeId: learningPathNodes.id, isStart: learningPathNodes.isStart })
+    .from(learningPathNodes)
+    .where(eq(learningPathNodes.pathId, pathId));
+  if (nodes.length === 0) {
+    throw new PaymentError(422, "PATH_EMPTY", "Learning Path belum memiliki Course");
+  }
+  const courseIds = [...new Set(nodes.map((n) => n.courseId))];
+  const courseRows = await tx
+    .select({ id: courses.id, priceNominal: courses.priceNominal, createdBy: courses.createdBy })
+    .from(courses)
+    .where(inArray(courses.id, courseIds));
+  const priceById = new Map(courseRows.map((c) => [c.id, c.priceNominal ?? 0]));
+  const totalCoursePrice = courseIds.reduce((s, id) => s + (priceById.get(id) ?? 0), 0);
+  // Pastikan path enrollment aktif + init progress semua node.
+  let enrollmentId: number;
+  const existingEnr = await tx
+    .select({ id: pathEnrollments.id })
+    .from(pathEnrollments)
+    .where(and(eq(pathEnrollments.pathId, pathId), eq(pathEnrollments.userId, p.userId)))
+    .limit(1);
+  if (existingEnr[0]) {
+    enrollmentId = existingEnr[0].id;
+    await tx
+      .update(pathEnrollments)
+      .set({ status: "active", completedAt: null })
+      .where(eq(pathEnrollments.id, enrollmentId));
+  } else {
+    const [h] = await tx.insert(pathEnrollments).values({ pathId, userId: p.userId, status: "active" });
+    enrollmentId = Number((h as unknown as { insertId: number }).insertId);
+  }
+  for (const n of nodes) {
+    await tx
+      .insert(pathCourseProgress)
+      .values({
+        pathEnrollmentId: enrollmentId,
+        courseId: n.courseId,
+        nodeId: n.nodeId,
+        status: n.isStart ? "available" : "locked",
+        progressPercent: 0,
+      })
+      .onDuplicateKeyUpdate({ set: { nodeId: n.nodeId } });
+  }
+  // Entitlement: enrollment aktif per Course (sumber paket, bukan free).
+  for (const cid of courseIds) {
+    await tx
+      .insert(enrollments)
+      .values({ userId: p.userId, courseId: cid, source: `payment:path-package:${p.id}`, status: "active" })
+      .onDuplicateKeyUpdate({ set: { status: "active" } });
+  }
+  // Revenue per-Course proporsional (anti-retroaktif via snapshot persen saat verifikasi).
+  const settings = await getSettings();
+  let remainder = opts.amountPaid;
+  const shares = courseIds.map((cid, idx) => {
+    if (idx === courseIds.length - 1) return remainder;
+    const w = totalCoursePrice > 0 ? (priceById.get(cid) ?? 0) / totalCoursePrice : 1 / courseIds.length;
+    const share = Math.floor(opts.amountPaid * w);
+    remainder -= share;
+    return share;
+  });
+  for (let i = 0; i < courseIds.length; i++) {
+    const cid = courseIds[i]!;
+    const cRow = courseRows.find((c) => c.id === cid);
+    const instructorId = cRow?.createdBy ?? null;
+    if (instructorId === null) continue;
+    const share = shares[i]!;
+    const amount = Math.floor((share * settings.instructorPercent) / 100);
+    await tx
+      .insert(revenueLedger)
+      .values({ paymentId: p.id, instructorId, courseId: cid, amountPaid: share, percent: settings.instructorPercent, amount })
+      .onDuplicateKeyUpdate({ set: { amountPaid: share } });
+  }
+  await tx
+    .update(payments)
+    .set({ status: "diverifikasi", amountPaid: opts.amountPaid, verifiedBy: opts.actorUserId, verifiedAt: new Date() })
+    .where(eq(payments.id, p.id));
+  await tx.insert(auditLogs).values({
+    actorUserId: opts.actorUserId,
+    action: opts.auditAction,
+    targetType: "payment",
+    targetIdInt: p.id,
+    metadata: {
+      paymentId: p.id,
+      pathId,
+      enrollmentId,
+      amountPaid: opts.amountPaid,
+      amountExpected: p.amountExpected,
+      courseCount: courseIds.length,
+      via: opts.via,
+    },
+  });
+  return { id: p.id, status: "diverifikasi" as const, amountPaid: opts.amountPaid, enrollmentId };
 };
 
 /**
@@ -519,9 +960,9 @@ export const cancelPayment = async (userId: number, paymentId: number) => {
       action: "payment.cancel",
       targetType: "payment",
       targetIdInt: paymentId,
-      metadata: { paymentId, courseId: p.courseId, invoice: p.invoice, patunganGroupId: p.patunganGroupId },
+      metadata: { paymentId, courseId: p.courseId, pathId: p.pathId, invoice: p.invoice, patunganGroupId: p.patunganGroupId },
     });
-    return { id: paymentId, courseId: p.courseId };
+    return { id: paymentId, courseId: p.courseId, pathId: p.pathId };
   });
   for (const key of staleKeys) {
     try {
@@ -544,6 +985,7 @@ export const myPaymentForCourse = async (userId: number, courseId: number) => {
       id: payments.id,
       userId: payments.userId,
       courseId: payments.courseId,
+      pathId: payments.pathId,
       invoice: payments.invoice,
       method: payments.method,
       amountExpected: payments.amountExpected,
@@ -564,6 +1006,34 @@ export const myPaymentForCourse = async (userId: number, courseId: number) => {
     })
     .from(payments)
     .where(and(eq(payments.userId, userId), eq(payments.courseId, courseId)))
+    .orderBy(desc(payments.id))
+    .limit(1);
+  return rows[0] ?? null;
+};
+
+/** Status pembayaran paket terakhir peserta untuk satu Learning Path (polling). */
+export const myPaymentForPath = async (userId: number, pathId: number) => {
+  const rows = await db
+    .select({
+      id: payments.id,
+      userId: payments.userId,
+      pathId: payments.pathId,
+      invoice: payments.invoice,
+      method: payments.method,
+      amountExpected: payments.amountExpected,
+      amountPaid: payments.amountPaid,
+      proofFileId: payments.proofFileId,
+      status: payments.status,
+      rejectReason: payments.rejectReason,
+      gateway: payments.gateway,
+      dokuExpiresAt: payments.dokuExpiresAt,
+      verifiedBy: payments.verifiedBy,
+      verifiedAt: payments.verifiedAt,
+      studentSeenAt: payments.studentSeenAt,
+      createdAt: payments.createdAt,
+    })
+    .from(payments)
+    .where(and(eq(payments.userId, userId), eq(payments.pathId, pathId)))
     .orderBy(desc(payments.id))
     .limit(1);
   return rows[0] ?? null;
@@ -595,6 +1065,7 @@ export const listMyPayments = async (
         invoice: payments.invoice,
         courseId: payments.courseId,
         courseTitle: courses.title,
+        pathId: payments.pathId,
         method: payments.method,
         amountExpected: payments.amountExpected,
         amountPaid: payments.amountPaid,
@@ -644,10 +1115,11 @@ export const markMyPaymentsSeen = async (
   return { seen: Number.isInteger(affected) && affected > 0 ? affected : 0 };
 };
 
-/** Antrean untuk admin (filter status/kursus). */
+/** Antrean untuk admin (filter status/kursus/path). */
 export const listPaymentsAdmin = async (filter: {
   status?: "menunggu" | "diverifikasi" | "ditolak";
   courseId?: number;
+  pathId?: number;
   limit?: number;
   page?: number;
 }) => {
@@ -660,6 +1132,7 @@ export const listPaymentsAdmin = async (filter: {
   const conditions: Array<ReturnType<typeof eq>> = [];
   if (filter.status !== undefined) conditions.push(eq(payments.status, filter.status));
   if (filter.courseId !== undefined) conditions.push(eq(payments.courseId, filter.courseId));
+  if (filter.pathId !== undefined) conditions.push(eq(payments.pathId, filter.pathId));
   const where = conditions.length > 0 ? and(...conditions) : undefined;
   const [countRows, rows] = await Promise.all([
     db
@@ -674,6 +1147,7 @@ export const listPaymentsAdmin = async (filter: {
         userName: users.name,
         courseId: payments.courseId,
         courseTitle: courses.title,
+        pathId: payments.pathId,
         invoice: payments.invoice,
         method: payments.method,
         amountExpected: payments.amountExpected,
@@ -838,6 +1312,10 @@ const consumeDiscountVoucher = async (
   p: typeof payments.$inferSelect
 ) => {
   if (p.voucherCode === null) return;
+  if (p.courseId === null || p.courseId === undefined) {
+    throw new PaymentError(400, "VOUCHER_NO_PATH", "Voucher tidak berlaku untuk pembelian paket");
+  }
+  const courseId = p.courseId as number;
   const vLocked = await tx
     .select()
     .from(vouchers)
@@ -856,7 +1334,7 @@ const consumeDiscountVoucher = async (
   if (dup[0]) {
     throw new PaymentError(409, "VOUCHER_REUSED", "Voucher ini sudah pernah dipakai akun ini");
   }
-  await tx.insert(voucherRedemptions).values({ voucherCode: p.voucherCode, userId: p.userId, courseId: p.courseId });
+  await tx.insert(voucherRedemptions).values({ voucherCode: p.voucherCode, userId: p.userId, courseId });
   await tx
     .update(vouchers)
     .set({ usedCount: sql`${vouchers.usedCount} + 1` })
@@ -881,17 +1359,21 @@ const grantIndividualSuccess = async (
   p: typeof payments.$inferSelect,
   opts: GrantSuccessOpts
 ) => {
+  if (p.courseId === null || p.courseId === undefined) {
+    throw new PaymentError(500, "NOT_COURSE_PAYMENT", "Pembayaran ini bukan pembayaran Course individual");
+  }
+  const courseId = p.courseId as number;
   await consumeDiscountVoucher(tx, p);
   await tx
     .insert(enrollments)
-    .values({ userId: p.userId, courseId: p.courseId, source: opts.via, status: "active" })
+    .values({ userId: p.userId, courseId, source: opts.via, status: "active" })
     .onDuplicateKeyUpdate({ set: { source: opts.via, status: "active" } });
   await tx
     .update(payments)
     .set({ status: "diverifikasi", amountPaid: opts.amountPaid, verifiedBy: opts.actorUserId, verifiedAt: new Date() })
     .where(eq(payments.id, p.id));
   // Snapshot hak instruktur (persen saat verifikasi; tanpa instruktur = dilewati).
-  await recordRevenueSnapshot(tx, p.id, p.courseId, opts.amountPaid);
+  await recordRevenueSnapshot(tx, p.id, courseId, opts.amountPaid);
   await tx.insert(auditLogs).values({
     actorUserId: opts.actorUserId,
     action: opts.auditAction,
@@ -903,7 +1385,7 @@ const grantIndividualSuccess = async (
       amountExpected: p.amountExpected,
       voucherCode: p.voucherCode,
       discountAmount: p.discountAmount,
-      courseId: p.courseId,
+      courseId,
       userId: p.userId,
       via: opts.via,
     },
@@ -920,6 +1402,10 @@ const grantPatunganSuccess = async (
   if (p.patunganGroupId === null) {
     throw new PaymentError(500, "NOT_PATUNGAN", "Pembayaran ini bukan iuran patungan");
   }
+  if (p.courseId === null || p.courseId === undefined) {
+    throw new PaymentError(500, "NOT_COURSE_PAYMENT", "Iuran patungan wajib terikat Course");
+  }
+  const courseId = p.courseId as number;
   const gRows = await tx
     .select({ status: patunganGroups.status })
     .from(patunganGroups)
@@ -933,7 +1419,7 @@ const grantPatunganSuccess = async (
     .set({ status: "diverifikasi", amountPaid: opts.amountPaid, verifiedBy: opts.actorUserId, verifiedAt: new Date() })
     .where(eq(payments.id, p.id));
   // Snapshot hak instruktur per iuran patungan (persen saat verifikasi).
-  await recordRevenueSnapshot(tx, p.id, p.courseId, opts.amountPaid);
+  await recordRevenueSnapshot(tx, p.id, courseId, opts.amountPaid);
   await setMemberPaymentState(tx, p.patunganGroupId, p.userId, { paymentStatus: "diverifikasi", paymentId: p.id });
   const groupCompleted = await tryCompleteGroup(tx, opts.actorUserId, p.patunganGroupId);
   await tx.insert(auditLogs).values({
@@ -945,7 +1431,7 @@ const grantPatunganSuccess = async (
       paymentId: p.id,
       amountPaid: opts.amountPaid,
       amountExpected: p.amountExpected,
-      courseId: p.courseId,
+      courseId,
       userId: p.userId,
       patunganGroupId: p.patunganGroupId,
       groupCompleted,
@@ -995,6 +1481,10 @@ export const applyDokuNotification = async (input: {
         throw new PaymentError(400, "AMOUNT_INSUFFICIENT", `Nominal DOKU kurang: diterima ${amountPaid}, tagihan ${p.amountExpected}`);
       }
       const via = "payment:doku";
+      if (p.pathId !== null && p.pathId !== undefined) {
+        const r = await grantPathSuccess(tx, p, { amountPaid, actorUserId: null, via, auditAction: "payment.doku.notify", pathId: p.pathId });
+        return { ...r, deduped: false as const };
+      }
       if (p.patunganGroupId !== null) {
         const r = await grantPatunganSuccess(tx, p, { amountPaid, actorUserId: null, via, auditAction: "payment.doku.notify" });
         return { ...r, deduped: false as const };
@@ -1150,6 +1640,40 @@ export const verifyPayment = async (
         actorUserId: adminId,
         via: "payment:manual",
         auditAction: "payment.verify",
+      });
+    }
+
+    // Paket Path (Tahap 1): grant ke seluruh Course, tanpa voucher/promo.
+    if (p.pathId !== null && p.pathId !== undefined) {
+      if (input.decision === "tolak") {
+        await tx
+          .update(payments)
+          .set({ status: "ditolak", rejectReason: input.reason ?? null, verifiedBy: adminId, verifiedAt: new Date() })
+          .where(eq(payments.id, paymentId));
+        await tx.insert(auditLogs).values({
+          actorUserId: adminId,
+          action: "payment.verify",
+          targetType: "payment",
+          targetIdInt: paymentId,
+          metadata: { paymentId, decision: "ditolak", reason: input.reason ?? null, pathId: p.pathId },
+        });
+        return { id: paymentId, status: "ditolak" as const };
+      }
+      const amountPaid = input.amountPaid as number;
+      const expected = computeExpectedTotal(p.amountExpected, 0);
+      if (!isAmountSufficient(amountPaid, expected)) {
+        throw new PaymentError(
+          400,
+          "AMOUNT_INSUFFICIENT",
+          `Nominal kurang: diterima ${amountPaid}, tagihan paket ${expected}`
+        );
+      }
+      return grantPathSuccess(tx, p, {
+        amountPaid,
+        actorUserId: adminId,
+        via: "payment:manual",
+        auditAction: "payment.verify",
+        pathId: p.pathId,
       });
     }
 

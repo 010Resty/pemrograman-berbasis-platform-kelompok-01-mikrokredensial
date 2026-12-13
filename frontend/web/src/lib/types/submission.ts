@@ -36,6 +36,8 @@ export interface UploadMeta {
 	studentName: string;
 	studentNim: string;
 	note: string;
+	/** Konteks Path: bila diisi diteruskan sebagai ?pathEnrollmentId= ke backend (gate PATH_LOCKED). */
+	pathEnrollmentId?: number | null;
 }
 
 /** Discriminated union status upload di UI. */
