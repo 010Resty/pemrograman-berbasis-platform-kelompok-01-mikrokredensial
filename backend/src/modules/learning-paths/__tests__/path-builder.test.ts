@@ -85,7 +85,6 @@ before(async () => {
     const [c] = await db.insert(schema.courses).values({
       title,
       description: `Deskripsi ${title} yang cukup panjang untuk validasi minimal tiga puluh karakter.`,
-      level: "Pemula",
       status,
       priceLabel: "GRATIS",
       priceNominal: 0,
@@ -298,5 +297,129 @@ describe("builder learning path-first", () => {
     });
     assert.equal(miss.http, 404);
     assert.equal((miss.json as unknown as { code?: string }).code, "BRANCH_GROUP_NOT_FOUND");
+  });
+
+  it("unarchive: Path arsip kembali ke draft + audit; non-arsip 409; bukan admin 403", async () => {
+    const [p] = await db.insert(schema.learningPaths).values({
+      slug: "builder-uji-unarchive",
+      title: "Builder Uji Unarchive Panjang",
+      description: "Path uji pulihkan dari arsip.",
+      status: "archived",
+      archivedAt: new Date(),
+      priceLabel: "GRATIS",
+      priceNominal: 0,
+      createdBy: ids.admin,
+    });
+    const pathId = Number((p as unknown as { insertId: number }).insertId);
+
+    const ok = await api("POST", `/api/v1/admin/paths/${pathId}/unarchive`, tokens.admin, {});
+    assert.equal(ok.http, 200);
+    const [row] = await db
+      .select()
+      .from(schema.learningPaths)
+      .where(eq(schema.learningPaths.id, pathId));
+    assert.equal(row?.status, "draft");
+    assert.equal(row?.archivedAt ?? null, null);
+    const audits = await db
+      .select()
+      .from(schema.auditLogs)
+      .where(eq(schema.auditLogs.action, "path.unarchive"));
+    assert.ok(audits.some((a) => a.targetIdInt === pathId));
+
+    // Sudah draft -> pulihkan lagi ditolak.
+    const again = await api("POST", `/api/v1/admin/paths/${pathId}/unarchive`, tokens.admin, {});
+    assert.equal(again.http, 409);
+    assert.equal((again.json as unknown as { code?: string }).code, "PATH_NOT_ARCHIVED");
+
+    // Published juga ditolak (hanya arsip yang bisa dipulihkan).
+    const [pp] = await db.insert(schema.learningPaths).values({
+      slug: "builder-uji-unarch-pub",
+      title: "Builder Uji Unarchive Pub Panjang",
+      description: "Path published uji unarchive.",
+      status: "published",
+      priceLabel: "GRATIS",
+      priceNominal: 0,
+      createdBy: ids.admin,
+    });
+    const pubId = Number((pp as unknown as { insertId: number }).insertId);
+    const pub = await api("POST", `/api/v1/admin/paths/${pubId}/unarchive`, tokens.admin, {});
+    assert.equal(pub.http, 409);
+    assert.equal((pub.json as unknown as { code?: string }).code, "PATH_NOT_ARCHIVED");
+
+    const miss = await api("POST", `/api/v1/admin/paths/999999/unarchive`, tokens.admin, {});
+    assert.equal(miss.http, 404);
+    assert.equal((miss.json as unknown as { code?: string }).code, "PATH_NOT_FOUND");
+
+    tokens.teacher ??= await login("guru-pb@uji.io");
+    const forbidden = await api("POST", `/api/v1/admin/paths/${pathId}/unarchive`, tokens.teacher, {});
+    assert.equal(forbidden.http, 403);
+
+    const anon = await api("POST", `/api/v1/admin/paths/${pathId}/unarchive`, undefined, {});
+    assert.equal(anon.http, 401);
+  });
+
+  it("delete: draft tanpa peserta terhapus permanen + audit; published/ber-enrollment 409", async () => {
+    const [p] = await db.insert(schema.learningPaths).values({
+      slug: "builder-uji-delete",
+      title: "Builder Uji Delete Cukup Panjang",
+      description: "Path uji hapus permanen.",
+      status: "draft",
+      priceLabel: "GRATIS",
+      priceNominal: 0,
+      createdBy: ids.admin,
+    });
+    const pathId = Number((p as unknown as { insertId: number }).insertId);
+
+    const ok = await api("DELETE", `/api/v1/admin/paths/${pathId}`, tokens.admin);
+    assert.equal(ok.http, 200);
+    const [gone] = await db
+      .select()
+      .from(schema.learningPaths)
+      .where(eq(schema.learningPaths.id, pathId));
+    assert.equal(gone, undefined);
+    const audits = await db
+      .select()
+      .from(schema.auditLogs)
+      .where(eq(schema.auditLogs.action, "path.delete"));
+    assert.ok(audits.some((a) => a.targetIdInt === pathId));
+
+    // Published tidak boleh dihapus langsung (arsipkan dulu).
+    const [pp] = await db.insert(schema.learningPaths).values({
+      slug: "builder-uji-delete-pub",
+      title: "Builder Uji Delete Pub Panjang",
+      description: "Path published uji delete.",
+      status: "published",
+      priceLabel: "GRATIS",
+      priceNominal: 0,
+      createdBy: ids.admin,
+    });
+    const pubId = Number((pp as unknown as { insertId: number }).insertId);
+    const pub = await api("DELETE", `/api/v1/admin/paths/${pubId}`, tokens.admin);
+    assert.equal(pub.http, 409);
+    assert.equal((pub.json as unknown as { code?: string }).code, "PATH_PUBLISHED_CANNOT_DELETE");
+
+    // Archived dengan peserta terdaftar juga ditolak (cascade akan menghapus progres).
+    await db.insert(schema.pathEnrollments).values({
+      pathId: pubId,
+      userId: ids.teacher,
+      status: "active",
+    });
+    await db
+      .update(schema.learningPaths)
+      .set({ status: "archived", archivedAt: new Date() })
+      .where(eq(schema.learningPaths.id, pubId));
+    const blocked = await api("DELETE", `/api/v1/admin/paths/${pubId}`, tokens.admin);
+    assert.equal(blocked.http, 409);
+    assert.equal((blocked.json as unknown as { code?: string }).code, "PATH_HAS_ENROLLMENTS");
+
+    const miss = await api("DELETE", `/api/v1/admin/paths/999999`, tokens.admin);
+    assert.equal(miss.http, 404);
+    assert.equal((miss.json as unknown as { code?: string }).code, "PATH_NOT_FOUND");
+
+    const forbidden = await api("DELETE", `/api/v1/admin/paths/${pubId}`, tokens.teacher);
+    assert.equal(forbidden.http, 403);
+
+    const anon = await api("DELETE", `/api/v1/admin/paths/${pubId}`, undefined);
+    assert.equal(anon.http, 401);
   });
 });

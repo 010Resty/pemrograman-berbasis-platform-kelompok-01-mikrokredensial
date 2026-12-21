@@ -1,5 +1,6 @@
 import { Response, NextFunction } from "express";
 import { AuthenticatedRequest } from "../../middlewares/auth.middleware";
+import { setCatalogCacheHeaders } from "../../utils/http-cache";
 import {
   PromoError,
   addCourseSchema,
@@ -65,8 +66,9 @@ const uid = (req: AuthenticatedRequest): number | null => {
 
 // ---------- Publik ----------
 
-export const listHandler = async (_req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+export const listHandler = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
   try {
+    setCatalogCacheHeaders(req, res, true);
     res.status(200).json({ status: "success", message: "Daftar promo aktif", data: await listPublicCampaigns() });
   } catch (e) {
     next(e);
@@ -81,6 +83,7 @@ export const courseQuoteHandler = async (req: AuthenticatedRequest, res: Respons
       return;
     }
     const data = await getPromoQuoteForCourse(courseId);
+    setCatalogCacheHeaders(req, res, true);
     res.status(200).json({ status: "success", message: "Promo kursus", data });
   } catch (e) {
     if (promoError(res, e)) return;
@@ -101,6 +104,7 @@ export const adminDetailHandler = async (req: AuthenticatedRequest, res: Respons
 export const detailHandler = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
   try {
     const data = await getPublicCampaign(String(req.params.slug ?? ""));
+    setCatalogCacheHeaders(req, res, true);
     res.status(200).json({ status: "success", message: "Detail promo", data });
   } catch (e) {
     if (promoError(res, e)) return;

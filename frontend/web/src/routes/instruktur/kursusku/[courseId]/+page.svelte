@@ -28,6 +28,7 @@
 	import { toast } from '$lib/stores/toast.svelte';
 	import LearningPathManager from '$lib/components/training/organisms/LearningPathManager.svelte';
 	import CourseRoadmap from '$lib/components/training/organisms/CourseRoadmap.svelte';
+	import CoursePublishPanel from '$lib/components/instruktur/CoursePublishPanel.svelte';
 
 	const courseId = $derived(Number(page.params.courseId));
 	const serverMode = $derived(
@@ -314,10 +315,6 @@
 						>{course.category}</span
 					>
 					<span
-						class="rounded-full bg-white/20 px-3 py-1 text-[11px] font-bold text-white uppercase backdrop-blur"
-						>{course.level}</span
-					>
-					<span
 						class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold uppercase {publishLabel ===
 						'Terbit'
 							? 'border-emerald-200 bg-emerald-50 text-emerald-700'
@@ -428,6 +425,11 @@
 		</header>
 
 
+		{#if serverMode && serverCourse}
+			<div class="mb-4">
+				<CoursePublishPanel courseId={courseId} courseStatus={serverCourse.publishState} />
+			</div>
+		{/if}
 		<!-- Daftar modul kursus -->
 		<div id="kurikulum" class="mb-4 scroll-mt-24">
 			<h2 class="text-lg font-bold text-slate-900">

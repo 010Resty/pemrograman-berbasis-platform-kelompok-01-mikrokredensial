@@ -68,23 +68,23 @@ export const TENTANG_SUBPAGES: TentangSubPage[] = [
 
 export const TENTANG_STEPS: TentangStep[] = [
 	{
-		icon: 'fa-magnifying-glass',
-		title: 'Pilih pelatihan',
-		desc: 'Telusuri katalog dan pilih program mikrokredensial sesuai tujuan kariermu.',
+		icon: 'fa-route',
+		title: 'Pilih roadmap',
+		desc: 'Buka menu Roadmap dan pilih Learning Path sesuai urutan tempuhnya.',
 		points: [
-			'Saring katalog berdasarkan kategori dan tingkatan',
-			'Baca pratinjau: struktur modul, harga, dan periode',
-			'Kelas gratis bisa langsung dipelajari setelah mendaftar'
+			'Lihat roadmap: urutan kursus dari langkah pertama, termasuk cabang pilihan',
+			'Bandingkan harga paket — Path gratis berlabel Gratis',
+			'Daftar sekali ke Path terpilih, lalu lanjut dari portal peserta'
 		]
 	},
 	{
 		icon: 'fa-book-open',
 		title: 'Belajar materi',
-		desc: 'Pelajari materi modul demi modul dengan alur yang sudah disusun.',
+		desc: 'Pelajari materi kursus demi kursus mengikuti roadmap; di titik cabang, pilih jalurmu.',
 		points: [
-			'Materi tersusun per modul, sub-modul, dan materi',
-			'Tersedia dalam format video, audio, teks, dan foto',
-			'Progres belajarmu terlacak otomatis'
+			'Materi per modul dan sub-modul: teks, foto, audio, dan video',
+			'Setelah punya akses, modul mana pun bisa dimulai; kunci urutan hanya dalam sub-modul yang sama',
+			'Materi biasa tuntas lewat tombol Berikutnya; progres tersimpan otomatis'
 		]
 	},
 	{
@@ -92,18 +92,18 @@ export const TENTANG_STEPS: TentangStep[] = [
 		title: 'Kerjakan kuis & tugas',
 		desc: 'Uji pemahaman lewat kuis dan kumpulkan tugas untuk dinilai instruktur.',
 		points: [
-			'Kuis memakai nilai ambang kelulusan per kuis',
-			'Tugas dinilai langsung oleh instruktur',
-			'Boleh mengulang sampai memenuhi syarat'
+			'Kuis tanpa batas percobaan — dipakai nilai terbaik (ambang per kuis, default 70)',
+			'Tugas boleh dikumpulkan ulang tanpa batas sampai lulus',
+			'Tugas dinilai instruktur dengan rubrik tiga kriteria'
 		]
 	},
 	{
 		icon: 'fa-award',
 		title: 'Raih sertifikat',
-		desc: 'Selesaikan syarat tiap modul dan terima sertifikat mikrokredensial.',
+		desc: 'Tuntaskan satu kursus utuh di dalam roadmap dan terima sertifikat mikrokredensialnya.',
 		points: [
-			'Satu sertifikat untuk setiap modul yang tuntas',
-			'Satu sertifikat pelatihan setelah semua modul tuntas',
+			'Satu sertifikat per kursus yang tuntas — bukan per modul',
+			'Terbit otomatis setelah semua modul bermateri pada kursus itu tuntas',
 			'Keaslian dapat dicek di halaman Verifikasi'
 		]
 	}
@@ -113,7 +113,7 @@ export const TENTANG_ROLES: TentangRole[] = [
 	{
 		icon: 'fa-user-graduate',
 		title: 'Peserta',
-		desc: 'Belajar mandiri, kerjakan kuis dan tugas, tukar voucher, dan kumpulkan sertifikat per modul.',
+		desc: 'Belajar mandiri, kerjakan kuis dan tugas, tukar voucher, dan raih sertifikat per kursus.',
 		points: [
 			'Akses materi fleksibel mengikuti ritmemu',
 			'Kuis dan tugas dengan penilaian instruktur',
@@ -152,7 +152,7 @@ export const TENTANG_FEATURES: TentangFeature[] = [
 	{
 		icon: 'fa-list-check',
 		title: 'Pembelajaran terstruktur',
-		desc: 'Materi, kuis, dan tugas tersusun per modul dengan alur yang jelas dari awal hingga akhir.'
+		desc: 'Kursus-kursus tersusun sebagai roadmap: materi, kuis, dan tugas mengikuti urutan dari langkah pertama hingga akhir.'
 	},
 	{
 		icon: 'fa-book-open',
@@ -167,7 +167,7 @@ export const TENTANG_FEATURES: TentangFeature[] = [
 	{
 		icon: 'fa-award',
 		title: 'Sertifikat bersyarat',
-		desc: 'Sertifikat per modul diterbitkan setelah seluruh persyaratan wajib terpenuhi dan terverifikasi.'
+		desc: 'Sertifikat per kursus diterbitkan otomatis setelah seluruh persyaratan wajib pada kursus itu terpenuhi dan terverifikasi.'
 	}
 ];
 
@@ -199,13 +199,13 @@ export const TENTANG_PRINCIPLES: TentangPrinciple[] = [
 	{
 		icon: 'fa-briefcase',
 		title: 'Relevan dunia kerja',
-		desc: 'Kurikulum berbasis industri dengan sertifikat per modul yang terverifikasi keasliannya.'
+		desc: 'Kurikulum berbasis industri dengan sertifikat per kursus yang terverifikasi keasliannya.'
 	}
 ];
 
-/** Syarat penerbitan sertifikat (aturan K-05). */
+/** Syarat penerbitan sertifikat (aturan K-05: satu sertifikat per kursus tuntas). */
 export const TENTANG_CERT_REQUIREMENTS = [
-	'Selesaikan seluruh materi wajib di modul tersebut',
+	'Selesaikan seluruh materi wajib di semua modul bermateri pada kursus',
 	'Lulus seluruh kuis wajib sesuai ambang yang ditentukan',
 	'Penuhi syarat tugas berdasarkan penilaian instruktur'
 ];
@@ -236,5 +236,5 @@ export interface TentangStat {
 export const TENTANG_STATS: TentangStat[] = [
 	{ value: '3', label: 'Portal peran', desc: 'Peserta, instruktur, admin' },
 	{ value: '4', label: 'Langkah belajar', desc: 'Pilih hingga sertifikat' },
-	{ value: '1', label: 'Sertifikat per modul', desc: 'Terbit per modul tuntas' }
+	{ value: '1', label: 'Sertifikat per kursus', desc: 'Terbit otomatis per kursus tuntas' }
 ];

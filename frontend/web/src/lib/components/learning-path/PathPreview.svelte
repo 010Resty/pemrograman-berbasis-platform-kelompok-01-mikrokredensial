@@ -3,17 +3,18 @@
 <script lang="ts">
 	import PathRoadmap from './PathRoadmap.svelte';
 	import { roleBoxClasses, roleIconClass } from './pathUi';
-	import type { PathNode } from '$lib/api/learning-paths';
+	import type { PathEdge, PathNode } from '$lib/api/learning-paths';
 	import type { PathNoteFor, PathPreviewDetails } from './types';
 
 	interface Props {
 		nodeCount: number;
 		layers: PathNode[][];
+		edges?: PathEdge[];
 		noteFor: PathNoteFor;
 		detailsOf: (n: PathNode) => PathPreviewDetails;
 	}
 
-	let { nodeCount, layers, noteFor, detailsOf }: Props = $props();
+	let { nodeCount, layers, edges, noteFor, detailsOf }: Props = $props();
 </script>
 
 <div
@@ -31,7 +32,7 @@
 	{#if nodeCount === 0}
 		<p class="mt-3 text-xs text-slate-500">Path ini belum punya isi.</p>
 	{:else}
-		<PathRoadmap {layers} {noteFor} tone="preview" emptyText="Path ini belum punya isi.">
+		<PathRoadmap {layers} {edges} {noteFor} tone="preview" emptyText="Path ini belum punya isi.">
 			{#snippet children(n)}
 				{@const d = detailsOf(n)}
 				<div class={`rounded-xl border-2 bg-white p-3 text-left ${roleBoxClasses(d.role)}`}>

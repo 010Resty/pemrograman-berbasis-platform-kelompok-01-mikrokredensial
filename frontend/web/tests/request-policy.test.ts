@@ -7,6 +7,7 @@ import {
 	createUnauthorizedCoordinator,
 	isContextStale,
 	isTrustedApiUrl,
+	parseRetryAfterMs,
 	type RequestContext
 } from '../src/lib/api/request-policy.ts';
 
@@ -51,6 +52,24 @@ describe('klasifikasi error autentikasi', () => {
 		assert.equal(classifyRequestError(errWith(500)), 'server');
 		assert.equal(classifyRequestError(errWith(502)), 'server');
 		assert.equal(classifyRequestError(new Error('acak')), 'other');
+	});
+
+	it('6. 429 terklasifikasi rate_limited (bukan unauthorized/server)', () => {
+		assert.equal(classifyRequestError(errWith(429)), 'rate_limited');
+		assert.equal(classifyRequestError({ httpStatus: 429, code: 'rate_limited' }), 'rate_limited');
+	});
+});
+
+describe('parse Retry-After', () => {
+	it('detik → milidetik; tanggal HTTP → selisih; tak valid → null', () => {
+		assert.equal(parseRetryAfterMs('3'), 3000);
+		assert.equal(parseRetryAfterMs('0'), 0);
+		assert.equal(parseRetryAfterMs(' 2 '), 2000);
+		const now = Date.parse('Wed, 21 Oct 2026 07:00:00 GMT');
+		assert.equal(parseRetryAfterMs('Wed, 21 Oct 2026 07:00:05 GMT', now), 5000);
+		assert.equal(parseRetryAfterMs('bukan-angka'), null);
+		assert.equal(parseRetryAfterMs(null), null);
+		assert.equal(parseRetryAfterMs(undefined), null);
 	});
 });
 

@@ -61,26 +61,56 @@ class VerifyResult {
   }
 }
 
-class ModuleCertStatus {
-  ModuleCertStatus({
+class CourseModuleProgress {
+  CourseModuleProgress({required this.moduleId, required this.eligible});
+
+  final int moduleId;
+  final bool eligible;
+
+  factory CourseModuleProgress.fromJson(Object? json) {
+    final m = (json as Map?)?.cast<String, Object?>() ?? {};
+    int asId(Object? v) => v is int ? v : int.tryParse('$v') ?? 0;
+    return CourseModuleProgress(
+      moduleId: asId(m['moduleId']),
+      eligible: m['eligible'] == true,
+    );
+  }
+}
+
+class CourseCertStatus {
+  CourseCertStatus({
     required this.eligible,
     required this.failReasons,
     this.certificateCode,
+    this.modules = const [],
   });
 
   final bool eligible;
   final List<String> failReasons;
   final String? certificateCode;
+  final List<CourseModuleProgress> modules;
 
-  factory ModuleCertStatus.fromJson(Object? json) {
+  factory CourseCertStatus.fromJson(Object? json) {
     final m = (json as Map?)?.cast<String, Object?>() ?? {};
     final fr = m['failReasons'];
     final cert = (m['certificate'] as Map?)?.cast<String, Object?>();
-    return ModuleCertStatus(
+    final mods = m['modules'];
+    return CourseCertStatus(
       eligible: m['eligible'] == true,
       failReasons: fr is List ? fr.map((e) => '$e').toList() : [],
       certificateCode: cert?['code'] as String?,
+      modules: mods is List
+          ? mods.map((e) => CourseModuleProgress.fromJson(e)).toList()
+          : [],
     );
+  }
+
+  bool moduleEligible(String moduleId) {
+    final id = int.tryParse(moduleId) ?? -1;
+    for (final m in modules) {
+      if (m.moduleId == id) return m.eligible;
+    }
+    return false;
   }
 }
 
@@ -112,13 +142,13 @@ class CertificateApi {
     );
   }
 
-  Future<ModuleCertStatus?> moduleStatus(int moduleId) async {
+  Future<CourseCertStatus?> courseStatus(int courseId) async {
     try {
       final data = await _api.get<Object?>(
-        '/me/modules/$moduleId/certificate-status',
+        '/me/courses/$courseId/certificate-status',
         (json) => json,
       );
-      return ModuleCertStatus.fromJson(data);
+      return CourseCertStatus.fromJson(data);
     } on ApiException {
       return null;
     }

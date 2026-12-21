@@ -74,7 +74,6 @@ async function main(): Promise<void> {
       title: def.title,
       description: `Course demo untuk Learning Path ${SLUG} (node ${def.key}).`,
       category: "Pengembangan Web",
-      level: "Pemula",
       priceLabel: "GRATIS",
       priceNominal: 0,
       period: "ongoing",

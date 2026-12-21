@@ -101,7 +101,6 @@ before(async () => {
       title: `Kursus Uji ${c + 1} Cukup Panjang`,
       description: "Deskripsi kursus uji ringkasan progres yang cukup panjang.",
       category: "Pengembangan Web",
-      level: "Pemula",
       duration: "4 Bulan",
       status: "published",
       priceLabel: "GRATIS",

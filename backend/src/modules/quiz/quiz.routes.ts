@@ -1,6 +1,10 @@
 import { Router } from "express";
 import { authenticate, requireRole } from "../../middlewares/auth.middleware";
-import { authOtpLimiter } from "../../middlewares/rate-limit.middleware";
+import {
+  authenticatedReadLimiter,
+  authenticatedWriteLimiter,
+  sensitiveUserLimiter,
+} from "../../middlewares/rate-limit.middleware";
 import {
   attemptHandler,
   bestHandler,
@@ -11,17 +15,17 @@ import {
 
 const router = Router();
 
-const write = [authenticate, requireRole("teacher", "admin")];
+const write = [authenticate, requireRole("teacher", "admin"), authenticatedWriteLimiter()];
 
 // Soal untuk peserta: tanpa kunci jawaban dan tanpa pembahasan.
-router.get("/materials/:id/quiz", authenticate, getQuizHandler);
+router.get("/materials/:id/quiz", authenticate, authenticatedReadLimiter(), getQuizHandler);
 // Kelola bank soal: hanya teacher pengelola + admin.
 router.put("/materials/:id/quiz", ...write, putQuizHandler);
 
 // Percobaan: jawaban dinilai server, skor klien tidak dipercaya.
-// Dibatasi per IP agar kunci tidak bisa di-brute-force.
-router.post("/materials/:id/quiz-attempts", authenticate, authOtpLimiter(), attemptHandler);
-router.get("/materials/:id/quiz-attempts", authenticate, historyHandler);
-router.get("/materials/:id/quiz-best", authenticate, bestHandler);
+// Dibatasi per pengguna agar kunci tidak bisa di-brute-force.
+router.post("/materials/:id/quiz-attempts", authenticate, sensitiveUserLimiter(), attemptHandler);
+router.get("/materials/:id/quiz-attempts", authenticate, authenticatedReadLimiter(), historyHandler);
+router.get("/materials/:id/quiz-best", authenticate, authenticatedReadLimiter(), bestHandler);
 
 export default router;

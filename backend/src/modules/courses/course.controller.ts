@@ -16,6 +16,7 @@ import {
   canManageCourse,
 } from "./course.service";
 import { deleteFileById } from "../uploads/upload.service";
+import { setCatalogCacheHeaders } from "../../utils/http-cache";
 
 const toFieldErrors = (
   issues: Array<{ path: Array<string | number>; message: string }>
@@ -87,11 +88,11 @@ export const listPublic = async (
         period: typeof req.query.period === "string" ? req.query.period : undefined,
         q: typeof req.query.q === "string" ? req.query.q : undefined,
         status,
-        level: typeof req.query.level === "string" ? req.query.level : undefined,
       },
       true,
       { limit: q.limit, page: q.page, sort: q.sort }
     );
+    setCatalogCacheHeaders(req, res, true);
     res.status(200).json({ status: "success", message: "Daftar kursus", data });
   } catch (error) {
     next(error);
@@ -105,6 +106,7 @@ export const listRankingsPublic = async (req: Request, res: Response, next: Next
     const raw = Array.isArray(req.query.limit) ? req.query.limit[0] : req.query.limit;
     const limit = typeof raw === "string" && /^\d+$/.test(raw) ? Number(raw) : 10;
     const data = await listRankings(limit);
+    setCatalogCacheHeaders(req, res, true);
     res.status(200).json({ status: "success", message: "Peringkat kursus", data });
   } catch (error) {
     next(error);
@@ -141,7 +143,6 @@ export const listMine = async (
           period: typeof req.query.period === "string" ? req.query.period : undefined,
           q: typeof req.query.q === "string" ? req.query.q : undefined,
           status,
-          level: typeof req.query.level === "string" ? req.query.level : undefined,
         },
         false,
         pg
@@ -181,6 +182,7 @@ export const detail = async (
         return;
       }
     }
+    setCatalogCacheHeaders(req, res, course.status === "published");
     res.status(200).json({ status: "success", message: "Detail kursus", data: course });
   } catch (error) {
     next(error);

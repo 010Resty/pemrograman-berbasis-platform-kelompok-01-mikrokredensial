@@ -8,7 +8,7 @@
 |---|---|---|
 | `/` | `src/routes/+page.svelte` (+ `+page.server.ts` redirect) | Redirect 307 ke `/id` (cookie bahasa) |
 | `/[lang]/` | `src/routes/[lang]/+page.svelte` (+ SSR `+page.server.ts`, cache 60 dtk) | Landing, `PublicHeader`, SeoHead |
-| `/[lang]/pelatihan` | `.../pelatihan/+page.svelte` (+ SSR 8 awal) | Katalog + filter kategori/periode/level |
+| `/[lang]/pelatihan` | `.../pelatihan/+page.svelte` (+ SSR roadmap awal) | Roadmap Learning Path terbit (urutan kursus + cabang, cari lokal; bukan katalog kursus satuan) |
 | `/[lang]/modules/[courseId]` (+`[moduleId]`, +`[moduleId]/[subId]`) | `.../modules/...` (detail SSR + cache) | `TrainingHero`, learning path, kunci sekuensial dalam sub-modul |
 | `/[lang]/peringkat` | `.../peringkat/+page.svelte` | Peringkat publik real (`GET /courses/rankings`) |
 | `/[lang]/promo`, `/[lang]/promo/[slug]`, `/[lang]/promo/diskon\|kurasi\|patungan` | `.../promo/*` | Indeks kampanye aktif + detail (harga server, CTA) |
@@ -25,9 +25,9 @@
 - `user/kursusku/+page.svelte` — enrollment server; `user/kursusku/[courseId]/+page.svelte` — akses + progres server, kunci hanya dalam sub-modul.
 - `user/kursusku/[courseId]/[moduleId]/[materialId]/+page.svelte` — `MaterialRenderer` 6 tipe; kuis via `QuizMaterial` (skor server); tugas via `AssignmentMaterial` (status server).
 - `.../hasil/+page.svelte` — ringkasan hasil (terbaik + riwayat server).
-- `user/semua-kursus/` (+`[courseId]`), `user/promo/*`, `user/pembayaran/` (riwayat + `StatusBadge`), `user/pembayaran/[courseId]` (QRIS DOKU: polling 5 dtk + countdown + banner offline + auto-refresh QR), `user/sertifikat/` (badge + unduh PDF), `user/profile/`.
+- `user/paths/` (+`[pathId]`; katalog roadmap Learning Path peserta — halaman `semua-kursus` sudah dihapus), `user/promo/*`, `user/pembayaran/` (riwayat + `StatusBadge`), `user/pembayaran/[courseId]` (QRIS DOKU: polling 5 dtk + countdown + banner offline + auto-refresh QR), `user/sertifikat/` (badge + unduh PDF), `user/profile/`.
 
-Alur peserta: Kursusku → detail kursus → materi via `MaterialRenderer` → kuis lulus di server → progres tercatat → sertifikat modul terbit otomatis bila syarat penuh.
+Alur peserta: Kursusku → detail kursus → materi via `MaterialRenderer` → kuis lulus di server → progres tercatat → sertifikat kursus terbit otomatis bila seluruh modul tuntas.
 
 ## Instruktur [Terverifikasi]
 
@@ -39,13 +39,13 @@ Alur peserta: Kursusku → detail kursus → materi via `MaterialRenderer` → k
 ## Admin [Terverifikasi]
 
 - Shell: `src/routes/admin/+layout.svelte` — guard admin, bell (`useBadgePolling` + cache).
-- `+page` (dasbor), `laporan/` (tab Ringkasan/Tren/Per kursus, filter tanggal + Kursus ID tervalidasi, CSV + peringatan 100 baris), `pembayaran/` (dialog verifikasi `ModalShell`; antrean manual; DOKU otomatis), `bagi-hasil/`, `promos/`, `vouchers/` (statistik 1-query + tabel + `StatusBadge`), `invitations/` (token sekali-tampil + salin), `learning-paths/` (+`[pathId]` kelola DAG: buat Path, tambah Course minimal + pasang node, edge, branch; `CourseManager` embedded untuk kelola Course), `kategori/`, `peserta/`, `instrukturs/` (+ubah), `pengajuan-instruktur/`, `profile/`.
+- `+page` (dasbor), `laporan/` (tab Ringkasan/Tren/Per kursus, filter tanggal + Kursus ID tervalidasi, CSV + peringatan 100 baris), `pembayaran/` (dialog verifikasi `ModalShell`; antrean manual; DOKU otomatis), `bagi-hasil/`, `promos/`, `vouchers/` (statistik 1-query + tabel + `StatusBadge`), `invitations/` (token sekali-tampil + salin), `learning-paths/` (+`[pathId]` kelola DAG: buat Path, tambah Course minimal + pasang node, edge, branch; hapus node hanya melepas relasi alur, course tidak ikut terhapus), `kursus/` (CRUD kursus via `CourseManager`: tambah/ubah status/assign pengampu/hapus permanen), `kategori/`, `peserta/`, `instrukturs/` (+ubah), `pengajuan-instruktur/`, `profile/`.
 
 ## Navigasi sidebar [Terverifikasi]
 
 `Sidebar.svelte` dukung item + grup sub-menu (`NavItem.children`); grup `collapsible`; `linkable` menjadikan label tautan (dipakai Promo peserta).
 
-- Peserta: Belajar (Dashboard, Kursusku, Semua Kursus, Riwayat Pembayaran, Sertifikat), Promo collapsible (Flash Sale, Pilihan Unggulan, Promo Patungan), Akun (Profil).
+- Peserta: Belajar (Dashboard, Kursusku, Learning Path, Riwayat Pembayaran, Sertifikat), Promo collapsible (Flash Sale, Pilihan Unggulan, Promo Patungan), Akun (Profil).
 - Instruktur: Mengajar (Dashboard, Kursusku tanpa buat/hapus — kursus dibuat admin), Ajukan Promo, Penilaian), Hasil (Pendapatan, Sertifikat), Akun (Profil).
 - Admin: Ringkasan (Dasbor, Laporan), Pengguna (Peserta, Instruktur, Pengajuan, Undangan), Katalog (Learning Path + Kelola Course embedded, Kategori, Voucher, Promo, Pembayaran), Akun (Profil).
 

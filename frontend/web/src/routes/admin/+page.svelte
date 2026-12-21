@@ -247,7 +247,7 @@
 		<a href="/admin/invitations" class="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-violet-600 px-4 py-3 text-xs font-bold text-white shadow-lg shadow-violet-600/25 transition-colors hover:bg-violet-700 focus-visible:outline-2 focus-visible:outline-violet-600">
 			<i class="fa-solid fa-envelope-open-text" aria-hidden="true"></i> Undang Instruktur
 		</a>
-		<a href="/admin/learning-paths" class="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-xs font-bold text-white shadow-lg shadow-emerald-600/25 transition-colors hover:bg-emerald-700 focus-visible:outline-2 focus-visible:outline-emerald-600">
+		<a href="/admin/kursus" class="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-xs font-bold text-white shadow-lg shadow-emerald-600/25 transition-colors hover:bg-emerald-700 focus-visible:outline-2 focus-visible:outline-emerald-600">
 			<i class="fa-solid fa-plus" aria-hidden="true"></i> Buat Kursus
 		</a>
 		<a

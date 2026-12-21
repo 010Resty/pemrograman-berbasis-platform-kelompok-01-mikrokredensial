@@ -31,10 +31,10 @@
 - Perilaku: navigasi Berikutnya memanggil `markDone` di `user/kursusku/.../+page.svelte`; kuis via `onPass`, tugas via `onSubmit`.
 - Aturan: materi biasa selesai via Berikutnya, tanpa tombol terpisah. Berikutnya tidak meluluskan kuis/tugas.
 
-## K-05 Sertifikat modul [Keputusan pengguna]
+## K-05 Sertifikat kursus [Keputusan pengguna 2026-12-16 — menggantikan "sertifikat per modul" 2026-11-02]
 
-- Otomatis hanya bila semua materi wajib selesai + kuis wajib lulus + tugas wajib penuhi syarat. Per modul 1 sertifikat. Identitas = nama+email+judul modul+tanggal+kode verifikasi + tautan cek `/verifikasi` (tanpa NIM/foto).
-- Status [Terverifikasi]: gate otomatis + level kursus (supersede) + PDF + verify publik + QR + cabut beralasan; terbit ulang pasca-cabut ditolak 409.
+- Satu sertifikat per kursus yang tuntas; tidak ada lagi sertifikat per modul. Otomatis terbit bila seluruh modul bermateri tuntas: materi wajib selesai + kuis wajib lulus + tugas wajib penuhi syarat. Identitas = nama+email+judul kursus+tanggal+kode verifikasi + tautan cek `/verifikasi` (tanpa NIM/foto). Baris sertifikat modul lama tetap tersimpan sebagai riwayat (tidak diterbitkan lagi).
+- Status [Terverifikasi]: gate otomatis agregat kursus + PDF + verify publik + QR + cabut beralasan; terbit ulang pasca-cabut ditolak 409.
 
 ## K-06 Tugas [Keputusan pengguna]
 
@@ -44,7 +44,7 @@
 
 ## K-07 Modul independen [Keputusan pengguna]
 
-- Setelah punya akses kursus, bisa mulai modul mana saja. Tiap modul sertifikat sendiri. Kunci sekuensial hanya dalam sub-modul yang sama [Keputusan pengguna 2026-11-02: aturan tunggal, tanpa daftar manual].
+- Setelah punya akses kursus, bisa mulai modul mana saja. Sertifikat terbit satu per kursus yang tuntas. Kunci sekuensial hanya dalam sub-modul yang sama [Keputusan pengguna 2026-11-02: aturan tunggal, tanpa daftar manual].
 - Status [Terverifikasi]: server tidak mengunci antar-modul; UI kunci hanya `isMaterialLocked` dalam sub-modul; copy pembayaran diperbaiki ("mulai dari modul mana pun").
 
 ## K-08 Perubahan materi [Keputusan pengguna]

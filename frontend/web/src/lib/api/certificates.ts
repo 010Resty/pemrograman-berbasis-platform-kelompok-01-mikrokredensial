@@ -2,7 +2,7 @@ import { apiRequest } from './backend';
 import { getAccessToken, handlePrivateRequestError } from '$lib/stores/auth.svelte';
 
 /**
- * Kontrak API sertifikat instruktur — terkonfirmasi backend Fase B.
+ * Kontrak API sertifikat instruktur — sertifikat hanya level kursus.
  *
  * Seluruh fungsi di bawah hanya memanggil endpoint backend dan TIDAK PERNAH
  * mengarang hasil: bila backend tidak terjangkau, `apiRequest` melempar
@@ -10,15 +10,15 @@ import { getAccessToken, handlePrivateRequestError } from '$lib/stores/auth.svel
  *
  * Endpoint backend (kontrak `backend/docs/API_CONTRACT.md` §9):
  * - GET    /instructor/certificates/summary
- * - GET    /instructor/modules/:moduleId/certificate-status
- * - GET    /instructor/eligibility?courseId=&moduleId=&status=&q=
- * - GET    /instructor/eligibility/:id
- * - GET    /instructor/certificates?courseId=&moduleId=&status=&q=&from=&to=
+ * - GET    /instructor/courses/:courseId/certificate-status
+ * - GET    /instructor/eligibility?courseId=&status=&q=
+ * - GET    /instructor/eligibility/:id   (id = `${courseId}:${userId}`)
+ * - GET    /instructor/certificates?courseId=&status=&q=&from=&to=
  * - GET    /instructor/certificates/:id
  * - POST   /instructor/certificates/:id/revoke  { reason: string }
  *
  * Aturan bisnis yang ditegakkan sisi UI:
- * - Penerbitan otomatis oleh backend; frontend TIDAK menyediakan tombol terbit manual.
+ * - Penerbitan otomatis oleh backend saat kursus tuntas; frontend TIDAK menyediakan tombol terbit manual.
  * - Pencabutan butuh alasan wajib; status hanya berubah setelah respons sukses.
  * - Sertifikat dicabut tetap tampil di riwayat.
  */
@@ -54,7 +54,6 @@ export interface RecentlyEligible {
 	/** URL foto profil peserta atau null; absen pada payload lama → null. */
 	studentAvatarUrl?: string | null;
 	courseTitle: string;
-	moduleTitle: string;
 }
 
 export interface CertificateSummary {
@@ -66,16 +65,13 @@ export interface CertificateSummary {
 	recentlyEligible: RecentlyEligible[];
 }
 
-export interface ModuleCertificateStatus {
-	moduleId: number;
-	moduleTitle: string;
+export interface CourseCertificateStatus {
 	courseId: number;
 	courseTitle: string;
 	eligibleCount: number;
 	issuedCount: number;
 	notEligibleCount: number;
 	revokedCount: number;
-	supersededCount: number;
 }
 
 export interface EligibilityEntry {
@@ -86,8 +82,6 @@ export interface EligibilityEntry {
 	nim: string | null;
 	courseId: number;
 	courseTitle: string;
-	moduleId: number;
-	moduleTitle: string;
 	materialDone: number;
 	materialTotal: number;
 	quizStatus: 'lulus' | 'belum_lulus' | 'tidak_ada';
@@ -130,7 +124,6 @@ export interface CertificateRecord {
 
 export interface CertificateListParams {
 	courseId?: number;
-	moduleId?: number;
 	status?: CertificateStatus | 'semua';
 	q?: string;
 	from?: string;
@@ -139,7 +132,6 @@ export interface CertificateListParams {
 
 export interface EligibilityListParams {
 	courseId?: number;
-	moduleId?: number;
 	status?: EligibilityStatus | 'semua';
 	q?: string;
 }
@@ -177,15 +169,15 @@ export async function fetchCertificateSummary(): Promise<CertificateSummary> {
 	return (data as { summary?: CertificateSummary }).summary ?? (data as CertificateSummary);
 }
 
-/** Status sertifikat satu modul (angka kelayakan/terbit/belum/dicabut). */
-export async function fetchModuleCertificateStatus(
-	moduleId: number
-): Promise<ModuleCertificateStatus> {
-	const data = await req<{ status?: ModuleCertificateStatus } | ModuleCertificateStatus>(
-		`/instructor/modules/${moduleId}/certificate-status`
+/** Status sertifikat satu kursus (angka kelayakan/terbit/belum/dicabut). */
+export async function fetchCourseCertificateStatus(
+	courseId: number
+): Promise<CourseCertificateStatus> {
+	const data = await req<{ status?: CourseCertificateStatus } | CourseCertificateStatus>(
+		`/instructor/courses/${courseId}/certificate-status`
 	);
 	return (
-		(data as { status?: ModuleCertificateStatus }).status ?? (data as ModuleCertificateStatus)
+		(data as { status?: CourseCertificateStatus }).status ?? (data as CourseCertificateStatus)
 	);
 }
 
@@ -196,7 +188,6 @@ export async function fetchEligibility(
 	const data = await req<{ items?: EligibilityEntry[] } | EligibilityEntry[]>(
 		`/instructor/eligibility${toQuery({
 			courseId: params.courseId,
-			moduleId: params.moduleId,
 			status: params.status === 'semua' ? undefined : params.status,
 			q: params.q?.trim() || undefined
 		})}`
@@ -204,7 +195,7 @@ export async function fetchEligibility(
 	return unwrapList(data, 'kelayakan');
 }
 
-/** Rincian kelayakan satu peserta pada satu modul. */
+/** Rincian kelayakan satu peserta pada satu kursus. */
 export async function fetchEligibilityDetail(
 	id: number | string
 ): Promise<EligibilityDetail> {
@@ -221,7 +212,6 @@ export async function fetchCertificates(
 	const data = await req<{ items?: CertificateRecord[] } | CertificateRecord[]>(
 		`/instructor/certificates${toQuery({
 			courseId: params.courseId,
-			moduleId: params.moduleId,
 			status: params.status === 'semua' ? undefined : params.status,
 			q: params.q?.trim() || undefined,
 			from: params.from || undefined,
@@ -292,8 +282,8 @@ export async function removeMySignature(): Promise<{ fileId: number | null }> {
 	return req<{ fileId: number | null }>('/instructor/signature', { method: 'DELETE' });
 }
 
-/** Kelayakan sertifikat milik sendiri per modul (GET /api/v1/me/modules/:id/certificate-status). */
-export interface MyModuleRequirement {
+/** Kelayakan sertifikat kursus milik sendiri (GET /api/v1/me/courses/:id/certificate-status). */
+export interface MyCourseRequirementItem {
 	materialId: number;
 	title: string;
 	type: string;
@@ -301,20 +291,27 @@ export interface MyModuleRequirement {
 	extra: string | null;
 }
 
-export interface MyModuleCertificateStatus {
+export interface MyCourseModuleProgress {
 	moduleId: number;
+	title: string;
+	eligible: boolean;
+	failReasons: string[];
+	requirements: MyCourseRequirementItem[];
+}
+
+export interface MyCourseCertificateStatus {
 	courseId: number;
 	eligible: boolean;
-	requirements: MyModuleRequirement[];
 	failReasons: string[];
+	modules: MyCourseModuleProgress[];
 	certificate: { id: number; code: string; status: string } | null;
 }
 
-export async function fetchMyModuleCertificateStatus(
-	moduleId: number
-): Promise<MyModuleCertificateStatus> {
-	const data = await req<{ item?: MyModuleCertificateStatus } | MyModuleCertificateStatus>(
-		`/me/modules/${moduleId}/certificate-status`
+export async function fetchMyCourseCertificateStatus(
+	courseId: number
+): Promise<MyCourseCertificateStatus> {
+	const data = await req<{ item?: MyCourseCertificateStatus } | MyCourseCertificateStatus>(
+		`/me/courses/${courseId}/certificate-status`
 	);
 	return unwrapOne(data);
 }

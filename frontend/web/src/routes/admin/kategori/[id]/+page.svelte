@@ -156,7 +156,7 @@
 							<span class="min-w-0 flex-1">
 								<span class="block truncate text-sm font-bold text-slate-900">{c.title}</span>
 								<span class="mt-0.5 block text-xs text-slate-500">
-									#{c.id} · {c.level}{c.duration ? ` · ${c.duration}` : ''} · {c.priceLabel}
+									#{c.id}{c.duration ? ` · ${c.duration}` : ''} · {c.priceLabel}
 								</span>
 							</span>
 							<span class={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${statusClass(c.status)}`}>

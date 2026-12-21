@@ -11,6 +11,7 @@
 	import { useBadgePolling } from '$lib/stores/badge-poll.svelte';
 	import { fetchAdminPayments } from '$lib/api/payments';
 	import { fetchAdminPromoProposals } from '$lib/api/promos';
+	import { fetchAdminPublishRequests } from '$lib/api/publish-requests';
 	import { listApplicationsRequest } from '$lib/api/applications';
 	import { fileUrl } from '$lib/api/courses';
 	import { untrack } from 'svelte';
@@ -69,10 +70,11 @@
 	let pendingPayments = $state(0);
 	let pendingApplications = $state(0);
 	let pendingPromoProposals = $state(0);
+	let pendingPublishRequests = $state(0);
 
 	const fmtCount = (n: number): string => n.toLocaleString('id-ID');
 
-	const notifCount = $derived(pendingPayments + pendingApplications + pendingPromoProposals);
+	const notifCount = $derived(pendingPayments + pendingApplications + pendingPromoProposals + pendingPublishRequests);
 	const notifLabel = $derived(
 		notifCount > 0 ? `${notifCount} antrean perlu tindakan — buka Notifikasi` : 'Notifikasi'
 	);
@@ -118,6 +120,14 @@
 				fetchAdminPromoProposals('pending')
 			);
 			pendingPromoProposals = proposals.length;
+		} catch {
+			// Abaikan: bell cukup tidak menyala.
+		}
+		try {
+			const pubReqs = await cachedGet('bell:admin:publish', BELL_MS, () =>
+				fetchAdminPublishRequests('pending')
+			);
+			pendingPublishRequests = pubReqs.length;
 		} catch {
 			// Abaikan: bell cukup tidak menyala.
 		} finally {
@@ -181,7 +191,19 @@
 			icon: 'fa-cubes',
 			href: '/admin/kategori',
 			children: [
+				{
+					label: 'Kursus',
+					icon: 'fa-layer-group',
+					href: '/admin/kursus',
+					badge: courseBadge
+				},
 				{ label: 'Kategori', icon: 'fa-list', href: '/admin/kategori' },
+				{
+					label: 'Publikasi Kursus',
+					icon: 'fa-rocket',
+					href: '/admin/publikasi-kursus',
+					badge: pendingPublishRequests > 0 ? fmtCount(pendingPublishRequests) : undefined
+				},
 				{ label: 'Voucher', icon: 'fa-ticket', href: '/admin/vouchers' },
 				{
 					label: 'Promo',
@@ -370,6 +392,20 @@
 											<span>
 												<span class="block font-semibold text-slate-800">{pendingPromoProposals} pengajuan promo</span>
 												<span class="block text-xs text-slate-500">Setujui/tolak di Promo.</span>
+											</span>
+										</a>
+									{/if}
+									{#if pendingPublishRequests > 0}
+										<a
+											role="menuitem"
+											href="/admin/publikasi-kursus"
+											class="flex items-start gap-2.5 rounded-lg px-3 py-2 text-sm text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-600"
+											onclick={closeNotifMenu}
+										>
+											<i class="fa-solid fa-rocket mt-0.5 w-4 text-center text-blue-500" aria-hidden="true"></i>
+											<span>
+												<span class="block font-semibold text-slate-800">{pendingPublishRequests} pengajuan penerbitan</span>
+												<span class="block text-xs text-slate-500">Setujui/tolak di Publikasi Kursus.</span>
 											</span>
 										</a>
 									{/if}

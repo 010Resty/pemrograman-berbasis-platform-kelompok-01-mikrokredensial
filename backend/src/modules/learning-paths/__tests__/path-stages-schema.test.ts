@@ -32,7 +32,6 @@ async function mkCourse(title: string): Promise<number> {
     title,
     description:
       "Deskripsi kursus valid yang cukup panjang untuk lolos validasi tiga puluh karakter.",
-    level: "Pemula",
     status: "published",
     priceLabel: "GRATIS",
     priceNominal: 0,

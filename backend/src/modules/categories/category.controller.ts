@@ -1,5 +1,6 @@
 import { Response, NextFunction } from "express";
 import { AuthenticatedRequest } from "../../middlewares/auth.middleware";
+import { setCatalogCacheHeaders } from "../../utils/http-cache";
 import {
   CategoryError,
   createCategory,
@@ -63,6 +64,7 @@ export const listHandler = async (
   next: NextFunction
 ) => {
   try {
+    setCatalogCacheHeaders(req, res, true);
     res.status(200).json({
       status: "success",
       message: "Daftar kategori",

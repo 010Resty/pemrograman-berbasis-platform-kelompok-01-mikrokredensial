@@ -10,7 +10,19 @@
  * budget crawl. Gagal → array kosong/null; halaman melakukan fallback fetch
  * di browser seperti perilaku semula.
  */
+import { env } from '$env/dynamic/private';
 import { apiRequest } from '$lib/api/backend';
+
+/**
+ * Header internal SSR→backend. Token hanya dibaca di server (file ini hanya
+ * diimpor load server) dan hanya bila env dikonfigurasi; browser tidak pernah
+ * menerima nilai ini. Tanpa token, backend memperlakukan request sebagai
+ * eksternal biasa.
+ */
+function internalHeaders(): Record<string, string> | undefined {
+	const token = env.INTERNAL_SERVICE_TOKEN?.trim();
+	return token ? { 'x-internal-service-token': token } : undefined;
+}
 import type { BackendCourse } from '$lib/api/courses';
 import type {
 	PathGroup,
@@ -29,7 +41,9 @@ function unwrapList(data: ListEnvelope): BackendCourse[] {
 
 async function getList(query: string): Promise<BackendCourse[]> {
 	try {
-		return unwrapList(await apiRequest<ListEnvelope>(`/courses?${query}`, { timeoutMs: SSR_TIMEOUT_MS }));
+		return unwrapList(
+			await apiRequest<ListEnvelope>(`/courses?${query}`, { timeoutMs: SSR_TIMEOUT_MS, headers: internalHeaders() })
+		);
 	} catch {
 		return [];
 	}
@@ -51,7 +65,8 @@ export function getModulServer(): Promise<BackendCourse[]> {
  */
 export async function fetchCourseDetailServer(id: number): Promise<BackendCourse> {
 	const data = await apiRequest<{ course?: BackendCourse } | BackendCourse>(`/courses/${id}`, {
-		timeoutMs: SSR_TIMEOUT_MS
+		timeoutMs: SSR_TIMEOUT_MS,
+		headers: internalHeaders()
 	});
 	return (data as { course?: BackendCourse }).course ?? (data as BackendCourse);
 }
@@ -92,7 +107,8 @@ type DetailEnvelope = {
 export async function getLandingPathsServer(limit = 3): Promise<LandingPath[]> {
 	try {
 		const data = await apiRequest<PathsEnvelope>('/learning-paths', {
-			timeoutMs: SSR_TIMEOUT_MS
+			timeoutMs: SSR_TIMEOUT_MS,
+			headers: internalHeaders()
 		});
 		const paths = (data.paths ?? []).filter((p) => p.status === 'published').slice(0, limit);
 		if (paths.length === 0) return [];
@@ -100,7 +116,7 @@ export async function getLandingPathsServer(limit = 3): Promise<LandingPath[]> {
 		try {
 			titles = new Map(
 				unwrapList(
-					await apiRequest<ListEnvelope>('/courses?status=published&limit=100', {
+					await apiRequest<ListEnvelope>('/courses?status=published&limit=100', { headers: internalHeaders(),
 						timeoutMs: SSR_TIMEOUT_MS
 					})
 				).map((c) => [c.id, c.title])
@@ -108,47 +124,55 @@ export async function getLandingPathsServer(limit = 3): Promise<LandingPath[]> {
 		} catch {
 			titles = new Map();
 		}
-		const out: LandingPath[] = [];
-		for (const p of paths) {
-			try {
-				const d = await apiRequest<DetailEnvelope>(`/learning-paths/${p.id}`, {
-					timeoutMs: SSR_TIMEOUT_MS
-				});
-				const courseByNode = new Map(d.nodes.map((n) => [n.id, n.courseId]));
-				const seenCourses: string[] = [];
-				const pushCourse = (courseId: number | undefined) => {
-					if (courseId === undefined) return;
-					const name = titles.get(courseId) ?? `Course #${courseId}`;
-					if (!seenCourses.includes(name)) seenCourses.push(name);
-				};
-				for (const n of d.nodes) pushCourse(n.courseId);
-				const groups = d.groups.map((g) => {
-					const names: string[] = [];
-					for (const o of d.options.filter((x) => x.groupId === g.id)) {
-						const cid = courseByNode.get(o.entryNodeId);
-						const name =
-							cid !== undefined ? (titles.get(cid) ?? `Course #${cid}`) : null;
-						if (name && !names.includes(name)) names.push(name);
-					}
-					return { id: g.id, title: g.title, courses: names };
-				});
-				out.push({
-					id: p.id,
-					slug: p.slug,
-					title: p.title,
-					description: p.description,
-					coverImage: p.coverImage,
-					priceLabel: p.priceLabel,
-					priceNominal: p.priceNominal,
-					courseCount: new Set(d.nodes.map((n) => n.courseId)).size,
-					courses: seenCourses,
-					groups
-				});
-			} catch {
-				// Lewati Path yang gagal dimuat; jangan gagalkan seluruh beranda.
-			}
-		}
-		return out;
+		// Detail tiap Path paralel (urutan hasil tetap urutan daftar): katalog roadmap
+		// /pelatihan membaca belasan Path, sekuensial akan menahan TTFB SSR.
+		const built = await Promise.all(
+			paths.map(async (p): Promise<LandingPath | null> => {
+				try {
+					const d = await apiRequest<DetailEnvelope>(`/learning-paths/${p.id}`, { headers: internalHeaders(),
+						timeoutMs: SSR_TIMEOUT_MS
+					});
+					const courseByNode = new Map(d.nodes.map((n) => [n.id, n.courseId]));
+					const seenCourses: string[] = [];
+					const pushCourse = (courseId: number | undefined) => {
+						if (courseId === undefined) return;
+						const name = titles.get(courseId) ?? `Course #${courseId}`;
+						if (!seenCourses.includes(name)) seenCourses.push(name);
+					};
+					// Urutan roadmap: posisi node menaik, lalu id sebagai penstabil.
+					const orderedNodes = [...d.nodes].sort(
+						(a, b) => a.position - b.position || a.id - b.id
+					);
+					for (const n of orderedNodes) pushCourse(n.courseId);
+					const groups = d.groups.map((g) => {
+						const names: string[] = [];
+						for (const o of d.options.filter((x) => x.groupId === g.id)) {
+							const cid = courseByNode.get(o.entryNodeId);
+							const name =
+								cid !== undefined ? (titles.get(cid) ?? `Course #${cid}`) : null;
+							if (name && !names.includes(name)) names.push(name);
+						}
+						return { id: g.id, title: g.title, courses: names };
+					});
+					return {
+						id: p.id,
+						slug: p.slug,
+						title: p.title,
+						description: p.description,
+						coverImage: p.coverImage,
+						priceLabel: p.priceLabel,
+						priceNominal: p.priceNominal,
+						courseCount: new Set(d.nodes.map((n) => n.courseId)).size,
+						courses: seenCourses,
+						groups
+					};
+				} catch {
+					// Lewati Path yang gagal dimuat; jangan gagalkan seluruh daftar.
+					return null;
+				}
+			})
+		);
+		return built.filter((p): p is LandingPath => p !== null);
 	} catch {
 		return [];
 	}

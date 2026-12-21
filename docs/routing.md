@@ -12,7 +12,7 @@
   `/[lang]/invite/[token]`, `/[lang]/menjadi-instruktur/**`,
   `/[lang]/kebijakan-privasi`, `/[lang]/syarat-ketentuan`,
   `/[lang]/segera-hadir`, `/[lang]/with_UNIRA`.
-- Peserta: `/user` (+`kursusku/**`, `semua-kursus/**`, `sertifikat/**`,
+- Peserta: `/user` (+`kursusku/**`, `paths/**`, `sertifikat/**`,
   `pembayaran/**`, `promo/**`, `profile`).
 - Instruktur: `/instruktur` (+`kursusku/**`, `penilaian/**`, `pendapatan`,
   `sertifikat/**`, `promo`, `profile`).

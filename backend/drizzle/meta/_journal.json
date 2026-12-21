@@ -295,6 +295,27 @@
       "when": 1795602000000,
       "tag": "0041_staged_path",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "5",
+      "when": 1795688400000,
+      "tag": "0042_course_publish_requests",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "5",
+      "when": 1795774800000,
+      "tag": "0043_rate_limit_counters",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "5",
+      "when": 1795861200000,
+      "tag": "0044_drop_course_level",
+      "breakpoints": true
     }
   ]
 }

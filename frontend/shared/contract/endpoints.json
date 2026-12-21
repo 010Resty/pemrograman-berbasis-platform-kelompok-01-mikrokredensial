@@ -435,39 +435,32 @@
    "success": "200 {total,aktif,habis,kedaluarsa,batal} 1 query; filter courseId/kind/q sama dgn daftar"
   },
   {
-   "id": "cert.issue",
-   "method": "POST",
-   "path": "/modules/:id/certificate",
-   "access": "user",
-   "success": "201 baru / 200 idempoten; 403 NOT_ELIGIBLE; 409 pasca-revoke"
-  },
-  {
    "id": "cert.course-claim",
    "method": "POST",
    "path": "/courses/:id/certificate",
    "access": "user",
-   "success": "201 baru / 200 sudah ada; 403 NOT_ELIGIBLE + failReasons per modul; 409 pasca-revoke"
+   "success": "201 baru / 200 sudah ada; 403 NOT_ELIGIBLE + failReasons per modul yang belum tuntas (+modules); 409 pasca-revoke; displayName opsional"
   },
   {
    "id": "cert.mine",
    "method": "GET",
    "path": "/me/certificates",
    "access": "user",
-   "success": "200 (tanpa superseded)"
+   "success": "200 hanya sertifikat kursus (baris modul lama disembunyikan, tetap bisa diverifikasi)"
   },
   {
    "id": "cert.download",
    "method": "GET",
    "path": "/me/certificates/:id/download",
    "access": "user",
-   "success": "200 PDF; 403 revoked; 410 superseded"
+   "success": "200 PDF; 403 revoked; 410 superseded (baris modul lama) + kode pengganti"
   },
   {
    "id": "cert.mystatus",
    "method": "GET",
-   "path": "/me/modules/:id/certificate-status",
+   "path": "/me/courses/:id/certificate-status",
    "access": "user",
-   "success": "200 {eligible, requirements, failReasons, certificate?}"
+   "success": "200 {eligible, failReasons, modules:[{moduleId,title,eligible,failReasons,requirements}], certificate?}"
   },
   {
    "id": "cert.verify",
@@ -489,6 +482,20 @@
    "path": "/instructor/certificates/summary",
    "access": "teacher",
    "success": "200 agregat scope kelola"
+  },
+  {
+   "id": "cert.inst-course-status",
+   "method": "GET",
+   "path": "/instructor/courses/:id/certificate-status",
+   "access": "teacher",
+   "success": "200 {courseId,courseTitle,eligibleCount,issuedCount,notEligibleCount,revokedCount}"
+  },
+  {
+   "id": "cert.inst-course-eligibility",
+   "method": "GET",
+   "path": "/instructor/courses/:id/eligibility",
+   "access": "teacher",
+   "success": "200 {items:[{userId,studentName,status,materialDone/Total,quizPassed/Total,taskPassed/Total,failReasons}]}"
   },
   {
    "id": "cert.inst-eligibility",

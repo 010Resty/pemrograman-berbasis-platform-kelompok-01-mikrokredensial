@@ -7,15 +7,14 @@ import {
   downloadCertificatePdf,
   getCertificateDetail,
   getCertificateQr,
+  getCourseCertificateStatus,
+  getCourseEligibility,
   getGlobalEligibilityDetail,
-  getModuleCertificateStatus,
   getCertificateSummary,
-  getModuleEligibility,
-  issueCertificate,
   issueInputSchema,
   listCertificates,
+  listCourseEligibility,
   listGlobalEligibility,
-  listModuleEligibility,
   listMyCertificates,
   revokeCertificate,
   revokeInputSchema,
@@ -82,18 +81,18 @@ const toFieldErrors = (
     message: i.message,
   }));
 
-const validModuleId = (req: AuthenticatedRequest, res: Response): number | null => {
-  const moduleId = Number(req.params.id);
-  if (!Number.isInteger(moduleId) || moduleId <= 0) {
+const validCourseId = (req: AuthenticatedRequest, res: Response): number | null => {
+  const courseId = Number(req.params.id);
+  if (!Number.isInteger(courseId) || courseId <= 0) {
     res.status(404).json({
       status: "error",
-      message: "Modul tidak ditemukan",
-      code: "MODULE_NOT_FOUND",
+      message: "Kursus tidak ditemukan",
+      code: "COURSE_NOT_FOUND",
       data: null,
     });
     return null;
   }
-  return moduleId;
+  return courseId;
 };
 
 const validCertId = (req: AuthenticatedRequest, res: Response): number | null => {
@@ -108,49 +107,6 @@ const validCertId = (req: AuthenticatedRequest, res: Response): number | null =>
     return null;
   }
   return certId;
-};
-
-// POST /api/v1/modules/:id/certificate — terbitkan (idempoten).
-export const issueHandler = async (
-  req: AuthenticatedRequest,
-  res: Response,
-  next: NextFunction
-) => {
-  try {
-    const userId = needAuth(req, res);
-    if (userId === null) return;
-    const moduleId = validModuleId(req, res);
-    if (moduleId === null) return;
-    const parsed = issueInputSchema.safeParse(req.body ?? {});
-    if (!parsed.success) {
-      res.status(400).json({
-        status: "error",
-        message: "Data penerbitan tidak valid",
-        errors: toFieldErrors(parsed.error.issues),
-        data: null,
-      });
-      return;
-    }
-    try {
-      const result = await issueCertificate(
-        userId,
-        req.user?.role ?? "",
-        moduleId,
-        parsed.data
-      );
-      res.status(result.created ? 201 : 200).json({
-        status: "success",
-        message: result.created
-          ? "Sertifikat berhasil diterbitkan."
-          : "Sertifikat sudah pernah diterbitkan.",
-        data: result.certificate,
-      });
-    } catch (e) {
-      if (!certError(res, e)) throw e;
-    }
-  } catch (e) {
-    next(e);
-  }
 };
 
 // GET /api/v1/me/certificates — daftar milik sendiri.
@@ -209,7 +165,7 @@ export const downloadHandler = async (
   }
 };
 
-// GET /api/v1/me/modules/:id/certificate-status — kelayakan milik sendiri.
+// GET /api/v1/me/courses/:id/certificate-status — kelayakan sertifikat kursus milik sendiri.
 export const myStatusHandler = async (
   req: AuthenticatedRequest,
   res: Response,
@@ -218,13 +174,13 @@ export const myStatusHandler = async (
   try {
     const userId = needAuth(req, res);
     if (userId === null) return;
-    const moduleId = validModuleId(req, res);
-    if (moduleId === null) return;
+    const courseId = validCourseId(req, res);
+    if (courseId === null) return;
     try {
       res.status(200).json({
         status: "success",
-        message: "Status kelayakan sertifikat",
-        data: await getModuleEligibility(userId, req.user?.role ?? "", moduleId),
+        message: "Status kelayakan sertifikat kursus",
+        data: await getCourseEligibility(userId, req.user?.role ?? "", courseId),
       });
     } catch (e) {
       if (!certError(res, e)) throw e;
@@ -304,8 +260,7 @@ export const verifyQrHandler = async (
 const certificateListQuerySchema = z
   .object({
     courseId: z.coerce.number().int().positive().optional(),
-    moduleId: z.coerce.number().int().positive().optional(),
-    status: z.enum(["issued", "revoked", "aktif", "dicabut", "digantikan"]).optional(),
+    status: z.enum(["issued", "revoked", "superseded", "aktif", "dicabut", "digantikan"]).optional(),
     q: z.string().trim().max(100).optional(),
     from: z
       .string()
@@ -325,7 +280,6 @@ const certificateListQuerySchema = z
 const eligibilityQuerySchema = z
   .object({
     courseId: z.coerce.number().int().positive().optional(),
-    moduleId: z.coerce.number().int().positive().optional(),
     status: z
       .enum(["belum_memenuhi", "menunggu_penilaian", "memenuhi", "sudah_terbit"])
       .optional(),
@@ -365,7 +319,6 @@ const parseListQuery = (req: AuthenticatedRequest) => {
       typeof v === "string" && dateRe.test(v.trim()) ? v.trim() : undefined;
     return {
       courseId: num(q.courseId),
-      moduleId: num(q.moduleId),
       status,
       q:
         typeof q.q === "string" && q.q.trim() !== ""
@@ -380,7 +333,6 @@ const parseListQuery = (req: AuthenticatedRequest) => {
   const d = parsed.data;
   return {
     courseId: d.courseId,
-    moduleId: d.moduleId,
     status: d.status,
     q: d.q && d.q.trim() !== "" ? d.q.trim() : undefined,
     from: d.from,
@@ -506,7 +458,7 @@ const ELIGIBILITY_STATUSES: ParticipantEligibilityStatus[] = [
   "sudah_terbit",
 ];
 
-// GET /api/v1/instructor/modules/:id/eligibility — kelayakan per peserta.
+// GET /api/v1/instructor/courses/:id/eligibility — kelayakan per peserta satu kursus.
 export const eligibilityHandler = async (
   req: AuthenticatedRequest,
   res: Response,
@@ -515,8 +467,8 @@ export const eligibilityHandler = async (
   try {
     const userId = needAuth(req, res);
     if (userId === null) return;
-    const moduleId = validModuleId(req, res);
-    if (moduleId === null) return;
+    const courseId = validCourseId(req, res);
+    if (courseId === null) return;
     const raw = req.query.status;
     const onlyStatus = ELIGIBILITY_STATUSES.includes(raw as ParticipantEligibilityStatus)
       ? (raw as ParticipantEligibilityStatus)
@@ -526,10 +478,10 @@ export const eligibilityHandler = async (
         status: "success",
         message: "Kelayakan peserta",
         data: {
-          items: await listModuleEligibility(
+          items: await listCourseEligibility(
             userId,
             req.user?.role ?? "",
-            moduleId,
+            courseId,
             onlyStatus
           ),
         },
@@ -565,8 +517,8 @@ export const instructorSummaryHandler = async (
   }
 };
 
-// GET /api/v1/instructor/modules/:id/certificate-status — angka satu modul.
-export const moduleCertificateStatusHandler = async (
+// GET /api/v1/instructor/courses/:id/certificate-status — angka satu kursus.
+export const courseCertificateStatusHandler = async (
   req: AuthenticatedRequest,
   res: Response,
   next: NextFunction
@@ -574,16 +526,16 @@ export const moduleCertificateStatusHandler = async (
   try {
     const userId = needAuth(req, res);
     if (userId === null) return;
-    const moduleId = validModuleId(req, res);
-    if (moduleId === null) return;
+    const courseId = validCourseId(req, res);
+    if (courseId === null) return;
     try {
       res.status(200).json({
         status: "success",
-        message: "Status sertifikat modul",
-        data: await getModuleCertificateStatus(
+        message: "Status sertifikat kursus",
+        data: await getCourseCertificateStatus(
           userId,
           req.user?.role ?? "",
-          moduleId
+          courseId
         ),
       });
     } catch (e) {
@@ -617,7 +569,6 @@ export const globalEligibilityHandler = async (
     try {
       const items = await listGlobalEligibility(userId, req.user?.role ?? "", {
         courseId: d.courseId,
-        moduleId: d.moduleId,
         status: d.status,
         q: d.q && d.q.trim() !== "" ? d.q.trim() : undefined,
       });
@@ -760,18 +711,20 @@ export const claimCourseHandler = async (
   try {
     const userId = needAuth(req, res);
     if (userId === null) return;
-    const courseId = Number(req.params.id);
-    if (!Number.isInteger(courseId) || courseId <= 0) {
-      res.status(404).json({
+    const courseId = validCourseId(req, res);
+    if (courseId === null) return;
+    const parsed = issueInputSchema.safeParse(req.body ?? {});
+    if (!parsed.success) {
+      res.status(400).json({
         status: "error",
-        message: "Kursus tidak ditemukan",
-        code: "COURSE_NOT_FOUND",
+        message: "Data klaim tidak valid",
+        errors: toFieldErrors(parsed.error.issues),
         data: null,
       });
       return;
     }
     try {
-      const result = await claimCourseCertificate(userId, req.user?.role ?? "", courseId);
+      const result = await claimCourseCertificate(userId, req.user?.role ?? "", courseId, parsed.data);
       res.status(result.created ? 201 : 200).json({
         status: "success",
         message: result.created

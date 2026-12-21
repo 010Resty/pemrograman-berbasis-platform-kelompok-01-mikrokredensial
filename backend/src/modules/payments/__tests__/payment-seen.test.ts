@@ -89,7 +89,6 @@ before(async () => {
     title: "Kursus Lihat Keputusan Cukup Panjang",
     description: "Deskripsi kursus lihat keputusan yang cukup panjang untuk validasi.",
     category: "Bisnis",
-    level: "Pemula",
     duration: "4 Bulan",
     status: "published",
     priceLabel: "Rp120000",

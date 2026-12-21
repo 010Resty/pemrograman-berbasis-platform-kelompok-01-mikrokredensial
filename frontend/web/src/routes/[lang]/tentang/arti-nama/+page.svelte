@@ -78,6 +78,11 @@
 	<section class="relative overflow-hidden bg-navy">
 		<img src={layananBg} alt={t(lang, 'about.artiHeroImgAlt')} class="absolute inset-0 h-full w-full object-cover" loading="eager" fetchpriority="high" />
 		<div class="absolute inset-0 bg-gradient-to-b from-navy/85 via-navy/75 to-navy/85" aria-hidden="true"></div>
+		<div class="pointer-events-none absolute inset-0" aria-hidden="true">
+			<div class="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.12)_1.2px,transparent_1.2px)] bg-[size:22px_22px] opacity-60 [mask-image:radial-gradient(ellipse_70%_50%_at_50%_35%,black,transparent)]"></div>
+			<div class="absolute top-16 right-[8%] hidden h-20 w-20 rotate-12 border-8 border-white/10 lg:block"></div>
+			<div class="absolute bottom-10 left-[6%] hidden h-12 w-12 border-4 border-teal/40 lg:block" style="transform:rotate(-12deg)"></div>
+		</div>
 		<div class="relative mx-auto max-w-7xl px-4 py-14 text-center sm:px-6 sm:py-20 lg:px-8">
 			<nav aria-label="Breadcrumb">
 				<ol class="flex flex-wrap items-center justify-center gap-2 text-xs font-semibold">

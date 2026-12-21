@@ -124,7 +124,6 @@ before(async () => {
     title: "Kursus Berbayar Cukup Panjang",
     description: "Deskripsi kursus berbayar yang cukup panjang untuk validasi.",
     category: "Bisnis",
-    level: "Pemula",
     duration: "4 Bulan",
     status: "published",
     priceLabel: "Rp150000",

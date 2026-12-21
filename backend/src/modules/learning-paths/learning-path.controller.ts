@@ -38,6 +38,8 @@ import {
   selectBranch,
   selectBranchSchema,
   unassignPathTeacher,
+  unarchivePath,
+  deletePath,
   updateBranchGroup,
   updateBranchGroupSchema,
   updateNode,
@@ -52,6 +54,7 @@ import {
   updateStageSchema,
 } from "./learning-path.service";
 import { db } from "../../db";
+import { setCatalogCacheHeaders } from "../../utils/http-cache";
 import {
   learningPathBranchGroups,
   learningPathBranchOptions,
@@ -63,7 +66,7 @@ import {
   pathCourseProgress,
   pathEnrollments,
 } from "../../db/schema";
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, count, desc, eq, inArray } from "drizzle-orm";
 
 const actorId = (req: AuthenticatedRequest): number => Number(req.user!.id);
 const roleOf = (req: AuthenticatedRequest): string => req.user!.role;
@@ -113,6 +116,7 @@ export const listHandler = async (req: AuthenticatedRequest, res: Response) => {
             .where(eq(learningPaths.status, "published"))
             .orderBy(desc(learningPaths.createdAt))
             .limit(100);
+    setCatalogCacheHeaders(req, res, true);
     res.json({ status: "success", message: "OK", data: { paths: rows } });
   } catch (e) {
     sendError(res, e);
@@ -150,7 +154,17 @@ export const detailHandler = async (req: AuthenticatedRequest, res: Response) =>
               )
             )
         : [];
-    res.json({ status: "success", message: "OK", data: { path, nodes, edges, groups, options } });
+    // Jumlah peserta terdaftar: dipakai admin sebagai konteks sebelum memulihkan arsip.
+    const [enrollCount] = await db
+      .select({ value: count() })
+      .from(pathEnrollments)
+      .where(eq(pathEnrollments.pathId, pathId));
+    setCatalogCacheHeaders(req, res, path.status === "published");
+    res.json({
+      status: "success",
+      message: "OK",
+      data: { path, nodes, edges, groups, options, enrollmentCount: enrollCount?.value ?? 0 },
+    });
   } catch (e) {
     sendError(res, e);
   }
@@ -183,6 +197,24 @@ export const archiveHandler = async (req: AuthenticatedRequest, res: Response) =
   try {
     await archivePath(Number(req.params.id), actorId(req));
     res.json({ status: "success", message: "Learning Path diarsipkan", data: null });
+  } catch (e) {
+    sendError(res, e);
+  }
+};
+
+export const unarchiveHandler = async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    await unarchivePath(Number(req.params.id), actorId(req));
+    res.json({ status: "success", message: "Learning Path dipulihkan ke draft", data: null });
+  } catch (e) {
+    sendError(res, e);
+  }
+};
+
+export const deleteHandler = async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    await deletePath(Number(req.params.id), actorId(req));
+    res.json({ status: "success", message: "Learning Path dihapus permanen", data: null });
   } catch (e) {
     sendError(res, e);
   }

@@ -30,7 +30,6 @@ class _CatalogPageState extends State<CatalogPage> {
   final _search = TextEditingController();
   String _query = '';
   String? _category;
-  String? _level;
   List<String> _categories = [];
   List<PublicCourse> _courses = [];
   PromoCampaign? _promo;
@@ -41,10 +40,8 @@ class _CatalogPageState extends State<CatalogPage> {
 
   final _cache = OfflineCache();
 
-  static const _levels = ['Pemula', 'Menengah', 'Lanjutan'];
-
   String get _cacheKey =>
-      'catalog_list_q${_query.hashCode}_c${(_category ?? '').hashCode}_l${(_level ?? '').hashCode}';
+      'catalog_list_q${_query.hashCode}_c${(_category ?? '').hashCode}';
 
   @override
   void initState() {
@@ -69,7 +66,6 @@ class _CatalogPageState extends State<CatalogPage> {
         api.list(
           q: _query.isEmpty ? null : _query,
           category: _category,
-          level: _level,
         ),
         api.categories(),
         PromoApi(widget.api).list(),
@@ -103,40 +99,6 @@ class _CatalogPageState extends State<CatalogPage> {
     } finally {
       if (mounted) setState(() => _loading = false);
     }
-  }
-
-  void _pickLevel() {
-    showModalBottomSheet<void>(
-      context: context,
-      builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              title: const Text('Semua Tingkat'),
-              trailing:
-                  _level == null ? const Icon(Icons.check) : null,
-              onTap: () {
-                setState(() => _level = null);
-                Navigator.of(ctx).pop();
-                _load();
-              },
-            ),
-            for (final l in _levels)
-              ListTile(
-                title: Text(l),
-                trailing:
-                    _level == l ? const Icon(Icons.check) : null,
-                onTap: () {
-                  setState(() => _level = l);
-                  Navigator.of(ctx).pop();
-                  _load();
-                },
-              ),
-          ],
-        ),
-      ),
-    );
   }
 
   IconData _categoryIcon(String name) {
@@ -212,13 +174,6 @@ class _CatalogPageState extends State<CatalogPage> {
                   },
                 ),
               ),
-              const SizedBox(width: AppSpacing.sm),
-              IconButton.filledTonal(
-                tooltip: 'Filter tingkat',
-                icon: Icon(Icons.tune,
-                    color: _level == null ? null : AppColors.primary),
-                onPressed: _pickLevel,
-              ),
             ],
           ),
         ),
@@ -288,7 +243,6 @@ class _CatalogPageState extends State<CatalogPage> {
                               return CourseCard(
                                 title: c.title,
                                 categoryLabel: c.category,
-                                levelLabel: c.level,
                                 imageUrl: resolveAvatarUrl(
                                     c.image, widget.api.baseUrl),
                                 priceLabel: c.isFree

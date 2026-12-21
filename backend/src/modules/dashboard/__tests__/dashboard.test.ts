@@ -62,7 +62,6 @@ before(async () => {
     title: "Kursus Dasbor Uji Cukup Panjang",
     description: "Deskripsi kursus dasbor yang cukup panjang untuk validasi.",
     category: "Pengembangan Web",
-    level: "Pemula",
     duration: "4 Bulan",
     status: "published",
     priceLabel: "GRATIS",

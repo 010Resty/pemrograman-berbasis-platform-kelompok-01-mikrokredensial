@@ -1,6 +1,12 @@
 import { Router } from "express";
 import { authenticate, requireRole } from "../../middlewares/auth.middleware";
-import { authOtpLimiter } from "../../middlewares/rate-limit.middleware";
+import {
+  authenticatedReadLimiter,
+  authenticatedWriteLimiter,
+  paymentCreationLimiter,
+  sensitiveUserLimiter,
+  webhookLimiter,
+} from "../../middlewares/rate-limit.middleware";
 import {
   attachProofHandler,
   cancelHandler,
@@ -16,23 +22,26 @@ import {
 } from "./payment.controller";
 
 const router = Router();
-const admin = [authenticate, requireRole("admin")];
+const adminRead = [authenticate, requireRole("admin"), authenticatedReadLimiter()];
+const adminWrite = [authenticate, requireRole("admin"), authenticatedWriteLimiter()];
 
 // Pembayaran QRIS: manual lawas (bukti + verifikasi admin) + DOKU dinamis.
-// Dibatasi per IP: cegah spam antrean + brute-force paymentId.
-router.post("/courses/:id/payments", authenticate, authOtpLimiter(), createHandler);
-router.post("/paths/:id/payments", authenticate, authOtpLimiter(), createPathHandler);
-router.patch("/payments/:id/proof", authenticate, authOtpLimiter(), attachProofHandler);
-router.delete("/payments/:id", authenticate, authOtpLimiter(), cancelHandler);
-router.get("/payments/:id/qr", authenticate, qrHandler);
-router.post("/payments/:id/doku/refresh", authenticate, authOtpLimiter(), refreshHandler);
-router.get("/me/payments", authenticate, myPaymentHandler);
-router.post("/me/payments/seen", authenticate, markPaymentsSeenHandler);
+// Pembuatan antrean dibatasi per pengguna (di atas idempotency antrean menunggu
+// yang sudah ada), aksi sensitif lain per pengguna, status baca per pengguna.
+router.post("/courses/:id/payments", authenticate, paymentCreationLimiter(), createHandler);
+router.post("/paths/:id/payments", authenticate, paymentCreationLimiter(), createPathHandler);
+router.patch("/payments/:id/proof", authenticate, sensitiveUserLimiter(), attachProofHandler);
+router.delete("/payments/:id", authenticate, sensitiveUserLimiter(), cancelHandler);
+router.get("/payments/:id/qr", authenticate, authenticatedReadLimiter(), qrHandler);
+router.post("/payments/:id/doku/refresh", authenticate, sensitiveUserLimiter(), refreshHandler);
+router.get("/me/payments", authenticate, authenticatedReadLimiter(), myPaymentHandler);
+router.post("/me/payments/seen", authenticate, authenticatedWriteLimiter(), markPaymentsSeenHandler);
 // Webhook DOKU: publik (tanpa JWT) + verifikasi signature RSA di handler.
-router.post("/payments/doku/notify", authOtpLimiter(), notifyHandler);
+// Sengaja BUKAN limiter OTP/payment — retry provider tidak boleh terblokirnya.
+router.post("/payments/doku/notify", webhookLimiter(), notifyHandler);
 
 // Antrean + verifikasi (admin).
-router.get("/admin/payments", ...admin, listHandler);
-router.post("/admin/payments/:id/verify", ...admin, verifyHandler);
+router.get("/admin/payments", ...adminRead, listHandler);
+router.post("/admin/payments/:id/verify", ...adminWrite, verifyHandler);
 
 export default router;

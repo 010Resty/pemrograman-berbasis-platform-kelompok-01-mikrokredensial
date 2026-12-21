@@ -425,6 +425,79 @@ export const archivePath = async (pathId: number, actorId: number) => {
   });
 };
 
+/**
+ * Pulihkan Path arsip ke draft (bukan langsung published): struktur tetap
+ * terkunci selama arsip, dan Path wajib melewati validasi publish ulang.
+ */
+export const unarchivePath = async (pathId: number, actorId: number) => {
+  await db.transaction(async (tx) => {
+    const [path] = await tx
+      .select({ status: learningPaths.status })
+      .from(learningPaths)
+      .where(eq(learningPaths.id, pathId))
+      .limit(1)
+      .for("update");
+    if (!path) throw new PathError(404, "PATH_NOT_FOUND", "Learning Path tidak ditemukan");
+    if (path.status !== "archived")
+      throw new PathError(409, "PATH_NOT_ARCHIVED", "Hanya Path arsip yang bisa dipulihkan");
+    await tx
+      .update(learningPaths)
+      .set({ status: "draft", archivedAt: null })
+      .where(eq(learningPaths.id, pathId));
+    await tx.insert(auditLogs).values({
+      actorUserId: actorId,
+      action: "path.unarchive",
+      targetType: "learning_path",
+      targetIdInt: pathId,
+      metadata: { previousStatus: "archived" },
+    });
+  });
+};
+
+/**
+ * Hapus Path permanen. Hanya draft/archived TANPA peserta terdaftar:
+ * - published harus diarsipkan dulu (cegah katalog hilang mendadak);
+ * - enrollment apa pun memblokir, karena cascade FK akan ikut menghapus
+ *   progres cabang dan sertifikat peserta.
+ * Struktur (node/edge/grup/tahap) ikut terhapus lewat cascade FK.
+ */
+export const deletePath = async (pathId: number, actorId: number) => {
+  await db.transaction(async (tx) => {
+    const [path] = await tx
+      .select({ status: learningPaths.status, slug: learningPaths.slug })
+      .from(learningPaths)
+      .where(eq(learningPaths.id, pathId))
+      .limit(1)
+      .for("update");
+    if (!path) throw new PathError(404, "PATH_NOT_FOUND", "Learning Path tidak ditemukan");
+    if (path.status === "published")
+      throw new PathError(
+        409,
+        "PATH_PUBLISHED_CANNOT_DELETE",
+        "Path published tidak bisa dihapus — arsipkan dulu"
+      );
+    const [enrollment] = await tx
+      .select({ id: pathEnrollments.id })
+      .from(pathEnrollments)
+      .where(eq(pathEnrollments.pathId, pathId))
+      .limit(1);
+    if (enrollment)
+      throw new PathError(
+        409,
+        "PATH_HAS_ENROLLMENTS",
+        "Path ini masih punya peserta terdaftar dan tidak bisa dihapus permanen"
+      );
+    await tx.insert(auditLogs).values({
+      actorUserId: actorId,
+      action: "path.delete",
+      targetType: "learning_path",
+      targetIdInt: pathId,
+      metadata: { slug: path.slug, previousStatus: path.status },
+    });
+    await tx.delete(learningPaths).where(eq(learningPaths.id, pathId));
+  });
+};
+
 // ---------- Nodes & Edges ----------
 
 export const addNode = async (
@@ -924,7 +997,7 @@ export const createStage = async (
   actorId: number,
   input: z.infer<typeof createStageSchema>
 ) => {
-  const id = await db.transaction(async (tx) => {
+  const created = await db.transaction(async (tx) => {
     await requireDraftPath(tx, pathId);
     const existing = await tx
       .select({ position: pathStages.position })
@@ -938,16 +1011,29 @@ export const createStage = async (
       position,
     });
     const newId = Number((h as unknown as { insertId: number }).insertId);
+    // Tahap Pilihan langsung dibuatkan Jalur A + Jalur B kosong agar admin
+    // tinggal mengisi kursus — tanpa langkah tambah jalur terpisah.
+    let laneIds: number[] = [];
+    if (input.kind === "pilihan") {
+      for (const [i, title] of ["Jalur A", "Jalur B"].entries()) {
+        const [lh] = await tx.insert(pathStageLanes).values({
+          stageId: newId,
+          title,
+          position: i,
+        });
+        laneIds.push(Number((lh as unknown as { insertId: number }).insertId));
+      }
+    }
     await tx.insert(auditLogs).values({
       actorUserId: actorId,
       action: "path.stage_add",
       targetType: "learning_path",
       targetIdInt: pathId,
-      metadata: { stageId: newId, ...input },
+      metadata: { stageId: newId, ...input, autoLanes: laneIds },
     });
-    return newId;
+    return { id: newId, laneIds };
   });
-  return { id };
+  return created;
 };
 
 export const updateStage = async (

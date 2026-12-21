@@ -87,7 +87,7 @@
 		'Materi dalam format yang didukung aplikasi: teks, foto, audio, dan video.',
 		'Kuis dengan ambang nilai dan tugas untuk mendukung evaluasi pembelajaran.',
 		'Penilaian hasil peserta dan pemantauan pengumpulan tugas.',
-		'Sertifikat per modul ketika seluruh persyaratan penyelesaian terpenuhi.'
+		'Sertifikat per kursus terbit otomatis ketika seluruh persyaratan penyelesaian kursus itu terpenuhi.'
 	];
 
 	const faq = [
@@ -371,7 +371,7 @@
 					<span class="flex h-10 w-10 items-center justify-center rounded-xl bg-ice text-royal">
 						<i class="fa-solid fa-award"></i>
 					</span>
-					<p class="font-heading text-xs font-bold text-abyss">Sertifikat per modul<br /><span class="font-medium text-slate-500">bila syarat terpenuhi</span></p>
+					<p class="font-heading text-xs font-bold text-abyss">Sertifikat per kursus<br /><span class="font-medium text-slate-500">bila syarat terpenuhi</span></p>
 				</div>
 			</div>
 			<div class="order-1 lg:order-2">

@@ -17,6 +17,10 @@
 	} from '$lib/api/courses';
 	import PromoProposeModal from '$lib/components/instruktur/PromoProposeModal.svelte';
 	import {
+		fetchMyPublishRequests,
+		markPublishRequestsSeen
+	} from '$lib/api/publish-requests';
+	import {
 		loadMyCourses,
 		loadCourseTree
 	} from '$lib/stores/instructor-courses.svelte';
@@ -36,6 +40,8 @@
 	let backendById = $state<Record<number, BackendCourse>>({});
 	let loading = $state(true);
 	let loadError = $state('');
+	/** Status pengajuan penerbitan terbaru per kursus (pending/approved/rejected). */
+	let publishByCourse = $state<Record<number, string>>({});
 
 	/** State ajukan kursus ke promo (approve admin sebelum tampil). */
 	let promoModalOpen = $state(false);
@@ -74,6 +80,22 @@
 					adapted[i].totalMaterials = t.value.flatMap((m) => m.materials).length;
 				}
 			});
+			// Status pengajuan penerbitan (best-effort); keputusan yang baru
+			// dibaca di sini agar badge bell ikut bersih seperti halaman Promo.
+			try {
+				const reqs = await fetchMyPublishRequests();
+				const byCourse: Record<number, string> = {};
+				for (const r of reqs) {
+					if (byCourse[r.courseId] === undefined) byCourse[r.courseId] = r.status;
+				}
+				publishByCourse = byCourse;
+				if (reqs.some((r) => r.status !== 'pending' && !r.seenAt)) {
+					await markPublishRequestsSeen();
+					window.dispatchEvent(new CustomEvent('instruktur:notif-refresh'));
+				}
+			} catch {
+				publishByCourse = {};
+			}
 		} catch (e) {
 			loadError = e instanceof Error ? e.message : 'Gagal memuat kursus.';
 			toast.error(loadError);
@@ -375,6 +397,15 @@
 						{#if course.description?.trim()}
 							<p class="mt-1.5 line-clamp-2 text-xs leading-relaxed text-slate-500">
 								{course.description.trim()}
+							</p>
+						{/if}
+						{#if publishByCourse[course.id] === 'pending'}
+							<p class="mt-2 inline-flex w-fit items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-700">
+								<i class="fa-solid fa-hourglass-half" aria-hidden="true"></i> Menunggu persetujuan admin
+							</p>
+						{:else if publishByCourse[course.id] === 'rejected'}
+							<p class="mt-2 inline-flex w-fit items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-2.5 py-1 text-[11px] font-bold text-red-700">
+								<i class="fa-solid fa-circle-xmark" aria-hidden="true"></i> Pengajuan ditolak — buka kursus untuk alasan
 							</p>
 						{/if}
 						<ul class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-500">

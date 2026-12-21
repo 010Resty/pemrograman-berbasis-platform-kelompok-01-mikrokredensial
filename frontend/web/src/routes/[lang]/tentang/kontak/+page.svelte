@@ -137,6 +137,7 @@
 		<img src={kamiBg} alt="" aria-hidden="true" class="absolute inset-0 h-full w-full object-cover opacity-25" loading="eager" fetchpriority="high" />
 		<div class="absolute inset-0 bg-gradient-to-b from-abyss/70 via-abyss/85 to-abyss" aria-hidden="true"></div>
 		<div class="pointer-events-none absolute inset-0" aria-hidden="true">
+			<div class="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.12)_1.2px,transparent_1.2px)] bg-[size:22px_22px] opacity-60 [mask-image:radial-gradient(ellipse_70%_50%_at_50%_35%,black,transparent)]"></div>
 			<div class="absolute -top-24 right-[12%] h-64 w-64 rounded-full bg-royal/40 blur-3xl"></div>
 			<div class="absolute -bottom-20 -left-10 h-56 w-56 rounded-full bg-teal/25 blur-3xl"></div>
 		</div>

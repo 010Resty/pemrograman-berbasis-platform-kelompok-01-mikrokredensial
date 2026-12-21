@@ -13,9 +13,8 @@ import * as schema from "../../../db/schema";
 import app from "../../../app";
 
 /**
- * Fase B — Sertifikat kursus: modul terakhir tuntas → 1 sertifikat kursus
- * terbit otomatis + sertifikat modul disupersede (sembunyi dari daftar,
- * riwayat + verifikasi tetap menjelaskan). Uji integrasi HTTP penuh melawan
+ * Sertifikat level kursus: kursus tuntas → 1 sertifikat kursus terbit otomatis.
+ * Tidak ada lagi sertifikat per modul. Uji integrasi HTTP penuh melawan
  * database tes TERPISAH (`aristoteles_test_cert_course`), TIDAK PERNAH
  * menyentuh database live.
  *
@@ -35,8 +34,6 @@ let base = "";
 let server: Server | null = null;
 const tokens: Record<string, string> = {};
 const ids: Record<string, number> = {};
-let modACertId = 0;
-let modACode = "";
 let courseCode = "";
 
 interface MyCert {
@@ -123,7 +120,6 @@ before(async () => {
     title: "Kursus Dua Modul Uji Panjang",
     description: "Deskripsi kursus dua modul uji yang cukup panjang.",
     category: "Pengembangan Web",
-    level: "Pemula",
     duration: "4 Bulan",
     status: "published",
     priceLabel: "GRATIS",
@@ -194,32 +190,28 @@ after(async () => {
   }
 });
 
-describe("sertifikat kursus + supersede modul", () => {
-  it("modul pertama tuntas → sertifikat modul saja", async () => {
+describe("sertifikat level kursus", () => {
+  it("modul pertama tuntas → belum ada sertifikat apa pun", async () => {
     const p = await api<{ completed: boolean; certificateIssued: boolean }>(
       "POST",
       `/api/v1/materials/${ids.matA1}/progress`,
       tokens.s1
     );
     assert.equal(p.http, 200, JSON.stringify(p.json));
-    assert.equal(p.json.data.certificateIssued, true);
+    assert.equal(p.json.data.certificateIssued, false);
     const certs = await myCertificates(tokens.s1);
-    assert.equal(certs.length, 1);
-    assert.equal(certs[0]?.moduleId, ids.modA);
-    assert.equal(certs[0]?.status, "issued");
-    modACertId = certs[0]?.id ?? 0;
-    modACode = certs[0]?.code ?? "";
-    assert.ok(modACertId > 0 && modACode);
+    assert.equal(certs.length, 0);
   });
 
-  it("modul terakhir tuntas → kursus terbit + modul disupersede", async () => {
+  it("modul terakhir tuntas → sertifikat kursus terbit", async () => {
     const p = await api<{ completed: boolean; certificateIssued: boolean }>(
       "POST",
       `/api/v1/materials/${ids.matB1}/progress`,
       tokens.s1
     );
     assert.equal(p.http, 200, JSON.stringify(p.json));
-    // Daftar hanya menampakkan 1 sertifikat kursus (modul disembunyikan).
+    assert.equal(p.json.data.certificateIssued, true);
+    // Daftar hanya menampakkan 1 sertifikat kursus.
     const certs = await myCertificates(tokens.s1);
     assert.equal(certs.length, 1);
     assert.equal(certs[0]?.moduleId, null);
@@ -227,14 +219,6 @@ describe("sertifikat kursus + supersede modul", () => {
     assert.equal(certs[0]?.status, "issued");
     courseCode = certs[0]?.code ?? "";
     assert.ok(courseCode);
-
-    // Verifikasi kode modul lama: superseded + menunjuk pengganti.
-    const vMod = await api<{ status: string; moduleTitle: string }> (
-      "GET",
-      `/api/v1/certificates/verify/${modACode}`
-    );
-    assert.equal(vMod.http, 200);
-    assert.equal(vMod.json.data.status, "superseded");
 
     // Verifikasi kode kursus: issued level kursus.
     const vCourse = await api<{ status: string; moduleTitle: string | null }>(
@@ -246,7 +230,7 @@ describe("sertifikat kursus + supersede modul", () => {
     assert.equal(vCourse.json.data.moduleTitle, null);
   });
 
-  it("unduh: kursus 200 PDF; modul lama 410 + kode pengganti", async () => {
+  it("unduh: kursus 200 PDF; baris modul lama tetap 410 + kode pengganti", async () => {
     const certs = await myCertificates(tokens.s1);
     const courseId = certs[0]?.id ?? 0;
     const pdf = await dl(tokens.s1, courseId);
@@ -254,7 +238,18 @@ describe("sertifikat kursus + supersede modul", () => {
     assert.ok(pdf.type?.includes("application/pdf"));
     assert.equal(pdf.buf.subarray(0, 5).toString("utf8"), "%PDF-");
 
-    const old = await dl(tokens.s1, modACertId);
+    // Kompatibilitas riwayat lama: baris modul superseded tetap 410 + kode pengganti.
+    const [h] = await db.insert(schema.certificates).values({
+      userId: ids.s1,
+      courseId: ids.course,
+      moduleId: ids.modA,
+      code: "ATS-2026-00000001",
+      recipientName: "Siswa Kursus",
+      requirementsSnapshot: { evaluatedAt: new Date().toISOString(), materials: [] },
+      status: "superseded",
+    });
+    const oldId = Number((h as unknown as { insertId: number }).insertId);
+    const old = await dl(tokens.s1, oldId);
     assert.equal(old.http, 410);
     assert.ok(old.text.includes(courseCode), `pesan harus memuat kode pengganti: ${old.text}`);
   });
@@ -264,13 +259,13 @@ describe("sertifikat kursus + supersede modul", () => {
     const certs = await myCertificates(tokens.s1);
     assert.equal(certs.length, 1);
     assert.equal(certs[0]?.code, courseCode);
-    // Riwayat instruktur tetap mencatat 3 baris (2 superseded + 1 issued).
+    // Riwayat instruktur hanya mencatat 1 baris kursus (tanpa baris modul).
     const all = await api<{ total: number }>(
       "GET",
       `/api/v1/instructor/certificates?courseId=${ids.course}`,
       tokens.teacher
     );
     assert.equal(all.http, 200);
-    assert.equal(all.json.data.total, 3);
+    assert.equal(all.json.data.total, 2);
   });
 });

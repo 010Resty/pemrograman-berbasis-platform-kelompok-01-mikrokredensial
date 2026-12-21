@@ -163,11 +163,11 @@ import { buildSrcSet } from '$lib/api/responsive';
 		detail
 			? tree.length > 0
 				? truncate160(
-						`Ikuti ${detail.title} (${detail.level}, ${detail.category ?? 'mikrokredensial'}): ${moduleCount} modul, ${subCount} sub-modul, ${materialCount} materi. ${detail.priceLabel} — daftar dan raih sertifikat.`
+						`Ikuti ${detail.title} (${detail.category ?? 'mikrokredensial'}): ${moduleCount} modul, ${subCount} sub-modul, ${materialCount} materi. ${detail.priceLabel} — daftar dan raih sertifikat.`
 					)
 				: truncate160(
 						detail.description ||
-							`${detail.title} (${detail.level}) — ${detail.priceLabel}. Pratinjau struktur modul, sub-modul, materi, periode, dan pengampu kursus.`
+							`${detail.title} — ${detail.priceLabel}. Pratinjau struktur modul, sub-modul, materi, periode, dan pengampu kursus.`
 					)
 			: 'Pratinjau pelatihan ARISTOTELES: struktur modul, sub-modul, materi, harga, periode, dan pengampu kursus.'
 	);
@@ -277,7 +277,6 @@ import { buildSrcSet } from '$lib/api/responsive';
 				<div class="absolute inset-0 bg-gradient-to-t from-slate-900/85 via-slate-900/40 to-slate-900/10" aria-hidden="true"></div>
 				<div class="relative flex flex-wrap gap-2 p-4 pb-2 sm:px-6">
 					<span class="rounded-full bg-blue-600 px-3 py-1 text-[11px] font-bold text-white uppercase">{c.category ?? 'Umum'}</span>
-					<span class="rounded-full bg-white/20 px-3 py-1 text-[11px] font-bold text-white uppercase backdrop-blur">{c.level}</span>
 					{#if c.status === 'archived'}
 						<span class="rounded-full bg-slate-500/80 px-3 py-1 text-[11px] font-bold text-white uppercase backdrop-blur">Arsip</span>
 					{/if}
@@ -424,12 +423,11 @@ import { buildSrcSet } from '$lib/api/responsive';
 						<span class="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-400 text-slate-900" aria-hidden="true">
 							<i class="fa-solid fa-award" aria-hidden="true"></i>
 						</span>
-						Sertifikat per Modul
+						Sertifikat per Kursus
 					</h2>
 					<p class="mt-1.5 text-[13px] leading-relaxed text-slate-600">
-						Setiap modul yang tuntas menerbitkan sertifikatnya sendiri, ditambah 1 sertifikat
-						pelatihan setelah semua modul tuntas. Status penerbitan per akun dapat dilihat
-						setelah masuk.
+						Satu sertifikat diterbitkan otomatis untuk kursus ini setelah seluruh modul
+						bermaterinya tuntas. Status penerbitan per akun dapat dilihat setelah masuk.
 					</p>
 				</section>
 			</div>
@@ -476,7 +474,7 @@ import { buildSrcSet } from '$lib/api/responsive';
 						</li>
 						<li class="flex items-center gap-2.5">
 							<i class="fa-solid fa-award w-4 text-center text-amber-500" aria-hidden="true"></i>
-							<span><strong>1 sertifikat per modul</strong> + sertifikat pelatihan</span>
+							<span><strong>1 sertifikat per kursus</strong> yang tuntas</span>
 						</li>
 						<li class="flex items-center gap-2.5">
 							<i class="fa-solid fa-mobile-screen w-4 text-center text-slate-400" aria-hidden="true"></i> Belajar

@@ -17,18 +17,25 @@ import {
   authenticate,
   optionalAuthenticate,
 } from "../../middlewares/auth.middleware";
-import { authOtpLimiter, publicReadLimiter } from "../../middlewares/rate-limit.middleware";
+import {
+  authenticatedReadLimiter,
+  authenticatedWriteLimiter,
+  loginLimiter,
+  otpLimiter,
+  publicReadLimiter,
+  sensitiveIpLimiter,
+} from "../../middlewares/rate-limit.middleware";
 
 const router = Router();
 
-router.post("/register", authOtpLimiter(), register);
-router.post("/verify-email", authOtpLimiter(), verifyEmailHandler);
-router.post("/resend-verification", authOtpLimiter(), resendVerificationHandler);
-router.post("/forgot-password", authOtpLimiter(), forgotPasswordHandler);
-router.post("/verify-reset-code", authOtpLimiter(), verifyResetCodeHandler);
-router.post("/reset-password", authOtpLimiter(), resetPasswordHandler);
-router.post("/login", authOtpLimiter(), login);
-router.post("/unira/login", authOtpLimiter(), uniraLoginHandler);
+router.post("/register", otpLimiter(), register);
+router.post("/verify-email", otpLimiter(), verifyEmailHandler);
+router.post("/resend-verification", otpLimiter(), resendVerificationHandler);
+router.post("/forgot-password", otpLimiter(), forgotPasswordHandler);
+router.post("/verify-reset-code", otpLimiter(), verifyResetCodeHandler);
+router.post("/reset-password", otpLimiter(), resetPasswordHandler);
+router.post("/login", loginLimiter(), login);
+router.post("/unira/login", loginLimiter(), uniraLoginHandler);
 // Foto SIMAT per-user (proxy same-origin anti-CORB; pola keterbukaan sama
 // seperti serve berkas avatar /files/:id/content — <img> tanpa token).
 router.get(
@@ -37,8 +44,8 @@ router.get(
   publicReadLimiter(),
   uniraPhotoHandler
 );
-router.post("/refresh", authOtpLimiter(), refreshHandler);
-router.post("/logout", authenticate, logoutHandler);
-router.get("/me", authenticate, me);
+router.post("/refresh", sensitiveIpLimiter(), refreshHandler);
+router.post("/logout", authenticate, authenticatedWriteLimiter(), logoutHandler);
+router.get("/me", authenticate, authenticatedReadLimiter(), me);
 
 export default router;

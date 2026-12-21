@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { browser } from '$app/environment';
 	import { page } from '$app/state';
 	import { lp, jsonLdLang, type Locale } from '$lib/i18n/locale';
@@ -84,7 +85,7 @@
 		} catch (e) {
 			if (my !== spotSeq) return;
 			spotError = e instanceof Error ? e.message : t(lang, 'home.spotFailTitle');
-			toast.error(spotError);
+			if ((e as { httpStatus?: number })?.httpStatus !== 429) toast.error(spotError);
 		} finally {
 			if (my === spotSeq) spotLoading = false;
 		}
@@ -99,9 +100,13 @@
 		} else {
 			void loadSorotan();
 		}
-		if (landingPaths.length === 0) {
-			void loadLandingPaths();
-		}
+	});
+
+	// Path landing dimuat SEKALI saat mount bila SSR kosong. Jangan di dalam
+	// $effect di atas: saat tidak ada Path terbit, landingPaths tetap kosong
+	// dan assignment array baru memicu effect berulang tanpa henti.
+	onMount(() => {
+		if (landingPaths.length === 0) void loadLandingPaths();
 	});
 
 	/** Sorotan utama hero: kursus terbit pertama dari katalog nyata. */
@@ -170,7 +175,8 @@
 			landingPaths = out;
 		} catch (e) {
 			if (my !== pathsSeq) return;
-			toast.error(e instanceof Error ? e.message : t(lang, 'home.spotFailTitle'));
+			if ((e as { httpStatus?: number })?.httpStatus !== 429)
+				toast.error(e instanceof Error ? e.message : t(lang, 'home.spotFailTitle'));
 		} finally {
 			if (my === pathsSeq) pathsLoading = false;
 		}
@@ -255,8 +261,8 @@
 			<div class="absolute inset-0 bg-gradient-to-r from-abyss/95 via-abyss/80 to-abyss/50"></div>
 			<div class="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-abyss/70 to-transparent"></div>
 			<div class="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.12)_1.2px,transparent_1.2px)] bg-[size:22px_22px] opacity-60 [mask-image:radial-gradient(ellipse_70%_60%_at_50%_30%,black,transparent)]"></div>
-			<div class="absolute top-10 left-[6%] hidden h-24 w-24 rounded-full border-[10px] border-white/10 lg:block"></div>
-			<div class="absolute right-[8%] bottom-12 hidden h-14 w-14 rounded-2xl border-[6px] border-teal/40 lg:block" style="transform:rotate(-12deg)"></div>
+			<div class="absolute top-10 left-[6%] hidden h-24 w-24 rotate-12 border-[10px] border-white/10 lg:block"></div>
+			<div class="absolute right-[8%] bottom-12 hidden h-14 w-14 border-[6px] border-teal/40 lg:block" style="transform:rotate(-12deg)"></div>
 		</div>
 		<div class="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-2 lg:gap-16 lg:px-8 lg:py-24">
 			<div>
@@ -309,6 +315,15 @@
 						{t(lang, 'home.featMentor')}
 					</li>
 				</ul>
+				<div class="mt-9 flex animate-rise items-center gap-2" style="animation-delay:340ms" aria-hidden="true">
+					<span class="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-[11px] font-bold text-white">01</span>
+					<span class="h-px w-10 bg-white/40"></span>
+					<span class="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-500 text-[11px] font-bold text-white">02</span>
+					<span class="h-px w-10 bg-white/40"></span>
+					<span class="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-400 text-[11px] font-bold text-slate-900">03</span>
+					<span class="h-px w-10 bg-white/40"></span>
+					<span class="flex h-8 w-8 items-center justify-center rounded-lg bg-teal-600 text-[11px] font-bold text-white"><i class="fa-solid fa-flag-checkered"></i></span>
+				</div>
 			</div>
 
 			<!-- Visual produk: pratinjau katalog nyata -->
@@ -346,10 +361,7 @@
 								fetchpriority="high"
 							/>
 							<div class="p-6">
-								<div class="flex items-center justify-between gap-3">
-									<p class="rounded-full bg-ice px-3 py-1 font-heading text-xs font-bold tracking-[0.1em] text-royal uppercase">{featuredCourse.category ?? t(lang, 'home.categoryFallback')}</p>
-									<p class="text-xs font-semibold text-slate-500">{featuredCourse.level}</p>
-								</div>
+								<p class="inline-flex rounded-full bg-ice px-3 py-1 font-heading text-xs font-bold tracking-[0.1em] text-royal uppercase">{featuredCourse.category ?? t(lang, 'home.categoryFallback')}</p>
 								<p class="mt-3 font-heading text-xl leading-snug font-bold text-abyss">
 									{featuredCourse.title}
 								</p>
@@ -401,6 +413,21 @@
 			</div>
 		</div>
 	</section>
+
+	<!-- Pita judul kursus sorotan: teks berjalan, berhenti saat hover/fokus -->
+	{#if spotCourses.length > 1}
+		<div class="group overflow-hidden border-b border-white/10 bg-abyss py-3.5" aria-hidden="true">
+			<div class="flex w-max animate-marquee gap-10 group-hover:[animation-play-state:paused]">
+				{#each [...spotCourses, ...spotCourses] as c, ci (ci)}
+					<span class="flex shrink-0 items-center gap-2.5 text-sm font-semibold whitespace-nowrap text-slate-200">
+						<i class="fa-solid fa-book-open text-[11px] text-teal"></i>
+						{c.title}
+						<span class="text-xs font-bold text-teal-300">{c.priceLabel}</span>
+					</span>
+				{/each}
+			</div>
+		</div>
+	{/if}
 
 	<!-- Learning Path (data backend asli; sembunyi bila tidak ada) -->
 	{#if pathsLoading}
@@ -481,8 +508,9 @@
 			</div>
 			<ul class="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
 				{#each keunggulan as item, i (item.title)}
-					<li use:reveal={{ delay: i * 70 }} class="rounded-2xl border border-mist bg-white p-6 transition-colors duration-200 hover:border-royal/40">
-						<span class="flex h-11 w-11 items-center justify-center rounded-xl bg-ice text-royal" aria-hidden="true">
+					<li use:reveal={{ delay: i * 70 }} class="group relative overflow-hidden rounded-2xl border border-mist bg-white p-6 transition-all duration-200 hover:-translate-y-0.5 hover:border-royal/50 hover:shadow-lg hover:shadow-royal/10">
+						<span class="pointer-events-none absolute top-3 right-4 font-heading text-4xl font-extrabold text-slate-100 transition-colors group-hover:text-royal/10" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+					<span class="flex h-11 w-11 items-center justify-center rounded-xl bg-royal text-white" aria-hidden="true">
 							<i class="fa-solid {item.icon} text-lg"></i>
 						</span>
 						<h3 class="mt-4 font-heading text-base font-bold text-abyss">{item.title}</h3>
@@ -546,7 +574,7 @@
 		<div class="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:gap-16 lg:px-8 lg:py-20">
 			<!-- Kolom kiri: visual instruktur -->
 			<div class="relative">
-				<figure class="overflow-hidden rounded-2xl border border-mist bg-white shadow-xl shadow-slate-900/10">
+				<figure class="relative overflow-hidden rounded-2xl border border-mist bg-white shadow-xl shadow-slate-900/10">
 					<img
 						src="https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=900&q=80"
 						alt={t(lang, 'home.inspWorkshopAlt')}
@@ -555,7 +583,7 @@
 						class="aspect-[4/3] w-full object-cover"
 					/>
 				</figure>
-				<div class="absolute -top-4 right-4 flex items-center gap-2 rounded-xl border border-mist bg-white px-3.5 py-2 shadow-lg shadow-slate-900/10" aria-hidden="true">
+				<div class="absolute -top-0 right-4 flex items-center gap-2 rounded-xl border border-mist bg-white px-3.5 py-2 shadow-lg shadow-slate-900/10" aria-hidden="true">
 					<span class="flex h-8 w-8 items-center justify-center rounded-lg bg-ice text-royal">
 						<i class="fa-solid fa-laptop-file text-sm"></i>
 					</span>
@@ -600,7 +628,7 @@
 				<ul class="mt-7 space-y-3.5">
 					{#each ta(lang, 'home.inspBullets') as b, bi (bi)}
 						<li class="flex items-start gap-3 text-sm leading-relaxed font-medium text-slate-700">
-							<span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-teal/15 text-teal" aria-hidden="true">
+							<span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-teal-600 text-white" aria-hidden="true">
 								<i class="fa-solid fa-check text-[11px]"></i>
 							</span>
 							{b}

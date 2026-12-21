@@ -10,7 +10,7 @@
 	import { toast } from '$lib/stores/toast.svelte';
 
 	/**
-	 * Detail kelayakan satu peserta pada satu modul: rincian materi/kuis/tugas
+	 * Detail kelayakan satu peserta pada satu kursus: rincian materi/kuis/tugas
 	 * wajib + alasan belum memenuhi. Seluruh angka dari backend; frontend
 	 * tidak menghitung kelulusan sendiri.
 	 */
@@ -57,7 +57,7 @@
 
 <svelte:head>
 	<title>Detail Kelayakan — Instruktur Aristoteles</title>
-	<meta name="description" content="Rincian persyaratan sertifikat modul per peserta." />
+	<meta name="description" content="Rincian persyaratan sertifikat kursus per peserta." />
 </svelte:head>
 
 <div class="p-4 sm:p-6 lg:p-8">
@@ -110,7 +110,7 @@
 					<div class="min-w-0">
 						<h2 class="text-lg font-extrabold text-slate-900">{detail.studentName}</h2>
 						<p class="mt-0.5 text-xs text-slate-500">
-							{detail.nim ?? '—'} · {detail.courseTitle} · {detail.moduleTitle}
+							{detail.nim ?? '—'} · {detail.courseTitle}
 						</p>
 						<p class="mt-1 text-xs tabular-nums text-slate-600">
 							Materi wajib {detail.materialDone}/{detail.materialTotal} selesai
@@ -167,7 +167,7 @@
 						<i class="fa-solid {group.icon} text-slate-400" aria-hidden="true"></i> {group.title}
 					</h3>
 					{#if group.items.length === 0}
-						<p class="px-5 py-4 text-xs text-slate-500">Tidak ada item wajib pada modul ini.</p>
+						<p class="px-5 py-4 text-xs text-slate-500">Tidak ada item wajib pada kursus ini.</p>
 					{:else}
 						<ul class="divide-y divide-slate-100">
 							{#each group.items as item (item.id)}

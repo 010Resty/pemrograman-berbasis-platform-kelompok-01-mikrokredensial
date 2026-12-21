@@ -21,12 +21,6 @@ class CourseDetailPage extends StatefulWidget {
   State<CourseDetailPage> createState() => _CourseDetailPageState();
 }
 
-class _ModuleCert {
-  _ModuleCert(this.moduleId, this.status);
-  final String moduleId;
-  final ModuleCertStatus? status;
-}
-
 /// Target navigasi "Lanjutkan Belajar": materi pertama yang belum selesai
 /// dan tidak terkunci, dalam urutan modul → sub-modul → materi.
 class _ResumeTarget {
@@ -39,7 +33,7 @@ class _CourseDetailPageState extends State<CourseDetailPage> {
   CourseDetail? _course;
   List<TreeModule> _tree = [];
   Set<String> _done = {};
-  List<_ModuleCert> _certs = [];
+  CourseCertStatus? _courseCert;
   bool _loading = true;
   String? _error;
 
@@ -64,20 +58,15 @@ class _CourseDetailPageState extends State<CourseDetailPage> {
       final detail = results[0] as CourseDetail;
       final tree = results[1] as List<TreeModule>;
       final done = results[2] as Set<String>;
-      // Status sertifikat per modul diambil paralel (bukan sekuensial).
+      // Status sertifikat level kursus (satu panggilan).
       final certApi = CertificateApi(widget.api);
-      final certFutures = tree.map((m) async {
-        final mid = int.tryParse(m.id);
-        final st = mid == null ? null : await certApi.moduleStatus(mid);
-        return _ModuleCert(m.id, st);
-      });
-      final certs = await Future.wait(certFutures);
+      final courseCert = await certApi.courseStatus(widget.courseId);
       if (!mounted) return;
       setState(() {
         _course = detail;
         _tree = tree;
         _done = done;
-        _certs = certs;
+        _courseCert = courseCert;
       });
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -160,10 +149,7 @@ class _CourseDetailPageState extends State<CourseDetailPage> {
                           }
                           final mi = index - 1;
                           final mod = _tree[mi];
-                          final cert = _certs
-                              .where((c) => c.moduleId == mod.id)
-                              .map((c) => c.status)
-                              .firstOrNull;
+                          final modDone = _courseCert?.moduleEligible(mod.id) ?? false;
                           final allMats = mod.subModules
                               .expand((s) => s.materials)
                               .toList();
@@ -210,7 +196,7 @@ class _CourseDetailPageState extends State<CourseDetailPage> {
                                         ),
                                       ),
                                     ),
-                                    if (cert != null && cert.eligible) ...[
+                                    if (modDone) ...[
                                       const SizedBox(
                                           height: AppSpacing.xs),
                                       Row(
@@ -224,7 +210,7 @@ class _CourseDetailPageState extends State<CourseDetailPage> {
                                               width: AppSpacing.xs),
                                           Flexible(
                                             child: Text(
-                                              'Memenuhi syarat sertifikat',
+                                              'Modul tuntas — sertifikat terbit saat seluruh modul tuntas',
                                               style: AppText.small.copyWith(
                                                   color: AppColors.primary,
                                                   fontWeight:
@@ -326,9 +312,6 @@ class _Header extends StatelessWidget {
                   spacing: AppSpacing.sm,
                   runSpacing: AppSpacing.xs,
                   children: [
-                    _Chip(
-                        icon: Icons.signal_cellular_alt_outlined,
-                        label: course.level),
                     if (course.category != null &&
                         course.category!.isNotEmpty)
                       _Chip(

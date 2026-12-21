@@ -6,6 +6,8 @@
 	import WarningModal from '$lib/components/WarningModal.svelte';
 	import {
 		archivePath,
+		unarchivePath,
+		deletePath,
 		createPath,
 		fetchPaths,
 		publishPath,
@@ -23,19 +25,27 @@
 	let statusFilter = $state<StatusFilter>('all');
 	let showCreate = $state(false);
 	let title = $state('');
-	let cover = $state('');
+
 	/** Berkas sampul baru (diunggah saat simpan, kind=cover). */
 	let coverFile = $state<File | null>(null);
 	/** Pratinjau dataURL sampul baru; kosong = belum pilih. */
 	let coverPreview = $state('');
 	let description = $state('');
 	let price = $state('0');
+	/** Model struktur tunggal: Graf (legacy) — pilihan Tahap dihapus. */
+	const builderMode = 'legacy' as const;
 	let fieldErrors = $state<{ title?: string; price?: string }>({});
 	let creating = $state(false);
 	let actingId = $state<number | null>(null);
 	let archiveTarget = $state<PathSummary | null>(null);
 	let showArchive = $state(false);
 	let archiving = $state(false);
+	let unarchiveTarget = $state<PathSummary | null>(null);
+	let showUnarchive = $state(false);
+	let unarchiving = $state(false);
+	let deleteTarget = $state<PathSummary | null>(null);
+	let showDelete = $state(false);
+	let deleting = $state(false);
 
 	const counts = $derived({
 		total: paths.length,
@@ -78,7 +88,6 @@
 
 	function openCreateModal() {
 		title = '';
-		cover = '';
 		coverFile = null;
 		coverPreview = '';
 		description = '';
@@ -143,7 +152,7 @@
 		if (!validateCreate()) return;
 		creating = true;
 		try {
-			let coverUrl = cover.trim();
+			let coverUrl = '';
 			if (coverFile) {
 				const uploaded = await uploadFile(coverFile, 'cover');
 				coverUrl = uploaded.url;
@@ -154,11 +163,11 @@
 				title: title.trim(),
 				description: description.trim() || undefined,
 				coverImage: coverUrl || undefined,
-				priceNominal: priceNum
+				priceNominal: priceNum,
+				builderMode
 			});
 			toast.success('Learning Path draft dibuat. Tambahkan Course di halaman detail.');
 			title = '';
-			cover = '';
 			coverFile = null;
 			coverPreview = '';
 			price = '0';
@@ -183,6 +192,38 @@
 			toast.error(e instanceof Error ? e.message : 'Gagal publish. Periksa kelengkapan graph.');
 		} finally {
 			actingId = null;
+		}
+	}
+
+	async function confirmUnarchive() {
+		if (!unarchiveTarget) return;
+		unarchiving = true;
+		try {
+			await unarchivePath(unarchiveTarget.id);
+			toast.success(`Path "${unarchiveTarget.title}" dipulihkan ke draft. Publish ulang agar tampil di katalog.`);
+			unarchiveTarget = null;
+			showUnarchive = false;
+			await load();
+		} catch (e) {
+			toast.error(e instanceof Error ? e.message : 'Gagal memulihkan Path');
+		} finally {
+			unarchiving = false;
+		}
+	}
+
+	async function confirmDelete() {
+		if (!deleteTarget) return;
+		deleting = true;
+		try {
+			await deletePath(deleteTarget.id);
+			toast.success(`Path "${deleteTarget.title}" dihapus permanen.`);
+			deleteTarget = null;
+			showDelete = false;
+			await load();
+		} catch (e) {
+			toast.error(e instanceof Error ? e.message : 'Gagal menghapus Path');
+		} finally {
+			deleting = false;
 		}
 	}
 
@@ -380,6 +421,29 @@
 										>
 											<i class="fa-solid fa-box-archive" aria-hidden="true"></i> Arsipkan
 										</button>
+									{:else if p.status === 'archived'}
+										<button
+											type="button"
+											onclick={() => {
+												unarchiveTarget = p;
+												showUnarchive = true;
+											}}
+											title="Kembalikan ke draft, lalu publish ulang setelah validasi lolos"
+											class="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-slate-200 px-3 text-xs font-bold text-slate-600 transition-colors hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+										>
+											<i class="fa-solid fa-box-open" aria-hidden="true"></i> Pulihkan
+										</button>
+									{/if}
+									{#if p.status !== 'published'}
+										<button
+											type="button"
+											disabled={deleting}
+											onclick={() => { deleteTarget = p; showDelete = true; }}
+											title="Hapus permanen (draft/arsip tanpa peserta terdaftar)"
+											class="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-red-200 px-3 text-xs font-bold text-red-600 transition-colors hover:border-red-300 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 disabled:opacity-50"
+										>
+											<i class="fa-solid fa-trash-can" aria-hidden="true"></i> Hapus
+										</button>
 									{/if}
 								</div>
 							</td>
@@ -459,15 +523,8 @@
 						class="w-full cursor-pointer rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3 py-2.5 text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-600 file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-white hover:file:bg-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600"
 					/>
 					<p class="mt-1 text-[11px] text-slate-400">
-						Kirim foto langsung (JPG/PNG/WebP, maks 4 MB) — atau isi alamat gambar di bawah. Kalau keduanya diisi, foto yang dikirim yang dipakai.
+						Kirim foto langsung (JPG/PNG/WebP, maks 4 MB).
 					</p>
-					<label for="lp-cover" class="sr-only">Alamat gambar sampul</label>
-					<input
-						id="lp-cover"
-						class="mt-2 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm focus:border-blue-500 focus:outline-2 focus:outline-blue-600"
-						placeholder="https://… (opsional, kalau tidak kirim foto)"
-						bind:value={cover}
-					/>
 				</div>
 				<div>
 					<label for="lp-desc" class="mb-1 block text-xs font-bold text-slate-700">
@@ -501,6 +558,11 @@
 					{:else}
 						<p class="mt-1 text-[11px] text-slate-400">0 = gratis, peserta cukup mendaftar.</p>
 					{/if}
+				</div>
+				<div>
+					<span class="mb-1 block text-xs font-bold text-slate-700">Model struktur</span>
+					<p class="rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-sm font-semibold text-slate-700">Graf (node + relasi)</p>
+					<p class="mt-1 text-[11px] text-slate-400">Satu-satunya model aktif — bisa langsung publish setelah struktur lengkap.</p>
 				</div>
 				<div class="flex gap-2">
 					<button
@@ -540,5 +602,37 @@
 	oncancel={() => {
 		archiveTarget = null;
 		showArchive = false;
+	}}
+/>
+
+<WarningModal
+	bind:open={showUnarchive}
+	type="warning"
+	title="Pulihkan Path dari Arsip?"
+	message={unarchiveTarget
+		? `"${unarchiveTarget.title}" kembali menjadi draft dan tidak tampil di katalog peserta sampai diterbitkan ulang. Perubahan struktur setelah ini berlaku juga untuk peserta yang sudah terdaftar.`
+		: ''}
+	confirmText="Ya, pulihkan ke draft"
+	loading={unarchiving}
+	onconfirm={() => void confirmUnarchive()}
+	oncancel={() => {
+		unarchiveTarget = null;
+		showUnarchive = false;
+	}}
+/>
+
+<WarningModal
+	bind:open={showDelete}
+	type="danger"
+	title="Hapus Path permanen?"
+	message={deleteTarget
+		? `Path "${deleteTarget.title}" beserta struktur node dan grupnya dihapus permanen dan tidak bisa dikembalikan. Path yang masih punya peserta terdaftar akan ditolak server.`
+		: ''}
+	confirmText="Ya, hapus permanen"
+	loading={deleting}
+	onconfirm={() => void confirmDelete()}
+	oncancel={() => {
+		deleteTarget = null;
+		showDelete = false;
 	}}
 />

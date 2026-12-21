@@ -28,7 +28,6 @@ import {
 import {
   canReadCourseTree,
   countMaterialsByModules,
-  getModule,
   listMaterialsByModule,
 } from "../courses/curricula.service";
 import { hasCourseAccess } from "../enrollments/enrollment.service";
@@ -78,26 +77,13 @@ export interface RequirementItem {
   extra: string | null;
 }
 
-export interface Eligibility {
-  moduleId: number;
-  courseId: number;
-  eligible: boolean;
-  requirements: RequirementItem[];
-  failReasons: string[];
-  certificate: {
-    id: number;
-    code: string;
-    status: string;
-  } | null;
-}
-
 export interface PublicCertificate {
   id: number;
   code: string;
   recipientName: string;
   courseId: number;
   courseTitle: string;
-  /** null = sertifikat level kursus (Fase B). */
+  /** null = sertifikat level kursus (satu-satunya jenis yang diterbitkan). */
   moduleId: number | null;
   moduleTitle: string | null;
   /** Konteks Path: NOT NULL = sertifikat per-Course-Path (moduleId NULL + pathEnrollmentId NOT NULL). */
@@ -157,41 +143,12 @@ const certWithTitles = async (certId: number): Promise<PublicCertificate | null>
 
 // ---------- Kelayakan ----------
 
-/** Evaluasi kelayakan satu peserta pada satu modul (semua materi = wajib). */
-export const getModuleEligibility = async (
+/** Nilai gate kelulusan per materi (K-05): biasa = progres, kuis = lulus
+ * ambang, tugas = lulus penilaian. Dipakai per modul maupun agregat kursus. */
+const evaluateMaterialGates = async (
   userId: number,
-  role: string,
-  moduleId: number
-): Promise<Eligibility> => {
-  const mod = await getModule(moduleId);
-  if (!mod) {
-    throw new CertificateError(404, "MODULE_NOT_FOUND", "Modul tidak ditemukan");
-  }
-  const courseId = mod.courseId;
-  const verdict = await canReadCourseTree(userId, role, courseId);
-  if (verdict !== "ok") {
-    throw new CertificateError(404, "MODULE_NOT_FOUND", "Modul tidak ditemukan");
-  }
-  if (!(await hasCourseAccess(userId, role, courseId))) {
-    throw new CertificateError(
-      403,
-      "NO_ACCESS",
-      "Anda tidak memiliki akses ke kursus ini"
-    );
-  }
-  const mats = await listMaterialsByModule(moduleId);
-  const existing = await db
-    .select({ id: certificates.id, code: certificates.code, status: certificates.status })
-    .from(certificates)
-    .where(
-      and(
-        eq(certificates.userId, userId),
-        eq(certificates.moduleId, moduleId)
-      )
-    )
-    .limit(1);
-  const certificate = existing[0] ?? null;
-
+  mats: Array<{ id: number; title: string; type: string }>
+): Promise<{ requirements: RequirementItem[]; failReasons: string[] }> => {
   // Batch: 3 query untuk semua materi (dulu N query sekuensial).
   // Akses kursus sudah diverifikasi di atas; guard per-materi redundan.
   const quizIds = mats.filter((m) => m.type === "kuis").map((m) => m.id);
@@ -356,12 +313,91 @@ export const getModuleEligibility = async (
       if (!done) failReasons.push(`Materi belum selesai: ${m.title}`);
     }
   }
+  return { requirements, failReasons };
+};
+
+export interface CourseModuleProgress {
+  moduleId: number;
+  title: string;
+  eligible: boolean;
+  failReasons: string[];
+  requirements: RequirementItem[];
+}
+
+export interface CourseEligibility {
+  courseId: number;
+  eligible: boolean;
+  failReasons: string[];
+  modules: CourseModuleProgress[];
+  certificate: { id: number; code: string; status: string } | null;
+}
+
+/** Kelayakan sertifikat level kursus: SEMUA modul bermateri tuntas (gate per tipe).
+ * Sertifikat hanya terbit per kursus — tidak ada lagi sertifikat per modul. */
+export const getCourseEligibility = async (
+  userId: number,
+  role: string,
+  courseId: number
+): Promise<CourseEligibility> => {
+  const courseRows = await db
+    .select({ id: courses.id })
+    .from(courses)
+    .where(eq(courses.id, courseId))
+    .limit(1);
+  if (!courseRows[0]) {
+    throw new CertificateError(404, "COURSE_NOT_FOUND", "Kursus tidak ditemukan");
+  }
+  const verdict = await canReadCourseTree(userId, role, courseId);
+  if (verdict !== "ok") {
+    throw new CertificateError(404, "COURSE_NOT_FOUND", "Kursus tidak ditemukan");
+  }
+  if (!(await hasCourseAccess(userId, role, courseId))) {
+    throw new CertificateError(
+      403,
+      "NO_ACCESS",
+      "Anda tidak memiliki akses ke kursus ini"
+    );
+  }
+  const mods = await db
+    .select({ id: modules.id, title: modules.title })
+    .from(modules)
+    .where(eq(modules.courseId, courseId));
+  const matCounts = await countMaterialsByModules(mods.map((m) => m.id));
+  // Modul kosong (tanpa materi) tak pernah bersertifikat → dikecualikan,
+  // kalau tidak kursus takkan pernah tuntas.
+  const certifiable = mods.filter((m) => (matCounts.get(m.id) ?? 0) > 0);
+  const existing = await findCourseCert(userId, courseId);
+  const certificate = existing ?? null;
+  if (certifiable.length === 0) {
+    return {
+      courseId,
+      eligible: false,
+      failReasons: ["Kursus ini belum memiliki modul bermateri"],
+      modules: [],
+      certificate,
+    };
+  }
+  const moduleStates: CourseModuleProgress[] = [];
+  for (const m of certifiable) {
+    const mats = await listMaterialsByModule(m.id);
+    const g = await evaluateMaterialGates(userId, mats);
+    moduleStates.push({
+      moduleId: m.id,
+      title: m.title,
+      eligible: g.failReasons.length === 0,
+      failReasons: g.failReasons,
+      requirements: g.requirements,
+    });
+  }
+  const failReasons: string[] = [];
+  for (const m of moduleStates) {
+    if (!m.eligible) failReasons.push(`Modul "${m.title}" belum tuntas`);
+  }
   return {
-    moduleId,
     courseId,
-    eligible: mats.length > 0 && failReasons.length === 0,
-    requirements,
+    eligible: failReasons.length === 0,
     failReasons,
+    modules: moduleStates,
     certificate,
   };
 };
@@ -377,19 +413,22 @@ export interface IssueResult {
 }
 
 /** Terbitkan sertifikat modul (idempoten; anti-ganda via UNIQUE + transaksi). */
-export const issueCertificate = async (
+/** Terbitkan sertifikat level kursus (idempoten; satu per peserta+kursus).
+ * Syarat: SEMUA modul bermateri tuntas (gate per tipe). Tidak ada lagi
+ * sertifikat per modul — modul hanya menyumbang progres kelulusan. */
+export const issueCourseCertificate = async (
   userId: number,
   role: string,
-  moduleId: number,
-  input: z.infer<typeof issueInputSchema>
+  courseId: number,
+  input: z.infer<typeof issueInputSchema> = {}
 ): Promise<IssueResult> => {
-  const eg = await getModuleEligibility(userId, role, moduleId);
+  const eg = await getCourseEligibility(userId, role, courseId);
   if (!eg.eligible) {
     throw new CertificateError(
       403,
       "NOT_ELIGIBLE",
-      `Belum memenuhi syarat sertifikat: ${eg.failReasons[0] ?? "periksa kembali progres belajar"}`,
-      { failReasons: eg.failReasons, requirements: eg.requirements }
+      `Belum memenuhi syarat sertifikat kursus: ${eg.failReasons[0] ?? "periksa kembali progres belajar"}`,
+      { failReasons: eg.failReasons, modules: eg.modules }
     );
   }
   const owners = await db
@@ -400,44 +439,35 @@ export const issueCertificate = async (
   const recipientName = input.displayName ?? owners[0]?.name ?? "Peserta";
   const snapshot = {
     evaluatedAt: new Date().toISOString(),
-    materials: eg.requirements.map((r) => ({
-      materialId: r.materialId,
-      title: r.title,
-      type: r.type,
-      state: r.state,
+    materials: eg.modules.flatMap((m) =>
+      m.requirements.map((r) => ({
+        materialId: r.materialId,
+        title: r.title,
+        type: r.type,
+        state: r.state,
+      }))
+    ),
+    courseModules: eg.modules.map((m) => ({
+      moduleId: m.moduleId,
+      title: m.title,
+      eligible: m.eligible,
     })),
-  };
-
-  const findExisting = async () => {
-    const rows = await db
-      .select({ id: certificates.id })
-      .from(certificates)
-      .where(
-        and(
-          eq(certificates.userId, userId),
-          eq(certificates.moduleId, moduleId)
-        )
-      )
-      .limit(1);
-    return rows[0]?.id ?? null;
   };
 
   for (let attempt = 0; attempt < 5; attempt++) {
     try {
       const createdId = await db.transaction(async (tx) => {
-        // TOCTOU: syarat dihitung SEBELUM tx (getModuleEligibility) dan snapshot
-        // dibekukan by-design agar materi baru belakangan tidak menginvalidasi.
-        // Di dalam tx verifikasi ringan: modul masih ada (cegah FK race hapus modul).
+        // Di dalam tx verifikasi ringan: kursus masih ada (cegah FK race hapus kursus).
         const stillThere = await tx
-          .select({ id: modules.id })
-          .from(modules)
-          .where(eq(modules.id, moduleId))
+          .select({ id: courses.id })
+          .from(courses)
+          .where(eq(courses.id, courseId))
           .limit(1);
         if (!stillThere[0]) {
           throw new CertificateError(
             404,
-            "MODULE_NOT_FOUND",
-            "Modul tidak ditemukan"
+            "COURSE_NOT_FOUND",
+            "Kursus tidak ditemukan"
           );
         }
         const dup = await tx
@@ -446,15 +476,16 @@ export const issueCertificate = async (
           .where(
             and(
               eq(certificates.userId, userId),
-              eq(certificates.moduleId, moduleId)
+              eq(certificates.courseId, courseId),
+              isNull(certificates.moduleId)
             )
           )
           .limit(1);
         if (dup[0]) return { id: dup[0].id, created: false, status: dup[0].status };
         const [h] = await tx.insert(certificates).values({
           userId,
-          courseId: eg.courseId,
-          moduleId,
+          courseId,
+          moduleId: null,
           code: genCode(),
           recipientName,
           requirementsSnapshot: snapshot,
@@ -463,10 +494,10 @@ export const issueCertificate = async (
         const id = Number((h as unknown as { insertId: number }).insertId);
         await tx.insert(auditLogs).values({
           actorUserId: userId,
-          action: "certificate.issue",
+          action: "certificate.course_issue",
           targetType: "certificate",
           targetIdInt: id,
-          metadata: { certificateId: id, userId, moduleId, courseId: eg.courseId },
+          metadata: { certificateId: id, userId, courseId },
         });
         return { id, created: true as boolean, status: "issued" as string };
       });
@@ -475,14 +506,7 @@ export const issueCertificate = async (
           throw new CertificateError(
             409,
             "CERT_REVOKED",
-            "Sertifikat modul ini pernah dicabut; hubungi admin"
-          );
-        }
-        if (createdId.status === "superseded") {
-          throw new CertificateError(
-            409,
-            "CERT_SUPERSEDED",
-            "Sertifikat modul ini telah digantikan sertifikat kursus"
+            "Sertifikat kursus ini pernah dicabut dan tidak dapat diterbitkan ulang; hubungi admin"
           );
         }
         const cert = await certWithTitles(createdId.id);
@@ -491,13 +515,6 @@ export const issueCertificate = async (
       }
       const cert = await certWithTitles(createdId.id);
       if (!cert) throw new Error("Gagal membaca sertifikat");
-      // Fase B: modul baru terbit bisa menuntaskan kursus → cek sertifikat
-      // kursus. Terisolasi: gagal di sini tak boleh menggagalkan modul.
-      try {
-        await tryAutoIssueCourse(userId, eg.courseId);
-      } catch (e) {
-        console.error("[auto-issue] Gagal cek sertifikat kursus:", e);
-      }
       return { certificate: cert, created: true };
     } catch (e) {
       if (
@@ -509,25 +526,18 @@ export const issueCertificate = async (
       const code = (e as { code?: unknown }).code;
       if (code !== "ER_DUP_ENTRY") throw e;
       // Balapan kode atau baris: baca ulang; bila baris milik sendiri ada → idempoten.
-      const id = await findExisting();
-      if (id !== null) {
-        const cert = await certWithTitles(id);
+      const again = await findCourseCert(userId, courseId);
+      if (again && again.status !== "revoked") {
+        const cert = await certWithTitles(again.id);
         if (!cert) throw new Error("Gagal membaca sertifikat");
-        if (cert.status === "revoked") {
-          throw new CertificateError(
-            409,
-            "CERT_REVOKED",
-            "Sertifikat modul ini pernah dicabut; hubungi admin"
-          );
-        }
-        if (cert.status === "superseded") {
-          throw new CertificateError(
-            409,
-            "CERT_SUPERSEDED",
-            "Sertifikat modul ini telah digantikan sertifikat kursus"
-          );
-        }
         return { certificate: cert, created: false };
+      }
+      if (again && again.status === "revoked") {
+        throw new CertificateError(
+          409,
+          "CERT_REVOKED",
+          "Sertifikat kursus ini pernah dicabut dan tidak dapat diterbitkan ulang; hubungi admin"
+        );
       }
       // Tabrakan kode acak milik orang lain: coba lagi dengan kode baru.
     }
@@ -543,10 +553,11 @@ export interface AutoIssueResult {
 }
 
 /**
- * Terbitkan otomatis bila syarat modul sudah lengkap. Dipanggil setelah
- * progres materi ditandai, percobaan kuis dinilai, atau tugas dinilai.
+ * Terbitkan otomatis sertifikat KURSUS bila seluruh kursus tuntas.
+ * Dipanggil setelah progres materi ditandai, percobaan kuis dinilai,
+ * atau tugas dinilai.
  *
- * TIDAK PERNAH melempar: belum eligible / sudah dicabut / balapan
+ * TIDAK PERNAH melempar: belum tuntas / sudah dicabut / balapan
  * → `{ issued: false }`. Kegagalan tak terduga dicatat log saja agar aksi
  * utama (progres/kuis/nilai) tidak ikut gagal.
  */
@@ -562,14 +573,15 @@ export const tryAutoIssueForMaterial = async (
       .limit(1);
     const moduleId = mRows[0]?.moduleId;
     if (!moduleId) return { issued: false, certificateId: null };
-    const uRows = await db
-      .select({ role: users.role })
-      .from(users)
-      .where(eq(users.id, userId))
+    const modRows = await db
+      .select({ courseId: modules.courseId })
+      .from(modules)
+      .where(eq(modules.id, moduleId))
       .limit(1);
-    const role = uRows[0]?.role ?? "student";
-    const result = await issueCertificate(userId, role, moduleId, {});
-    return { issued: result.created, certificateId: result.certificate.id };
+    const courseId = modRows[0]?.courseId;
+    if (!courseId) return { issued: false, certificateId: null };
+    const result = await tryAutoIssueCourse(userId, courseId);
+    return { issued: result.issued, certificateId: result.certificateId };
   } catch (e) {
     if (e instanceof CertificateError) return { issued: false, certificateId: null };
     console.error("[auto-issue] Gagal menerbitkan otomatis:", e);
@@ -577,7 +589,7 @@ export const tryAutoIssueForMaterial = async (
   }
 };
 
-// ---------- Sertifikat kursus (Fase B) ----------
+// ---------- Sertifikat kursus ----------
 
 export interface CourseAutoIssueResult {
   issued: boolean;
@@ -600,70 +612,68 @@ const findCourseCert = async (userId: number, courseId: number) => {
   return rows[0] ?? null;
 };
 
-/**
- * Gantikan sertifikat modul yang masih issued dengan status superseded —
- * masing-masing dalam transaksi SENDIRI. Satu baris gagal (terkunci/hilang)
- * hanya dicatat + dilewati; baris lain tetap jalan (isolasi kegagalan).
- * Idempoten: baris yang sudah berubah status dilewati via update bersyarat.
- */
-export const supersedeModuleCertificates = async (
+export interface CourseModuleState {
+  moduleId: number;
+  title: string;
+  eligible: boolean;
+}
+
+export interface CourseCompletion {
+  complete: boolean;
+  failReasons: string[];
+  materials: Array<{ materialId: number; title: string; type: string; state: string }>;
+  modules: CourseModuleState[];
+}
+
+/** Apakah seluruh modul bermateri kursus tuntas (gate per tipe)?
+ * Tanpa cek akses — pemanggil (auto-issue/manual berhak) sudah memverifikasi. */
+const checkCourseCompletion = async (
   userId: number,
-  courseId: number,
-  courseCode: string
-): Promise<{ superseded: number; failed: number[] }> => {
-  const rows = await db
-    .select({ id: certificates.id })
-    .from(certificates)
-    .where(
-      and(
-        eq(certificates.userId, userId),
-        eq(certificates.courseId, courseId),
-        isNotNull(certificates.moduleId),
-        eq(certificates.status, "issued")
-      )
-    );
-  let superseded = 0;
-  const failed: number[] = [];
-  for (const r of rows) {
-    try {
-      await db.transaction(async (tx) => {
-        const cur = await tx
-          .select({ status: certificates.status })
-          .from(certificates)
-          .where(eq(certificates.id, r.id))
-          .limit(1);
-        if (!cur[0] || cur[0].status !== "issued") return; // berubah di tengah → lewati
-        await tx
-          .update(certificates)
-          .set({
-            status: "superseded",
-            revokeReason: `Digantikan sertifikat kursus ${courseCode}`,
-          })
-          .where(and(eq(certificates.id, r.id), eq(certificates.status, "issued")));
-        await tx.insert(auditLogs).values({
-          actorUserId: userId,
-          action: "certificate.supersede",
-          targetType: "certificate",
-          targetIdInt: r.id,
-          metadata: { certificateId: r.id, userId, courseId, courseCode },
-        });
+  courseId: number
+): Promise<CourseCompletion> => {
+  const empty = {
+    complete: false,
+    failReasons: ["Kursus ini belum memiliki modul bermateri"],
+    materials: [] as CourseCompletion["materials"],
+    modules: [] as CourseModuleState[],
+  };
+  const mods = await db
+    .select({ id: modules.id, title: modules.title })
+    .from(modules)
+    .where(eq(modules.courseId, courseId));
+  if (mods.length === 0) return empty;
+  // Batch hitung (dulu N× list full MEDIUMTEXT hanya untuk cek non-kosong).
+  const matCounts = await countMaterialsByModules(mods.map((m) => m.id));
+  const certifiable = mods.filter((m) => (matCounts.get(m.id) ?? 0) > 0);
+  if (certifiable.length === 0) return empty;
+  const moduleStates: CourseModuleState[] = [];
+  const materials: CourseCompletion["materials"] = [];
+  const failReasons: string[] = [];
+  for (const m of certifiable) {
+    const mats = await listMaterialsByModule(m.id);
+    const g = await evaluateMaterialGates(userId, mats);
+    const eligible = g.failReasons.length === 0;
+    moduleStates.push({ moduleId: m.id, title: m.title, eligible });
+    for (const r of g.requirements) {
+      materials.push({
+        materialId: r.materialId,
+        title: r.title,
+        type: r.type,
+        state: r.state,
       });
-      superseded++;
-    } catch (e) {
-      failed.push(r.id);
-      console.error("[auto-issue] Gagal supersede sertifikat modul:", r.id, e);
     }
+    if (!eligible) failReasons.push(`Modul "${m.title}" belum tuntas`);
   }
-  return { superseded, failed };
+  return { complete: failReasons.length === 0, failReasons, materials, modules: moduleStates };
 };
 
 /**
- * Terbitkan sertifikat kursus bila SEMUA modul berkonten sudah bersertifikat
- * issued. TIDAK PERNAH melempar (cermin tryAutoIssueForMaterial): gagal di
- * titik mana pun → log + `{ issued: false }`, sertifikat modul tak tersentuh.
+ * Terbitkan sertifikat kursus bila SELURUH modul bermateri tuntas
+ * (gate per tipe). TIDAK PERNAH melempar: gagal di titik mana pun
+ * → log + `{ issued: false }`.
  *
- * Idempoten + self-heal: bila sertifikat kursus sudah ada namun masih ada
- * modul issued (supersede lama gagal sebagian), supersede diulang.
+ * Idempoten + anti-ganda: kunci baris enrollment + cek-duplikat dalam
+ * transaksi + retry tabrakan kode.
  */
 export const tryAutoIssueCourse = async (
   userId: number,
@@ -671,40 +681,13 @@ export const tryAutoIssueCourse = async (
 ): Promise<CourseAutoIssueResult> => {
   try {
     const existing = await findCourseCert(userId, courseId);
-    if (existing && existing.status !== "revoked") {
-      // Self-heal supersede yang gagal sebagian di percobaan sebelumnya.
-      await supersedeModuleCertificates(userId, courseId, existing.code);
+    if (existing) {
+      // Dicabut → jangan terbitkan diam-diam (jalur manual menjawab 409).
+      // Sudah ada → idempoten, bukan penerbitan baru.
       return { issued: false, certificateId: existing.id };
     }
-    const mods = await db
-      .select({ id: modules.id, title: modules.title })
-      .from(modules)
-      .where(eq(modules.courseId, courseId));
-    // Modul kosong (tanpa materi) tak pernah bersertifikat → dikecualikan,
-    // kalau tidak kursus takkan pernah tuntas.
-    // Batch hitung (dulu N× list full MEDIUMTEXT hanya untuk cek non-kosong).
-    const matCounts = await countMaterialsByModules(mods.map((m) => m.id));
-    const certifiable: Array<{ id: number; title: string }> = mods.filter(
-      (m) => (matCounts.get(m.id) ?? 0) > 0
-    );
-    if (certifiable.length === 0) return { issued: false, certificateId: null };
-    const certRows = await db
-      .select({ moduleId: certificates.moduleId, code: certificates.code })
-      .from(certificates)
-      .where(
-        and(
-          eq(certificates.userId, userId),
-          eq(certificates.courseId, courseId),
-          isNotNull(certificates.moduleId),
-          eq(certificates.status, "issued")
-        )
-      );
-    const issuedByModule = new Map<number, string>();
-    for (const c of certRows) {
-      if (c.moduleId !== null) issuedByModule.set(c.moduleId, c.code);
-    }
-    const missing = certifiable.filter((m) => !issuedByModule.has(m.id));
-    if (missing.length > 0) return { issued: false, certificateId: null };
+    const completion = await checkCourseCompletion(userId, courseId);
+    if (!completion.complete) return { issued: false, certificateId: null };
 
     const owners = await db
       .select({ name: users.name })
@@ -714,16 +697,11 @@ export const tryAutoIssueCourse = async (
     const recipientName = owners[0]?.name ?? "Peserta";
     const snapshot = {
       evaluatedAt: new Date().toISOString(),
-      materials: [] as Array<{
-        materialId: number;
-        title: string;
-        type: string;
-        state: string;
-      }>,
-      courseModules: certifiable.map((m) => ({
-        moduleId: m.id,
+      materials: completion.materials,
+      courseModules: completion.modules.map((m) => ({
+        moduleId: m.moduleId,
         title: m.title,
-        certificateCode: issuedByModule.get(m.id) ?? "",
+        eligible: m.eligible,
       })),
     };
 
@@ -784,11 +762,6 @@ export const tryAutoIssueCourse = async (
         });
         const cert = await certWithTitles(createdId.id);
         if (!cert) throw new Error("Gagal membaca sertifikat kursus");
-        if (createdId.created) {
-          // Supersede SETELAH commit kursus; gagal di sini tak membatalkan
-          // sertifikat kursus (isolasi) dan dicoba lagi pemicu berikut.
-          await supersedeModuleCertificates(userId, courseId, cert.code);
-        }
         return { issued: createdId.created, certificateId: cert.id };
       } catch (e) {
         if (e !== null && typeof e === "object" && "code" in e) {
@@ -796,7 +769,6 @@ export const tryAutoIssueCourse = async (
           if (code === "ER_DUP_ENTRY") {
             const again = await findCourseCert(userId, courseId);
             if (again) {
-              await supersedeModuleCertificates(userId, courseId, again.code);
               return { issued: false, certificateId: again.id };
             }
             continue; // tabrakan kode acak → coba lagi
@@ -814,7 +786,7 @@ export const tryAutoIssueCourse = async (
 
 /**
  * Klaim manual sertifikat kursus (POST /courses/:id/certificate).
- * Idempoten: sudah ada (non-revoked) → 200 istniej; revoked → 409.
+ * Idempoten: sudah ada (non-revoked) → 200; revoked → 409.
  * Belum layak → 403 NOT_ELIGIBLE + failReasons per modul (tidak ditelan).
  * Dipakai memulihkan kasus sertifikat kursus tak terbit (mis. auto-issue
  * lama gagal diam-diam sebelum perbaikan pemicu).
@@ -822,84 +794,10 @@ export const tryAutoIssueCourse = async (
 export const claimCourseCertificate = async (
   userId: number,
   role: string,
-  courseId: number
+  courseId: number,
+  input: z.infer<typeof issueInputSchema> = {}
 ): Promise<IssueResult> => {
-  const courseRows = await db
-    .select({ id: courses.id })
-    .from(courses)
-    .where(eq(courses.id, courseId))
-    .limit(1);
-  if (!courseRows[0]) {
-    throw new CertificateError(404, "COURSE_NOT_FOUND", "Kursus tidak ditemukan");
-  }
-  const verdict = await canReadCourseTree(userId, role, courseId);
-  if (verdict !== "ok") {
-    throw new CertificateError(404, "COURSE_NOT_FOUND", "Kursus tidak ditemukan");
-  }
-  if (!(await hasCourseAccess(userId, role, courseId))) {
-    throw new CertificateError(403, "NO_ACCESS", "Anda tidak memiliki akses ke kursus ini");
-  }
-  const existing = await findCourseCert(userId, courseId);
-  if (existing && existing.status !== "revoked") {
-    const cert = await certWithTitles(existing.id);
-    if (!cert) throw new CertificateError(404, "CERT_NOT_FOUND", "Sertifikat tidak ditemukan");
-    return { certificate: cert, created: false };
-  }
-  if (existing && existing.status === "revoked") {
-    throw new CertificateError(
-      409,
-      "CERT_REVOKED",
-      "Sertifikat kursus ini telah dicabut dan tidak dapat diterbitkan ulang"
-    );
-  }
-  const mods = await db
-    .select({ id: modules.id, title: modules.title })
-    .from(modules)
-    .where(eq(modules.courseId, courseId));
-  const matCounts = await countMaterialsByModules(mods.map((m) => m.id));
-  const certifiable: Array<{ id: number; title: string }> = mods.filter(
-    (m) => (matCounts.get(m.id) ?? 0) > 0
-  );
-  if (certifiable.length === 0) {
-    throw new CertificateError(403, "NOT_ELIGIBLE", "Kursus ini belum memiliki modul bermateri", {
-      failReasons: ["Kursus belum memiliki modul bermateri"],
-      requirements: [],
-    });
-  }
-  const certRows = await db
-    .select({ moduleId: certificates.moduleId })
-    .from(certificates)
-    .where(
-      and(
-        eq(certificates.userId, userId),
-        eq(certificates.courseId, courseId),
-        isNotNull(certificates.moduleId),
-        eq(certificates.status, "issued")
-      )
-    );
-  const issuedSet = new Set(certRows.map((c) => c.moduleId));
-  const missing = certifiable.filter((m) => !issuedSet.has(m.id));
-  if (missing.length > 0) {
-    const failReasons = missing.map((m) => `Modul belum bersertifikat: ${m.title}`);
-    throw new CertificateError(
-      403,
-      "NOT_ELIGIBLE",
-      `Belum memenuhi syarat sertifikat kursus: ${failReasons[0]}`,
-      { failReasons, requirements: missing.map((m) => ({ moduleId: m.id, title: m.title })) }
-    );
-  }
-  const auto = await tryAutoIssueCourse(userId, courseId);
-  const finalCert = await findCourseCert(userId, courseId);
-  if (!finalCert) {
-    throw new CertificateError(
-      500,
-      "ISSUE_FAILED",
-      "Penerbitan sertifikat kursus gagal. Coba lagi atau hubungi admin."
-    );
-  }
-  const cert = await certWithTitles(finalCert.id);
-  if (!cert) throw new CertificateError(404, "CERT_NOT_FOUND", "Sertifikat tidak ditemukan");
-  return { certificate: cert, created: auto.issued };
+  return issueCourseCertificate(userId, role, courseId, input);
 };
 
 // ---------- Daftar milik sendiri ----------
@@ -908,8 +806,9 @@ export const listMyCertificates = async (
   userId: number,
   limit = 200
 ): Promise<PublicCertificate[]> => {
-  // Superseded disembunyikan (digantikan sertifikat kursus); riwayat utuh
-  // tetap di sisi instruktur/admin + endpoint verifikasi.
+  // Hanya sertifikat level kursus (moduleId NULL, termasuk konteks Path).
+  // Sertifikat per modul tidak lagi diterbitkan; baris modul lama tetap
+  // tersimpan sebagai riwayat dan bisa diverifikasi via kode.
   // Cap default 200: user normal jauh di bawahnya, query tetap terbatas.
   const safeLimit = Math.min(Math.max(Math.floor(limit) || 200, 1), 500);
   const rows = await db
@@ -931,7 +830,11 @@ export const listMyCertificates = async (
     .innerJoin(courses, eq(courses.id, certificates.courseId))
     .leftJoin(modules, eq(modules.id, certificates.moduleId))
     .where(
-      and(eq(certificates.userId, userId), ne(certificates.status, "superseded"))
+      and(
+        eq(certificates.userId, userId),
+        ne(certificates.status, "superseded"),
+        isNull(certificates.moduleId)
+      )
     )
     .orderBy(desc(certificates.issuedAt), desc(certificates.id))
     .limit(safeLimit);
@@ -1259,7 +1162,6 @@ const normalizeCertStatus = (
 
 export interface CertificateListFilter {
   courseId?: number;
-  moduleId?: number;
   status?: "issued" | "revoked" | "superseded" | "aktif" | "dicabut" | "digantikan";
   q?: string;
   from?: string;
@@ -1290,23 +1192,6 @@ export const listCertificates = async (
     conditions.push(eq(certificates.courseId, filter.courseId));
   } else if (managed !== null) {
     conditions.push(inArray(certificates.courseId, managed));
-  }
-  if (filter.moduleId !== undefined) {
-    if (managed !== null) {
-      const mods = await db
-        .select({ courseId: modules.courseId })
-        .from(modules)
-        .where(eq(modules.id, filter.moduleId))
-        .limit(1);
-      if (!mods[0] || !managed.includes(mods[0].courseId)) {
-        throw new CertificateError(
-          403,
-          "NOT_MANAGER",
-          "Bukan pengelola kursus tersebut"
-        );
-      }
-    }
-    conditions.push(eq(certificates.moduleId, filter.moduleId));
   }
   const dbStatus = normalizeCertStatus(filter.status);
   if (dbStatus !== undefined) conditions.push(eq(certificates.status, dbStatus));
@@ -1539,26 +1424,40 @@ export interface ParticipantEligibility {
   failReasons: string[];
 }
 
-/** Daftar kelayakan seluruh peserta kursus pada satu modul (pengelola/admin). */
-export const listModuleEligibility = async (
+/** Daftar kelayakan seluruh peserta pada satu kursus (pengelola/admin).
+ * Agregat seluruh modul bermateri: peserta memenuhi bila semua modul tuntas. */
+export const listCourseEligibility = async (
   viewerId: number,
   role: string,
-  moduleId: number,
+  courseId: number,
   onlyStatus?: ParticipantEligibilityStatus
 ): Promise<ParticipantEligibility[]> => {
-  const mod = await getModule(moduleId);
-  if (!mod) {
-    throw new CertificateError(404, "MODULE_NOT_FOUND", "Modul tidak ditemukan");
+  const courseRows = await db
+    .select({ id: courses.id })
+    .from(courses)
+    .where(eq(courses.id, courseId))
+    .limit(1);
+  if (!courseRows[0]) {
+    throw new CertificateError(404, "COURSE_NOT_FOUND", "Kursus tidak ditemukan");
   }
   const managed = await managedCourseIds(viewerId, role);
-  if (managed !== null && !managed.includes(mod.courseId)) {
+  if (managed !== null && !managed.includes(courseId)) {
     throw new CertificateError(
       403,
       "NOT_MANAGER",
       "Bukan pengelola kursus tersebut"
     );
   }
-  const mats = await listMaterialsByModule(moduleId);
+  const mods = await db
+    .select({ id: modules.id })
+    .from(modules)
+    .where(eq(modules.courseId, courseId));
+  const matCounts = await countMaterialsByModules(mods.map((m) => m.id));
+  const certifiable = mods.filter((m) => (matCounts.get(m.id) ?? 0) > 0);
+  const mats: Array<{ id: number; title: string; type: string }> = [];
+  for (const m of certifiable) {
+    mats.push(...(await listMaterialsByModule(m.id)));
+  }
   const parts = await db
     .select({
       userId: enrollments.userId,
@@ -1571,7 +1470,7 @@ export const listModuleEligibility = async (
     .innerJoin(users, eq(users.id, enrollments.userId))
     .where(
       and(
-        eq(enrollments.courseId, mod.courseId),
+        eq(enrollments.courseId, courseId),
         inArray(enrollments.status, ["active", "completed"])
       )
     )
@@ -1647,7 +1546,8 @@ export const listModuleEligibility = async (
       .from(certificates)
       .where(
         and(
-          eq(certificates.moduleId, moduleId),
+          eq(certificates.courseId, courseId),
+          isNull(certificates.moduleId),
           inArray(certificates.userId, userIds)
         )
       ),
@@ -1699,7 +1599,7 @@ export const listModuleEligibility = async (
     if (taskPassed < taskMats.length) failReasons.push(`${taskMats.length - taskPassed} tugas belum lulus`);
     const meets = failReasons.length === 0 && mats.length > 0;
     const status: ParticipantEligibilityStatus =
-      certStatus === "issued" || certStatus === "superseded"
+      certStatus === "issued"
         ? "sudah_terbit"
         : meets
           ? "memenuhi"
@@ -1743,7 +1643,6 @@ export interface RecentlyEligible {
   /** URL foto profil peserta atau null (relatif server, publik). */
   studentAvatarUrl: string | null;
   courseTitle: string;
-  moduleTitle: string;
 }
 
 export interface InstructorCertificateSummary {
@@ -1756,16 +1655,12 @@ export interface InstructorCertificateSummary {
 }
 
 export interface ModuleCertificateStatus {
-  moduleId: number;
-  moduleTitle: string;
   courseId: number;
   courseTitle: string;
   eligibleCount: number;
   issuedCount: number;
   notEligibleCount: number;
   revokedCount: number;
-  /** Modul yang digantikan sertifikat kursus (subset riwayat, bukan aktif). */
-  supersededCount: number;
 }
 
 const managedCoursesWithTitles = async (
@@ -1800,11 +1695,6 @@ export const getCertificateSummary = async (
     };
   }
   const courseIds = courseList.map((c) => c.id);
-  const titleByCourse = new Map(courseList.map((c) => [c.id, c.title]));
-  const modRows = await db
-    .select({ id: modules.id, courseId: modules.courseId, title: modules.title })
-    .from(modules)
-    .where(inArray(modules.courseId, courseIds));
 
   let eligibleCount = 0;
   let notEligibleCount = 0;
@@ -1822,13 +1712,12 @@ export const getCertificateSummary = async (
     });
   }
 
-  // Paralel: kelayakan per modul + 2 agregat sertifikat jalan bersamaan.
-  // listModuleEligibility kini batch (4 query/modul), bukan P×M.
-  const [eligibilityByModule, issuedRows, revokedRows] = await Promise.all([
+  // Paralel: kelayakan per kursus + 2 agregat sertifikat jalan bersamaan.
+  const [eligibilityByCourse, issuedRows, revokedRows] = await Promise.all([
     Promise.all(
-      modRows.map(async (m) => ({
-        m,
-        items: await listModuleEligibility(viewerId, role, m.id),
+      courseList.map(async (c) => ({
+        courseId: c.id,
+        items: await listCourseEligibility(viewerId, role, c.id),
       }))
     ),
     db
@@ -1837,6 +1726,7 @@ export const getCertificateSummary = async (
       .where(
         and(
           inArray(certificates.courseId, courseIds),
+          isNull(certificates.moduleId),
           eq(certificates.status, "issued")
         )
       )
@@ -1847,14 +1737,15 @@ export const getCertificateSummary = async (
       .where(
         and(
           inArray(certificates.courseId, courseIds),
+          isNull(certificates.moduleId),
           eq(certificates.status, "revoked")
         )
       )
       .groupBy(certificates.courseId),
   ]);
 
-  for (const { m, items } of eligibilityByModule) {
-    const row = perCourse.get(m.courseId);
+  for (const { courseId, items } of eligibilityByCourse) {
+    const row = perCourse.get(courseId);
     if (!row) continue;
     for (const e of items) {
       if (e.certStatus === "revoked") {
@@ -1866,11 +1757,10 @@ export const getCertificateSummary = async (
         row.eligibleCount += 1;
         if (recent.length < 5) {
           recent.push({
-            eligibilityId: `${m.id}:${e.userId}`,
+            eligibilityId: `${courseId}:${e.userId}`,
             studentName: e.studentName,
             studentAvatarUrl: e.studentAvatarUrl,
-            courseTitle: titleByCourse.get(m.courseId) ?? "",
-            moduleTitle: m.title,
+            courseTitle: row.courseTitle,
           });
         }
       } else if (e.status === "sudah_terbit") {
@@ -1905,26 +1795,25 @@ export const getCertificateSummary = async (
   };
 };
 
-/** Status angka satu modul untuk tab kursus instruktur. */
-export const getModuleCertificateStatus = async (
+/** Status angka satu kursus untuk tab kursus instruktur. */
+export const getCourseCertificateStatus = async (
   viewerId: number,
   role: string,
-  moduleId: number
+  courseId: number
 ): Promise<ModuleCertificateStatus> => {
-  const mod = await getModule(moduleId);
-  if (!mod) {
-    throw new CertificateError(404, "MODULE_NOT_FOUND", "Modul tidak ditemukan");
+  const courseRows = await db
+    .select({ id: courses.id, title: courses.title })
+    .from(courses)
+    .where(eq(courses.id, courseId))
+    .limit(1);
+  if (!courseRows[0]) {
+    throw new CertificateError(404, "COURSE_NOT_FOUND", "Kursus tidak ditemukan");
   }
   const managed = await managedCourseIds(viewerId, role);
-  if (managed !== null && !managed.includes(mod.courseId)) {
+  if (managed !== null && !managed.includes(courseId)) {
     throw new CertificateError(403, "NOT_MANAGER", "Bukan pengelola kursus tersebut");
   }
-  const courseRows = await db
-    .select({ title: courses.title })
-    .from(courses)
-    .where(eq(courses.id, mod.courseId))
-    .limit(1);
-  const items = await listModuleEligibility(viewerId, role, moduleId);
+  const items = await listCourseEligibility(viewerId, role, courseId);
   let eligibleCount = 0;
   let notEligibleCount = 0;
   for (const e of items) {
@@ -1935,26 +1824,21 @@ export const getModuleCertificateStatus = async (
   const certRows = await db
     .select({ status: certificates.status, n: sql<number>`count(*)` })
     .from(certificates)
-    .where(eq(certificates.moduleId, moduleId))
+    .where(and(eq(certificates.courseId, courseId), isNull(certificates.moduleId)))
     .groupBy(certificates.status);
   let issuedCount = 0;
   let revokedCount = 0;
-  let supersededCount = 0;
   for (const r of certRows) {
     if (r.status === "issued") issuedCount = Number(r.n);
     if (r.status === "revoked") revokedCount = Number(r.n);
-    if (r.status === "superseded") supersededCount = Number(r.n);
   }
   return {
-    moduleId: mod.id,
-    moduleTitle: mod.title,
-    courseId: mod.courseId,
+    courseId,
     courseTitle: courseRows[0]?.title ?? "",
     eligibleCount,
     issuedCount,
     notEligibleCount,
     revokedCount,
-    supersededCount,
   };
 };
 
@@ -1974,8 +1858,6 @@ export interface FrontendEligibilityEntry {
   nim: string | null;
   courseId: number;
   courseTitle: string;
-  moduleId: number;
-  moduleTitle: string;
   materialDone: number;
   materialTotal: number;
   quizStatus: "lulus" | "belum_lulus" | "tidak_ada";
@@ -1993,7 +1875,6 @@ export interface FrontendEligibilityDetail extends FrontendEligibilityEntry {
 
 export interface GlobalEligibilityFilter {
   courseId?: number;
-  moduleId?: number;
   status?: FrontendEligibilityStatus;
   q?: string;
 }
@@ -2025,7 +1906,7 @@ const latestNimByUser = async (userIds: number[]): Promise<Map<number, string | 
   return out;
 };
 
-/** Daftar kelayakan lintas modul/kursus untuk filter tab kelayakan. */
+/** Daftar kelayakan per peserta untuk filter tab kelayakan (level kursus). */
 export const listGlobalEligibility = async (
   viewerId: number,
   role: string,
@@ -2042,31 +1923,19 @@ export const listGlobalEligibility = async (
   const titleByCourse = new Map(courseList.map((c) => [c.id, c.title]));
   const targetCourseIds =
     filter.courseId !== undefined ? [filter.courseId] : [...allowedCourseIds];
-  let modRows = await db
-    .select({ id: modules.id, courseId: modules.courseId, title: modules.title })
-    .from(modules)
-    .where(inArray(modules.courseId, targetCourseIds));
-  if (filter.moduleId !== undefined) {
-    modRows = modRows.filter((m) => m.id === filter.moduleId);
-    if (modRows.length === 0) {
-      const mod = await getModule(filter.moduleId);
-      if (!mod) throw new CertificateError(404, "MODULE_NOT_FOUND", "Modul tidak ditemukan");
-      throw new CertificateError(403, "NOT_MANAGER", "Bukan pengelola kursus tersebut");
-    }
-  }
 
-  // Paralel per modul + 1 batch NIM global (hindari N× latestNimByUser).
-  const perModule = await Promise.all(
-    modRows.map(async (m) => ({
-      m,
-      items: await listModuleEligibility(viewerId, role, m.id),
+  // Paralel per kursus + 1 batch NIM global.
+  const perCourse = await Promise.all(
+    targetCourseIds.map(async (courseId) => ({
+      courseId,
+      items: await listCourseEligibility(viewerId, role, courseId),
     }))
   );
-  const allUserIds = [...new Set(perModule.flatMap((r) => r.items.map((e) => e.userId)))];
+  const allUserIds = [...new Set(perCourse.flatMap((r) => r.items.map((e) => e.userId)))];
   const nimByUser = await latestNimByUser(allUserIds);
 
   const out: FrontendEligibilityEntry[] = [];
-  for (const { m, items } of perModule) {
+  for (const { courseId, items } of perCourse) {
     for (const e of items) {
       if (filter.status !== undefined && e.status !== filter.status) continue;
       if (filter.q) {
@@ -2084,14 +1953,12 @@ export const listGlobalEligibility = async (
               ? "menunggu_penilaian"
               : "belum_lulus";
       out.push({
-        id: `${m.id}:${e.userId}`,
+        id: `${courseId}:${e.userId}`,
         studentName: e.studentName,
         studentAvatarUrl: e.studentAvatarUrl,
         nim: nimByUser.get(e.userId) ?? null,
-        courseId: m.courseId,
-        courseTitle: titleByCourse.get(m.courseId) ?? "",
-        moduleId: m.id,
-        moduleTitle: m.title,
+        courseId,
+        courseTitle: titleByCourse.get(courseId) ?? "",
         materialDone: e.materialDone,
         materialTotal: e.materialTotal,
         quizStatus: quizStatus as FrontendEligibilityEntry["quizStatus"],
@@ -2106,7 +1973,7 @@ export const listGlobalEligibility = async (
   return out.slice(0, MAX_ELIGIBILITY_ROWS);
 };
 
-/** Rincian kelayakan satu peserta pada satu modul (id gabungan moduleId:userId). */
+/** Rincian kelayakan satu peserta pada satu kursus (id gabungan courseId:userId). */
 export const getGlobalEligibilityDetail = async (
   viewerId: number,
   role: string,
@@ -2116,15 +1983,19 @@ export const getGlobalEligibilityDetail = async (
   if (parts.length !== 2) {
     throw new CertificateError(404, "ELIGIBILITY_NOT_FOUND", "Data kelayakan tidak ditemukan");
   }
-  const moduleId = Number(parts[0]);
+  const courseId = Number(parts[0]);
   const targetUserId = Number(parts[1]);
-  if (!Number.isInteger(moduleId) || moduleId <= 0 || !Number.isInteger(targetUserId) || targetUserId <= 0) {
+  if (!Number.isInteger(courseId) || courseId <= 0 || !Number.isInteger(targetUserId) || targetUserId <= 0) {
     throw new CertificateError(404, "ELIGIBILITY_NOT_FOUND", "Data kelayakan tidak ditemukan");
   }
-  const mod = await getModule(moduleId);
-  if (!mod) throw new CertificateError(404, "MODULE_NOT_FOUND", "Modul tidak ditemukan");
+  const courseRows0 = await db
+    .select({ id: courses.id, title: courses.title })
+    .from(courses)
+    .where(eq(courses.id, courseId))
+    .limit(1);
+  if (!courseRows0[0]) throw new CertificateError(404, "COURSE_NOT_FOUND", "Kursus tidak ditemukan");
   const managed = await managedCourseIds(viewerId, role);
-  if (managed !== null && !managed.includes(mod.courseId)) {
+  if (managed !== null && !managed.includes(courseId)) {
     throw new CertificateError(403, "NOT_MANAGER", "Bukan pengelola kursus tersebut");
   }
   const targetRows = await db
@@ -2138,17 +2009,20 @@ export const getGlobalEligibilityDetail = async (
   const enrollRows = await db
     .select({ status: enrollments.status })
     .from(enrollments)
-    .where(and(eq(enrollments.userId, targetUserId), eq(enrollments.courseId, mod.courseId)))
+    .where(and(eq(enrollments.userId, targetUserId), eq(enrollments.courseId, courseId)))
     .limit(1);
   if (!enrollRows[0] || !["active", "completed"].includes(enrollRows[0].status)) {
     throw new CertificateError(404, "ELIGIBILITY_NOT_FOUND", "Data kelayakan tidak ditemukan");
   }
-  const courseRows = await db
-    .select({ title: courses.title })
-    .from(courses)
-    .where(eq(courses.id, mod.courseId))
-    .limit(1);
-  const mats = await listMaterialsByModule(moduleId);
+  const mods = await db
+    .select({ id: modules.id })
+    .from(modules)
+    .where(eq(modules.courseId, courseId));
+  const matCounts = await countMaterialsByModules(mods.map((m) => m.id));
+  const mats: Array<{ id: number; title: string; type: string }> = [];
+  for (const m of mods.filter((x) => (matCounts.get(x.id) ?? 0) > 0)) {
+    mats.push(...(await listMaterialsByModule(m.id)));
+  }
   const plainMats = mats.filter((m) => m.type !== "kuis" && m.type !== "tugas");
   const quizMats = mats.filter((m) => m.type === "kuis");
   const taskMats = mats.filter((m) => m.type === "tugas");
@@ -2305,7 +2179,13 @@ export const getGlobalEligibilityDetail = async (
   const certRows = await db
     .select({ id: certificates.id, status: certificates.status })
     .from(certificates)
-    .where(and(eq(certificates.userId, targetUserId), eq(certificates.moduleId, moduleId)))
+    .where(
+      and(
+        eq(certificates.userId, targetUserId),
+        eq(certificates.courseId, courseId),
+        isNull(certificates.moduleId)
+      )
+    )
     .limit(1);
   const certStatus = certRows[0]?.status ?? null;
   const failReasons: string[] = [];
@@ -2316,10 +2196,10 @@ export const getGlobalEligibilityDetail = async (
       waiting ? "Tugas wajib menunggu penilaian instruktur." : "Tugas wajib belum lulus."
     );
   }
-  if (mats.length === 0) failReasons.push("Modul belum memiliki materi");
+  if (mats.length === 0) failReasons.push("Kursus belum memiliki modul bermateri");
   const meets = failReasons.length === 0 && mats.length > 0;
   const status: FrontendEligibilityStatus =
-    certStatus === "issued" || certStatus === "superseded"
+    certStatus === "issued"
       ? "sudah_terbit"
       : meets
         ? "memenuhi"
@@ -2338,16 +2218,14 @@ export const getGlobalEligibilityDetail = async (
           : "belum_lulus";
   const nimByUser = await latestNimByUser([targetUserId]);
   return {
-    id: `${moduleId}:${targetUserId}`,
+    id: `${courseId}:${targetUserId}`,
     studentName: targetRows[0].name,
     studentAvatarUrl: targetRows[0].avatarFileId
       ? `/api/v1/files/${targetRows[0].avatarFileId}/content`
       : null,
     nim: nimByUser.get(targetUserId) ?? null,
-    courseId: mod.courseId,
-    courseTitle: courseRows[0]?.title ?? "",
-    moduleId,
-    moduleTitle: mod.title,
+    courseId,
+    courseTitle: courseRows0[0]?.title ?? "",
     materialDone: done,
     materialTotal: plainMats.length,
     quizStatus: quizStatus as FrontendEligibilityEntry["quizStatus"],

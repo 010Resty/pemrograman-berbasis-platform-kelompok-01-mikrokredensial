@@ -74,7 +74,6 @@ async function mkCourse(title: string) {
     title,
     description:
       "Deskripsi kursus valid yang cukup panjang untuk lolos validasi tiga puluh karakter.",
-    level: "Pemula",
     status: "published",
     priceLabel: "GRATIS",
     priceNominal: 0,
@@ -516,6 +515,51 @@ describe("staged API: kursus tahap", () => {
       .from(schema.pathStageCourses)
       .where(eq(schema.pathStageCourses.pathId, p));
     assert.equal(orphan.length, 0);
+  });
+
+  it("tahap Pilihan langsung dibuatkan Jalur A dan B; tahap Wajib tanpa jalur", async () => {
+    const p = await mkPath("stg-api-autolane", "staged");
+    const w = await mkStage(p, "Dasar Auto Panjang", "wajib");
+    const c = await mkStage(p, "Pilihan Auto Panjang", "pilihan");
+    const tree = await api<{
+      stages: Array<{
+        id: number;
+        kind: string;
+        lanes: Array<{ id: number; title: string }>;
+      }>;
+    }>("GET", `/api/v1/admin/paths/${p}/stages`, tokens.admin);
+    assert.equal(tree.http, 200);
+    const wajib = tree.json.data.stages.find((s) => s.id === w)!;
+    const pilihan = tree.json.data.stages.find((s) => s.id === c)!;
+    assert.deepEqual(wajib.lanes, []);
+    assert.deepEqual(
+      pilihan.lanes.map((l) => l.title),
+      ["Jalur A", "Jalur B"]
+    );
+  });
+
+  it("hapus tahap/jalur saat ada enrollment aktif ditolak 409", async () => {
+    const p = await mkPath("stg-api-inuse", "staged");
+    const s = await mkStage(p, "Tahap Inuse Panjang", "pilihan");
+    await db.insert(schema.pathEnrollments).values({ pathId: p, userId: ids.student });
+    const delStage = await api(
+      "DELETE",
+      `/api/v1/admin/paths/${p}/stages/${s}`,
+      tokens.admin
+    );
+    assert.equal(delStage.http, 409);
+    assert.equal((delStage.json as unknown as { code?: string }).code, "PATH_IN_USE");
+    const lanes = await api<{
+      stages: Array<{ lanes: Array<{ id: number }> }>;
+    }>("GET", `/api/v1/admin/paths/${p}/stages`, tokens.admin);
+    const laneId = lanes.json.data.stages[0]!.lanes[0]!.id;
+    const delLane = await api(
+      "DELETE",
+      `/api/v1/admin/paths/${p}/lanes/${laneId}`,
+      tokens.admin
+    );
+    assert.equal(delLane.http, 409);
+    assert.equal((delLane.json as unknown as { code?: string }).code, "PATH_IN_USE");
   });
 
   it("Path staged belum bisa dipublish sampai validasi tahap ada", async () => {

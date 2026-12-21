@@ -14,7 +14,7 @@ export const id = {
 	nav: {
 		main: 'Navigasi utama',
 		promo: 'Promo',
-		pelatihan: 'Pelatihan',
+		pelatihan: 'Roadmap',
 		peringkat: 'Peringkat',
 		tentang: 'Tentang',
 		verifikasi: 'Verifikasi',
@@ -103,7 +103,7 @@ export const id = {
 		categoryFallback: 'Umum',
 		taughtBy: 'Pengampu',
 		seeDetail: 'Lihat Detail',
-		certCardTitle: 'Sertifikat per modul',
+		certCardTitle: 'Sertifikat per kursus',
 		certCardSub: 'Setelah syarat terpenuhi',
 		spotLoading: 'Memuat pratinjau kursus',
 		spotFailTitle: 'Pratinjau katalog gagal dimuat.',
@@ -115,7 +115,7 @@ export const id = {
 		whyTitle: 'Pembelajaran yang terstruktur dan terukur',
 		adv1t: 'Pembelajaran terstruktur',
 		adv1d:
-			'Materi, kuis, dan tugas tersusun per modul dengan alur yang jelas dari awal hingga akhir.',
+			'Materi, kuis, dan tugas tersusun sebagai roadmap kursus dengan alur yang jelas dari awal hingga akhir.',
 		adv2t: 'Akses materi fleksibel',
 		adv2d:
 			'Pelajari materi dalam berbagai format sesuai ritmemu, dengan progres yang terlacak.',
@@ -123,14 +123,14 @@ export const id = {
 		adv3d: 'Uji pemahaman lewat kuis bernilai ambang dan tugas yang dinilai langsung oleh instruktur.',
 		adv4t: 'Sertifikat bersyarat',
 		adv4d:
-			'Sertifikat per modul diterbitkan setelah seluruh persyaratan wajib terpenuhi dan terverifikasi.',
+			'Sertifikat per kursus diterbitkan otomatis setelah seluruh persyaratan wajib pada kursus itu terpenuhi dan terverifikasi.',
 		faqEyebrow: 'Butuh Bantuan',
 		faqTitle: 'Pertanyaan yang sering ditanyakan',
 		faqSub: 'Belum menemukan jawabanmu? Jelajahi katalog atau hubungi tim dukungan kami.',
 		faq1q: 'Bagaimana cara belajar di ARISTOTELES?',
-		faq1a: 'Pilih kursus di katalog, pelajari materi modul demi modul, kerjakan kuis dan tugas yang diberikan, lalu terima sertifikat setelah seluruh persyaratan terpenuhi dan terverifikasi.',
+		faq1a: 'Pilih roadmap Learning Path, pelajari materi kursus demi kursus, kerjakan kuis dan tugas yang diberikan, lalu terima sertifikat per kursus setelah seluruh persyaratan pada kursus itu terpenuhi dan terverifikasi.',
 		faq2q: 'Apakah sertifikat langsung terbit setelah mendaftar?',
-		faq2a: 'Tidak. Sertifikat per modul hanya diterbitkan setelah seluruh materi wajib selesai, kuis wajib lulus, dan tugas memenuhi syarat penilaian instruktur.',
+		faq2a: 'Tidak. Sertifikat per kursus hanya diterbitkan setelah seluruh materi wajib pada kursus itu selesai, kuis wajib lulus, dan tugas memenuhi syarat penilaian instruktur.',
 		faq3q: 'Apakah ada kelas gratis?',
 		faq3a: 'Ya. Katalog memuat kelas tanpa biaya. Kamu mungkin perlu membuat akun dan mendaftar agar progres belajarmu terlacak dan sertifikat bisa diterbitkan.',
 		faq4q: 'Bagaimana cara mendaftar akun?',
@@ -177,10 +177,10 @@ export const id = {
 		inspWorkshopAlt: 'Sesi berbagi pengetahuan dalam workshop pembelajaran',
 		pageTitle: 'ARISTOTELES — Kursus Online Mikrokredensial & Sertifikat',
 		pageDesc:
-			'Platform kursus online mikrokredensial Indonesia: pelatihan terstruktur, kuis & tugas dinilai instruktur, sertifikat per modul terverifikasi. Mulai gratis hari ini.',
+			'Platform kursus online mikrokredensial Indonesia: roadmap Learning Path terstruktur, kuis & tugas dinilai instruktur, sertifikat per kursus terverifikasi. Mulai gratis hari ini.',
 		schemaOrgName: 'ARISTOTELES',
 		schemaOrgDesc:
-			'Platform pembelajaran mikrokredensial: pembelajaran terstruktur, evaluasi terukur, sertifikat bersyarat per modul.'
+			'Platform pembelajaran mikrokredensial: pembelajaran terstruktur, evaluasi terukur, sertifikat bersyarat per kursus.'
 	},
 	auth: {
 		pageTitle: 'Masuk Portal — Student · Teacher · Administrator — Aristoteles',
@@ -403,12 +403,12 @@ export const id = {
 		digit: 'Digit {i} dari {n}'
 	},
 	catalog: {
-		pageTitle: 'Katalog Pelatihan & Kursus Online — ARISTOTELES',
+		pageTitle: 'Roadmap Learning Path — ARISTOTELES',
 		pageDesc:
-			'Jelajahi katalog pelatihan mikrokredensial ARISTOTELES: web, data, AI, desain & bisnis. Pilih program, ikuti evaluasi, raih sertifikat terverifikasi.',
-		schemaName: 'Katalog Pelatihan ARISTOTELES',
+			'Ikuti roadmap learning path ARISTOTELES: urutan kursus terstruktur dengan pilihan cabang, dari langkah pertama sampai sertifikat terverifikasi.',
+		schemaName: 'Roadmap Learning Path ARISTOTELES',
 		schemaDesc:
-			'Katalog pelatihan mikrokredensial: web, data, AI, desain & bisnis. Pilih program, ikuti evaluasi, raih sertifikat terverifikasi.',
+			'Roadmap learning path: urutan kursus terstruktur dengan pilihan cabang, dari langkah pertama sampai sertifikat terverifikasi.',
 		promoLoadingAria: 'Memuat highlight promo',
 		promoAria: 'Highlight promo',
 		promoView: 'Lihat promo',
@@ -416,14 +416,14 @@ export const id = {
 		promoNext: 'Promo berikutnya',
 		promoPick: 'Pilih highlight promo',
 		promoShowN: 'Tampilkan promo {i} dari {n}',
-		heroEyebrow: 'Katalog Pelatihan',
-		heroTitle: 'Pelatihan untuk setiap tahap kariermu',
+		heroEyebrow: 'Roadmap Learning Path',
+		heroTitle: 'Ikuti roadmap, bukan tumpukan kursus',
 		heroSub:
-			'Telusuri semua program mikrokredensial di satu halaman — saring berdasarkan kategori dan tingkatan, lalu lanjutkan membaca hingga 10 pelatihan sekaligus.',
-		listHeading: 'Daftar pelatihan',
-		filterLabel: 'Filter pelatihan',
-		searchLabel: 'Cari pelatihan',
-		searchPh: 'Cari judul atau deskripsi…',
+			'Setiap learning path ARISTOTELES adalah satu roadmap: kursus terurut dari langkah pertama, dengan pilihan cabang untuk menentukan arahmu. Cari roadmap lalu mulai dari langkah pertama.',
+		listHeading: 'Daftar roadmap learning path',
+		filterLabel: 'Filter learning path',
+		searchLabel: 'Cari learning path',
+		searchPh: 'Cari judul roadmap, deskripsi, atau nama kursus…',
 		catLabel: 'Kategori',
 		catFilter: 'Filter kategori',
 		levelLabel: 'Tingkatan',
@@ -431,17 +431,17 @@ export const id = {
 		all: 'Semua',
 		allLevels: 'Semua tingkat',
 		reset: 'Atur ulang',
-		resultsFor: 'Hasil untuk “{q}”: {n} pelatihan',
-		showing: 'Menampilkan {n} pelatihan',
+		resultsFor: 'Hasil untuk “{q}”: {n} learning path',
+		showing: 'Menampilkan {n} learning path',
 		loadingAria: 'Memuat pelatihan',
 		errTitle: 'Pelatihan belum dapat dimuat',
 		retry: 'Coba lagi',
-		errDefault: 'Gagal memuat pelatihan.',
-		emptyTitle: 'Pelatihan tidak ditemukan.',
-		emptyHintFiltered: 'Coba kata kunci, kategori, atau tingkatan lain.',
-		emptyHintNone: 'Belum ada pelatihan yang terbit.',
+		errDefault: 'Gagal memuat learning path.',
+		emptyTitle: 'Learning path tidak ditemukan.',
+		emptyHintFiltered: 'Coba kata kunci, judul roadmap, atau nama kursus lain.',
+		emptyHintNone: 'Belum ada learning path yang terbit.',
 		cardAlt: 'Pelatihan {title} — {cat} di ARISTOTELES',
-		cardAria: 'Lihat info singkat: {title}',
+		cardAria: 'Lihat roadmap: {title}',
 		fallbackCat: 'Umum',
 		periodUpcoming: 'Mulai {m}',
 		periodOngoing: 'Berjalan',
@@ -449,7 +449,10 @@ export const id = {
 		periodDash: '—',
 		loadMore: 'Muat lebih banyak',
 		loadingMore: 'Memuat…',
-		allShown: 'Semua {n} pelatihan sudah ditampilkan.'
+		allShown: 'Semua {n} learning path sudah ditampilkan.',
+		pathLoadingAria: 'Memuat learning path',
+		pathErrTitle: 'Learning path belum dapat dimuat',
+		pathStepsAria: 'Tahapan roadmap untuk {title}'
 	},
 	verifyCert: {
 		pageTitle: 'Verifikasi Sertifikat Online — ARISTOTELES',
@@ -564,15 +567,15 @@ export const id = {
 		subKeunggulanDesc: 'Kurikulum industri dan mentor praktisi',
 		stepOf: 'Langkah {i} dari {n}',
 		progressLabel: 'Progres alur: langkah {i} dari {n}',
-		certReq0: 'Selesaikan seluruh materi wajib di modul tersebut',
+		certReq0: 'Selesaikan seluruh materi wajib di semua modul bermateri pada kursus',
 		certReq1: 'Lulus seluruh kuis wajib sesuai ambang yang ditentukan',
 		certReq2: 'Penuhi syarat tugas berdasarkan penilaian instruktur',
 		statRoleLabel: 'Portal peran',
 		statRoleDesc: 'Peserta, instruktur, admin',
 		statStepLabel: 'Langkah belajar',
 		statStepDesc: 'Pilih hingga sertifikat',
-		statCertLabel: 'Sertifikat per modul',
-		statCertDesc: 'Terbit per modul tuntas',
+		statCertLabel: 'Sertifikat per kursus',
+		statCertDesc: 'Terbit otomatis per kursus tuntas',
 		artiPageTitle: 'Arti Nama ARISTOTELES — Laboratorium Pendidikan Era AI',
 		artiPageDesc: 'ARISTOTELES adalah singkatan dari Artificial Intelligence Research, Innovation, Science, Technology, and Engineering Laboratory for Education and Systems.',
 		artiEyebrow: 'Tentang Aristoteles',
@@ -592,26 +595,26 @@ export const id = {
 		artiPrincTitle: 'Filosofi yang menjadi cara kerja',
 		artiPrincSub: 'Inspirasi Aristoteles kami terjemahkan menjadi tiga prinsip yang hidup di setiap fitur platform.',
 		artiCtaTitle: 'Rasakan bedanya belajar yang terstruktur',
-		artiCtaSub: 'Buat akun gratis, pilih pelatihan pertamamu, dan kumpulkan sertifikat per modul.',
+		artiCtaSub: 'Buat akun gratis, pilih roadmap pertamamu, dan raih sertifikat per kursus di dalamnya.',
 		artiCtaStart: 'Mulai Belajar Sekarang',
 		artiCtaCatalog: 'Jelajahi Katalog',
 		kerjaPageTitle: 'Cara Kerja ARISTOTELES — Empat Langkah Menuju Sertifikat',
-		kerjaPageDesc: 'Pilih pelatihan, pelajari materi modul demi modul, kerjakan kuis dan tugas, lalu raih sertifikat mikrokredensial per modul.',
+		kerjaPageDesc: 'Pilih roadmap Learning Path, pelajari materi kursus demi kursus, kerjakan kuis dan tugas, lalu raih sertifikat mikrokredensial per kursus.',
 		kerjaCrumbCurrent: 'Cara Kerja',
 		kerjaBadge: 'Cara Kerja',
 		kerjaHeroTitle: 'Empat langkah menuju sertifikat',
-		kerjaHeroSub: 'Alur belajar yang jelas dari memilih pelatihan hingga meraih sertifikat mikrokredensial.',
-		kerjaCtaCatalog: 'Mulai dari Katalog',
+		kerjaHeroSub: 'Alur belajar yang jelas dari memilih roadmap Learning Path hingga meraih sertifikat mikrokredensial per kursus.',
+		kerjaCtaCatalog: 'Lihat Roadmap',
 		kerjaCtaReqs: 'Lihat Syarat Sertifikat',
 		kerjaFlowEyebrow: 'Alur Belajar',
 		kerjaFlowTitle: 'Ikuti jalurnya, satu langkah setiap kali',
 		kerjaFlowLabel: 'Langkah belajar',
 		kerjaReqEyebrow: 'Transparan Sejak Awal',
 		kerjaReqTitle: 'Syarat sertifikat, jelas sebelum mulai',
-		kerjaReqSub: 'Tidak ada syarat tersembunyi. Penuhi tiga hal ini di setiap modul, dan sertifikat diterbitkan setelah tervalidasi.',
+		kerjaReqSub: 'Tidak ada syarat tersembunyi. Penuhi tiga hal ini di seluruh modul bermateri pada satu kursus, dan sertifikat kursus itu diterbitkan otomatis setelah tervalidasi.',
 		kerjaReqCta: 'Cek keaslian sertifikat',
 		kerjaCtaTitle: 'Siap menempuh empat langkahnya?',
-		kerjaCtaSub: 'Pilih pelatihan pertamamu di katalog, atau buat akun gratis untuk mulai melacak progres.',
+		kerjaCtaSub: 'Pilih roadmap pertamamu, atau buat akun gratis untuk mulai melacak progres.',
 		kerjaCtaRegister: 'Daftar Gratis',
 		kontakPageTitle: 'Kontak Kami — ARISTOTELES',
 		kontakPageDesc: 'Hubungi tim ARISTOTELES lewat email atau kunjungi lokasi kami. Formulir membuka aplikasi email Anda.',
@@ -651,16 +654,16 @@ export const id = {
 		kontakErrEmail: 'Format email tidak valid.',
 		kontakSubject: 'Kontak ARISTOTELES',
 		unggulPageTitle: 'Keunggulan ARISTOTELES — Kurikulum Industri, Mentor Praktisi',
-		unggulPageDesc: 'Kurikulum industri, mentor praktisi, sertifikat per modul terverifikasi. Buat akun gratis dan pilih pelatihan pertamamu.',
+		unggulPageDesc: 'Kurikulum industri, mentor praktisi, sertifikat per kursus terverifikasi. Buat akun gratis dan pilih roadmap pertamamu.',
 		unggulEyebrow: 'Mengapa Aristoteles',
 		unggulHeroTitle: 'Kurikulum industri, mentor praktisi, sertifikat terverifikasi',
 		unggulFactLabel: 'Fakta platform',
 		unggulFormatTitle: 'Satu kurikulum, banyak format',
 		unggulFormatSub: 'Materi disajikan sesuai gaya belajarmu.',
 		unggulCtaTitle: 'Siap memulai perjalanan belajarmu?',
-		unggulCtaSub: 'Buat akun gratis dan pilih pelatihan pertamamu hari ini.',
+		unggulCtaSub: 'Buat akun gratis dan pilih roadmap pertamamu hari ini.',
 		unggulCtaStart: 'Mulai Belajar Sekarang',
-		unggulCtaCatalog: 'Lihat Pelatihan',
+		unggulCtaCatalog: 'Lihat Roadmap',
 		rankPageTitle: 'Peringkat Kursus Online Terbaik — ARISTOTELES',
 		rankPageDesc: 'Bandingkan pelatihan ARISTOTELES per kategori: desain, data, web, mobile & pemasaran. Temukan kursus online terbaik sesuai tujuan kariermu.',
 		rankSchemaName: 'Peringkat Kursus Online Terbaik ARISTOTELES',
@@ -696,35 +699,35 @@ export const id = {
 		rankStatCourses: 'Kursus berperingkat',
 		rankTableTitle: 'Top {n}',
 		stepTitles: [
-			'Pilih pelatihan',
+			'Pilih roadmap',
 			'Belajar materi',
 			'Kerjakan kuis dan tugas',
 			'Raih sertifikat'
 		],
 		stepDescs: [
-			'Telusuri katalog dan pilih program mikrokredensial sesuai tujuan kariermu.',
-			'Pelajari materi modul demi modul dengan alur yang sudah disusun.',
+			'Buka menu Roadmap dan pilih Learning Path sesuai urutan tempuhnya.',
+			'Pelajari materi kursus demi kursus mengikuti roadmap; di titik cabang, pilih jalurmu.',
 			'Uji pemahaman lewat kuis dan kumpulkan tugas untuk dinilai instruktur.',
-			'Selesaikan syarat tiap modul dan terima sertifikat mikrokredensial.'
+			'Tuntaskan satu kursus utuh di dalam roadmap dan terima sertifikat mikrokredensialnya.'
 		],
 		stepPoints0: [
-			'Saring katalog berdasarkan kategori dan tingkatan',
-			'Baca pratinjau: struktur modul, harga, dan periode',
-			'Kelas gratis bisa langsung dipelajari setelah mendaftar'
+			'Lihat roadmap: urutan kursus dari langkah pertama, termasuk cabang pilihan',
+			'Bandingkan harga paket — Path gratis berlabel Gratis',
+			'Daftar sekali ke Path terpilih, lalu lanjut dari portal peserta'
 		],
 		stepPoints1: [
-			'Materi tersusun per modul, sub-modul, dan materi',
-			'Tersedia dalam format video, audio, teks, dan foto',
-			'Progres belajarmu terlacak otomatis'
+			'Materi per modul dan sub-modul: teks, foto, audio, dan video',
+			'Setelah punya akses, modul mana pun bisa dimulai; kunci urutan hanya dalam sub-modul yang sama',
+			'Materi biasa tuntas lewat tombol Berikutnya; progres tersimpan otomatis'
 		],
 		stepPoints2: [
-			'Kuis memakai nilai ambang kelulusan per kuis',
-			'Tugas dinilai langsung oleh instruktur',
-			'Boleh mengulang sampai memenuhi syarat'
+			'Kuis tanpa batas percobaan — dipakai nilai terbaik (ambang per kuis, default 70)',
+			'Tugas boleh dikumpulkan ulang tanpa batas sampai lulus',
+			'Tugas dinilai instruktur dengan rubrik tiga kriteria'
 		],
 		stepPoints3: [
-			'Satu sertifikat untuk setiap modul yang tuntas',
-			'Satu sertifikat pelatihan setelah semua modul tuntas',
+			'Satu sertifikat per kursus yang tuntas — bukan per modul',
+			'Terbit otomatis setelah semua modul bermateri pada kursus itu tuntas',
 			'Keaslian dapat dicek di halaman Verifikasi'
 		],
 		nameVs: [
@@ -737,7 +740,7 @@ export const id = {
 		princDescs: [
 			'Materi disusun dari praktik nyata agar pengetahuan langsung bisa diterapkan, bukan sekadar dihafal.',
 			'Penalaranmu diuji lewat kuis berambang dan tugas yang dinilai — hasilnya terlacak, bukan tebakan.',
-			'Kurikulum berbasis industri dengan sertifikat per modul yang terverifikasi keasliannya.'
+			'Kurikulum berbasis industri dengan sertifikat per kursus yang terverifikasi keasliannya.'
 		],
 		featTitles: [
 			'Pembelajaran terstruktur',
@@ -746,10 +749,10 @@ export const id = {
 			'Sertifikat bersyarat'
 		],
 		featDescs: [
-			'Materi, kuis, dan tugas tersusun per modul dengan alur yang jelas dari awal hingga akhir.',
+			'Kursus-kursus tersusun sebagai roadmap: materi, kuis, dan tugas mengikuti urutan dari langkah pertama hingga akhir.',
 			'Pelajari materi dalam berbagai format sesuai ritmemu, dengan progres yang terlacak.',
-			'Uji pemahaman lewat kuis bernilai ambang dan tugas yang dinilai langsung oleh instruktur.',
-			'Sertifikat per modul diterbitkan setelah seluruh persyaratan wajib terpenuhi dan terverifikasi.'
+			'Uji pemahaman lewat kuis tanpa batas (dipakai nilai terbaik) dan tugas yang dinilai langsung oleh instruktur.',
+			'Sertifikat per kursus diterbitkan otomatis setelah seluruh persyaratan wajib pada kursus itu terpenuhi dan terverifikasi.'
 		],
 		fmtLabels: ['Video', 'Audio', 'Teks', 'Foto', 'Kuis', 'Tugas'],
 		fmtDescs: [

@@ -1,4 +1,5 @@
 import { apiRequest, getApiBase } from './backend';
+import { cachedGet } from './cache';
 import { getAccessToken, handlePrivateRequestError } from '$lib/stores/auth.svelte';
 import type { Course, CourseModule } from '$lib/data/courses';
 import { normalizeMaterialType, type MaterialType } from '$lib/data/courses';
@@ -9,7 +10,6 @@ export interface BackendCourse {
 	title: string;
 	description: string | null;
 	category: string | null;
-	level: string;
 	duration: string | null;
 	image: string | null;
 	status: 'draft' | 'published' | 'archived';
@@ -91,12 +91,14 @@ export async function fetchMyCourses(): Promise<BackendCourse[]> {
 	return Array.isArray(data) ? data : (data.courses ?? []);
 }
 
-/** Katalog publik (tanpa login): kursus published + archived. */
+/** Katalog publik (tanpa login): kursus published + archived. Di-cache 60 dtk (anonim). */
 export async function fetchPublicCourses(limit = 100): Promise<BackendCourse[]> {
-	const data = await apiRequest<{ courses?: BackendCourse[] } | BackendCourse[]>(
-		`/courses?limit=${limit}`
-	);
-	return Array.isArray(data) ? data : (data.courses ?? []);
+	return cachedGet(`courses:public:${limit}`, 60_000, async () => {
+		const data = await apiRequest<{ courses?: BackendCourse[] } | BackendCourse[]>(
+			`/courses?limit=${limit}`
+		);
+		return Array.isArray(data) ? data : (data.courses ?? []);
+	});
 }
 
 export interface PublicCourseListParams {
@@ -125,10 +127,13 @@ export async function fetchPublicCourseList(
 	sp.set('limit', String(params.limit ?? 20));
 	if (params.page !== undefined) sp.set('page', String(params.page));
 	sp.set('sort', 'newest');
-	const data = await apiRequest<{ courses?: BackendCourse[] } | BackendCourse[]>(
-		`/courses?${sp.toString()}`
-	);
-	return Array.isArray(data) ? data : (data.courses ?? []);
+	const query = sp.toString();
+	return cachedGet(`courses:public:${query}`, 60_000, async () => {
+		const data = await apiRequest<{ courses?: BackendCourse[] } | BackendCourse[]>(
+			`/courses?${query}`
+		);
+		return Array.isArray(data) ? data : (data.courses ?? []);
+	});
 }
 
 /**
@@ -139,7 +144,6 @@ export interface CourseRanking {
 	courseId: number;
 	title: string;
 	category: string | null;
-	level: string;
 	image: string | null;
 	priceLabel: string;
 	priceNominal: number;
@@ -441,7 +445,6 @@ export function toCourseView(b: BackendCourse): Course & { publishState: string;
 		image: b.image ?? '',
 		description: b.description ?? '',
 		duration: b.duration ?? '',
-		level: b.level,
 		progress: 0,
 		totalMaterials: 0,
 		completedMaterials: 0,

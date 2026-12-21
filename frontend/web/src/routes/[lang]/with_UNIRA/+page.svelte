@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import Logo from '$lib/components/Logo.svelte';
 	import { uniraLogo } from '$lib/assets/logo';
+	import layananBg from '$lib/assets/layanan.jpg';
 	import { toast } from '$lib/stores/toast.svelte';
 	import { t } from '$lib/i18n/index';
 	import { lp, type Locale } from '$lib/i18n/locale';
@@ -69,175 +70,229 @@
 	/>
 </svelte:head>
 
-<!-- Compact Single-Frame Login Layout -->
-<div class="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-900 via-blue-800 to-indigo-900 p-4 sm:p-6">
+<main class="min-h-dvh bg-white lg:grid lg:grid-cols-[1.12fr_1fr]">
+	<!-- Panel visual kiri (desktop): foto kegiatan + branding UNIRA -->
+	<section aria-label={t(lang, 'unira.badge')} class="relative hidden overflow-hidden bg-abyss text-white lg:flex lg:flex-col">
+		<img
+			src={layananBg}
+			alt=""
+			aria-hidden="true"
+			class="absolute inset-0 h-full w-full object-cover"
+			loading="eager"
+			fetchpriority="high"
+		/>
+		<div class="absolute inset-0 bg-gradient-to-t from-abyss via-abyss/55 to-abyss/35" aria-hidden="true"></div>
+		<div class="absolute inset-0 bg-gradient-to-r from-abyss/60 via-transparent to-transparent" aria-hidden="true"></div>
 
-	<!-- Background Decorations -->
-	<div class="fixed inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
-		<div class="absolute -top-24 -right-24 w-96 h-96 bg-cyan-400/20 rounded-full blur-3xl"></div>
-		<div class="absolute -bottom-32 -left-32 w-[500px] h-[500px] bg-blue-400/20 rounded-full blur-3xl"></div>
-	</div>
+		<div class="relative flex items-center gap-4 p-9 xl:p-12">
+			<div class="flex items-center gap-3">
+				<Logo size="md" showText={false} />
+				<div>
+					<span class="block font-heading text-lg leading-tight font-extrabold tracking-tight">Aristoteles</span>
+					<span class="block text-xs font-medium text-blue-200">Platform Mikrokredensial</span>
+				</div>
+			</div>
+			<div class="h-10 w-px bg-white/25" aria-hidden="true"></div>
+			<img
+				src={uniraLogo}
+				alt="Logo Universitas Madura"
+				class="h-12 w-12 rounded-xl bg-white object-cover ring-1 ring-white/30"
+			/>
+		</div>
 
-	<!-- Login Card -->
-	<div class="relative z-10 w-full max-w-md">
-		<div class="bg-white rounded-2xl shadow-2xl overflow-hidden">
-			<!-- Top Accent Bar -->
-			<div class="h-1.5 bg-gradient-to-r from-blue-600 via-cyan-500 to-blue-600" aria-hidden="true"></div>
+		<h1 class="sr-only">{t(lang, 'unira.h1')}</h1>
 
-			<div class="p-6 sm:p-8">
-				<!-- Header -->
-				<div class="text-center mb-6">
-					<div class="flex items-center justify-center gap-4 mb-4">
-						<div class="w-px h-10 bg-slate-200" aria-hidden="true"></div>
-						<Logo size="md" showText textSize="lg" />
-						<img
-							src={uniraLogo}
-							alt="Logo Universitas Madura"
-							class="w-12 h-12 rounded-2xl object-cover shadow-lg ring-1 ring-slate-200"
+		<div class="relative mt-auto p-9 xl:p-12">
+			<div aria-hidden="true" class="animate-rise" style="animation-delay:150ms">
+				<p class="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 font-heading text-xs font-bold tracking-wider text-ice uppercase">
+					<i class="fa-solid fa-building-columns"></i>
+					{t(lang, 'unira.badge')}
+				</p>
+				<p class="mt-5 max-w-md font-heading text-4xl leading-[1.08] font-extrabold tracking-tight xl:text-5xl">
+					{t(lang, 'unira.h1')}<span class="text-teal">.</span>
+				</p>
+				<p class="mt-4 max-w-md text-base leading-relaxed text-blue-100">
+					{t(lang, 'unira.sub')}
+				</p>
+
+				<div class="mt-8 grid max-w-md grid-cols-2 gap-3">
+					<div class="flex items-center gap-2.5 rounded-2xl border border-white/15 bg-white/10 px-4 py-3">
+						<i class="fa-solid fa-shield-halved text-teal"></i>
+						<span class="text-sm font-semibold text-blue-50">{t(lang, 'unira.secure')}</span>
+					</div>
+					<div class="flex items-center gap-2.5 rounded-2xl border border-white/15 bg-white/10 px-4 py-3">
+						<i class="fa-solid fa-certificate text-teal"></i>
+						<span class="text-sm font-semibold text-blue-50">{t(lang, 'unira.verified')}</span>
+					</div>
+				</div>
+			</div>
+		</div>
+	</section>
+
+	<!-- Panel formulir kanan -->
+	<section aria-label={t(lang, 'unira.badge')} class="flex min-h-dvh flex-col bg-white lg:min-h-0">
+		<div class="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-6 py-10 sm:px-8">
+			<!-- Branding versi mobile (panel kiri hanya tampil di desktop) -->
+			<div class="mb-8 flex animate-rise items-center gap-3 lg:hidden">
+				<Logo size="md" showText={false} />
+				<div>
+					<span class="block font-heading text-base leading-tight font-extrabold tracking-tight text-navy">Aristoteles</span>
+					<span class="block text-xs font-medium text-slate-500">Platform Mikrokredensial</span>
+				</div>
+				<div class="h-9 w-px bg-mist" aria-hidden="true"></div>
+				<img
+					src={uniraLogo}
+					alt="Logo Universitas Madura"
+					class="h-11 w-11 rounded-xl object-cover ring-1 ring-mist"
+				/>
+			</div>
+
+			<div class="animate-rise" style="animation-delay:80ms">
+				<p class="inline-flex items-center gap-1.5 rounded-full border border-royal/20 bg-ice px-3.5 py-1.5 font-heading text-xs font-bold tracking-wider text-royal uppercase">
+					<i class="fa-solid fa-building-columns" aria-hidden="true"></i>
+					{t(lang, 'unira.badge')}
+				</p>
+				<h2 class="mt-4 font-heading text-2xl font-extrabold tracking-tight text-navy sm:text-3xl">
+					{t(lang, 'unira.h1')}
+				</h2>
+				<p class="mt-2 text-sm leading-relaxed text-slate-500 sm:text-base">
+					{t(lang, 'unira.sub')}
+				</p>
+			</div>
+
+			<!-- novalidate: validasi format NIM diatur manual di handleSubmit
+			     agar pesannya jelas (bahasa ID/EN), bukan bubble bawaan browser. -->
+			<form class="mt-7 animate-rise space-y-4" style="animation-delay:160ms" onsubmit={handleSubmit} novalidate>
+				{#if errorMessage}
+					<p
+						id="unira-error"
+						role="alert"
+						class="flex items-start gap-2.5 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700"
+					>
+						<i class="fa-solid fa-circle-exclamation mt-0.5 shrink-0" aria-hidden="true"></i>
+						<span>{errorMessage}</span>
+					</p>
+				{/if}
+
+				<!-- NIM Input -->
+				<div>
+					<label for="nim" class="mb-1.5 block text-sm font-semibold text-navy">
+						{t(lang, 'unira.nimLabel')}
+					</label>
+					<div class="group flex h-[52px] items-center gap-3 rounded-2xl border border-mist bg-white px-4 shadow-sm shadow-navy/5 transition-all focus-within:border-royal focus-within:ring-4 focus-within:ring-royal/15">
+						<i class="fa-solid fa-id-card shrink-0 text-slate-400 transition-colors group-focus-within:text-royal" aria-hidden="true"></i>
+						<input
+							id="nim"
+							name="nim"
+							type="text"
+							placeholder={t(lang, 'unira.nimPh')}
+							bind:value={nim}
+							required
+							disabled={isLoading}
+							inputmode="numeric"
+							autocomplete="username"
+							maxlength={15}
+							aria-invalid={errorMessage ? true : undefined}
+							aria-describedby={errorMessage ? 'unira-error' : undefined}
+							class="min-w-0 flex-1 bg-transparent text-base text-navy outline-none placeholder:text-slate-400 disabled:opacity-60 sm:text-sm"
 						/>
 					</div>
-					<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold border border-blue-100">
-						<i class="fa-solid fa-building-columns" aria-hidden="true"></i> {t(lang, 'unira.badge')}
-					</div>
-					<h1 class="text-xl font-bold text-slate-900 mt-3">{t(lang, 'unira.h1')}</h1>
-					<p class="text-slate-500 text-xs mt-1">{t(lang, 'unira.sub')}</p>
 				</div>
 
-				<!-- Form -->
-				<!-- novalidate: validasi format NIM diatur manual di handleSubmit
-				     agar pesannya jelas (bahasa ID/EN), bukan bubble bawaan browser. -->
-				<form class="space-y-4" onsubmit={handleSubmit} novalidate>
-					{#if errorMessage}
-						<p
-							role="alert"
-							class="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-semibold text-red-700"
-						>
-							<i class="fa-solid fa-circle-exclamation mt-0.5 shrink-0" aria-hidden="true"></i>
-							<span>{errorMessage}</span>
-						</p>
-					{/if}
-					<!-- NIM Input -->
-					<div>
-						<label for="nim" class="block text-sm font-semibold text-slate-700 mb-1.5">
-							{t(lang, 'unira.nimLabel')}
+				<!-- Password Input -->
+				<div>
+					<div class="mb-1.5 flex items-center justify-between gap-3">
+						<label for="unira-password" class="block text-sm font-semibold text-navy">
+							{t(lang, 'unira.passLabel')}
 						</label>
-						<div class="relative">
-							<div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400" aria-hidden="true">
-								<i class="fa-solid fa-id-card"></i>
-							</div>
-							<input
-								id="nim"
-								name="nim"
-								type="text"
-								placeholder={t(lang, 'unira.nimPh')}
-								bind:value={nim}
-								required
-								disabled={isLoading}
-								inputmode="numeric"
-								autocomplete="username"
-								maxlength={15}
-								class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all disabled:opacity-60"
-							/>
-						</div>
+						<a
+							href={lp(lang, '/login')}
+							class="inline-flex min-h-9 items-center rounded-lg px-1 text-xs font-bold text-royal transition-colors hover:text-royal-hover hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-royal"
+						>
+							{t(lang, 'unira.forgot')}
+						</a>
 					</div>
-
-					<!-- Password Input -->
-					<div>
-						<div class="flex items-center justify-between mb-1.5">
-							<label for="unira-password" class="block text-sm font-semibold text-slate-700">
-								{t(lang, 'unira.passLabel')}
-							</label>
-							<a href={lp(lang, '/login')} class="text-xs font-semibold text-blue-600 hover:text-blue-700 hover:underline transition-colors">
-								{t(lang, 'unira.forgot')}
-							</a>
-						</div>
-						<div class="relative">
-							<div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400" aria-hidden="true">
-								<i class="fa-solid fa-lock"></i>
-							</div>
-							<input
-								id="unira-password"
-								name="password"
-								type={showPassword ? 'text' : 'password'}
-								placeholder={t(lang, 'unira.passPh')}
-								bind:value={password}
-								required
-								disabled={isLoading}
-								autocomplete="current-password"
-								class="w-full pl-10 pr-11 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all disabled:opacity-60"
-							/>
-							<button
-								type="button"
-								aria-label={showPassword ? t(lang, 'unira.hidePw') : t(lang, 'unira.showPw')}
-								aria-pressed={showPassword}
-								onclick={togglePassword}
-								class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 transition-colors"
-							>
-								<i class="fa-solid {showPassword ? 'fa-eye-slash' : 'fa-eye'}" aria-hidden="true"></i>
-							</button>
-						</div>
+					<div class="group flex h-[52px] items-center gap-3 rounded-2xl border border-mist bg-white px-4 shadow-sm shadow-navy/5 transition-all focus-within:border-royal focus-within:ring-4 focus-within:ring-royal/15">
+						<i class="fa-solid fa-lock shrink-0 text-slate-400 transition-colors group-focus-within:text-royal" aria-hidden="true"></i>
+						<input
+							id="unira-password"
+							name="password"
+							type={showPassword ? 'text' : 'password'}
+							placeholder={t(lang, 'unira.passPh')}
+							bind:value={password}
+							required
+							disabled={isLoading}
+							autocomplete="current-password"
+							aria-invalid={errorMessage ? true : undefined}
+							aria-describedby={errorMessage ? 'unira-error' : undefined}
+							class="min-w-0 flex-1 bg-transparent text-base text-navy outline-none placeholder:text-slate-400 disabled:opacity-60 sm:text-sm"
+						/>
+						<button
+							type="button"
+							aria-label={showPassword ? t(lang, 'unira.hidePw') : t(lang, 'unira.showPw')}
+							aria-pressed={showPassword}
+							disabled={isLoading}
+							onclick={togglePassword}
+							class="-mr-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-ice hover:text-royal focus-visible:outline-2 focus-visible:outline-royal disabled:opacity-60"
+						>
+							<i class="fa-solid {showPassword ? 'fa-eye-slash' : 'fa-eye'}" aria-hidden="true"></i>
+						</button>
 					</div>
-
-					<!-- Submit Button -->
-					<button
-						type="submit"
-						disabled={isLoading}
-						class="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white py-3 px-6 rounded-xl font-bold text-sm transition-all duration-200 shadow-lg shadow-blue-600/25 active:scale-[0.98] disabled:cursor-not-allowed"
-					>
-						{#if isLoading}
-							<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>
-							<span>{t(lang, 'unira.submitting')}</span>
-						{:else}
-							<span>{t(lang, 'unira.submit')}</span>
-							<i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
-						{/if}
-					</button>
-
-					<!-- Divider -->
-					<div class="relative flex py-2 items-center" aria-hidden="true">
-						<div class="flex-grow border-t border-slate-200"></div>
-						<span class="flex-shrink mx-3 text-xs text-slate-400 uppercase tracking-wider font-semibold">{t(lang, 'unira.or')}</span>
-						<div class="flex-grow border-t border-slate-200"></div>
-					</div>
-
-					<!-- Alternative Login Button -->
-					<a
-						href={lp(lang, '/login')}
-						class="w-full flex items-center justify-center gap-2 bg-white hover:bg-slate-50 border border-slate-200 hover:border-slate-300 text-slate-700 py-2.5 px-6 rounded-xl font-semibold text-sm transition-all duration-200 active:scale-[0.98]"
-					>
-						<i class="fa-solid fa-graduation-cap text-blue-600" aria-hidden="true"></i>
-						<span>{t(lang, 'unira.altLogin')}</span>
-					</a>
-				</form>
-			</div>
-
-			<!-- Card Footer -->
-			<div class="px-6 sm:px-8 py-3 bg-slate-50 border-t border-slate-100">
-				<div class="flex items-center justify-center gap-3 text-xs text-slate-500">
-					<span class="flex items-center gap-1">
-						<i class="fa-solid fa-shield-halved text-green-500" aria-hidden="true"></i>
-						{t(lang, 'unira.secure')}
-					</span>
-					<span class="text-slate-300" aria-hidden="true">|</span>
-					<span class="flex items-center gap-1">
-						<i class="fa-solid fa-certificate text-green-500" aria-hidden="true"></i>
-						{t(lang, 'unira.verified')}
-					</span>
 				</div>
+
+				<!-- Submit Button -->
+				<button
+					type="submit"
+					disabled={isLoading}
+					class="group flex h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-royal to-primary px-6 font-heading text-sm font-bold text-white shadow-lg shadow-royal/25 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-royal/30 focus-visible:ring-4 focus-visible:ring-royal/30 focus-visible:outline-none active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-70 disabled:shadow-none disabled:hover:translate-y-0"
+				>
+					{#if isLoading}
+						<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>
+						<span>{t(lang, 'unira.submitting')}</span>
+					{:else}
+						<span>{t(lang, 'unira.submit')}</span>
+						<i class="fa-solid fa-arrow-right transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true"></i>
+					{/if}
+				</button>
+
+				<!-- Divider -->
+				<div class="flex items-center gap-3" aria-hidden="true">
+					<div class="h-px flex-1 bg-mist"></div>
+					<span class="text-xs font-bold tracking-wider text-slate-400 uppercase">{t(lang, 'unira.or')}</span>
+					<div class="h-px flex-1 bg-mist"></div>
+				</div>
+
+				<!-- Alternative Login Button -->
+				<a
+					href={lp(lang, '/login')}
+					class="flex h-[50px] w-full items-center justify-center gap-2 rounded-2xl border border-mist bg-white px-6 text-sm font-bold text-navy transition-all duration-200 hover:border-royal/40 hover:bg-ice/60 focus-visible:ring-4 focus-visible:ring-royal/20 focus-visible:outline-none active:scale-[0.99]"
+				>
+					<i class="fa-solid fa-graduation-cap text-royal" aria-hidden="true"></i>
+					<span>{t(lang, 'unira.altLogin')}</span>
+				</a>
+			</form>
+
+			<div class="mt-6 flex animate-rise flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-xs font-semibold text-slate-500" style="animation-delay:240ms">
+				<span class="flex items-center gap-1.5">
+					<i class="fa-solid fa-shield-halved text-teal-600" aria-hidden="true"></i>
+					{t(lang, 'unira.secure')}
+				</span>
+				<span class="flex items-center gap-1.5">
+					<i class="fa-solid fa-certificate text-teal-600" aria-hidden="true"></i>
+					{t(lang, 'unira.verified')}
+				</span>
+			</div>
+
+			<div class="mt-8 animate-rise text-center" style="animation-delay:300ms">
+				<a
+					href={lp(lang, '/')}
+					class="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-bold text-navy/70 transition-colors hover:text-royal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-royal"
+				>
+					<i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+					{t(lang, 'unira.back')}
+				</a>
+				<p class="mt-1 text-xs text-slate-500">&copy; 2026 Aristoteles Platform Mikrokredensial. {t(lang, 'unira.rights')}</p>
 			</div>
 		</div>
-
-		<!-- Back to Home -->
-		<div class="mt-4 text-center">
-			<a href={lp(lang, '/')} class="inline-flex items-center gap-2 text-sm text-white/70 hover:text-white transition-colors font-medium">
-				<i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
-				{t(lang, 'unira.back')}
-			</a>
-		</div>
-
-		<!-- Footer -->
-		<div class="mt-4 text-center text-xs text-white/50">
-			<p>&copy; 2026 Aristoteles Platform Mikrokredensial. {t(lang, 'unira.rights')}</p>
-		</div>
-	</div>
-</div>
+	</section>
+</main>

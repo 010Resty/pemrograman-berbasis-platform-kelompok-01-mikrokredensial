@@ -85,7 +85,6 @@ before(async () => {
     const [c] = await db.insert(schema.courses).values({
       title,
       description: `Deskripsi ${title} yang cukup panjang untuk validasi minimal tiga puluh karakter.`,
-      level: "Pemula",
       status: "published",
       priceLabel: price === 0 ? "GRATIS" : `Rp${price}`,
       priceNominal: price,
@@ -205,7 +204,6 @@ describe("paket learning path", () => {
       const [c] = await db.insert(schema.courses).values({
         title,
         description: `Deskripsi ${title} yang cukup panjang untuk validasi minimal tiga puluh karakter.`,
-        level: "Pemula",
         status: "published",
         priceLabel: "GRATIS",
         priceNominal: 0,
@@ -220,7 +218,6 @@ describe("paket learning path", () => {
       const [c] = await db.insert(schema.courses).values({
         title,
         description: `Deskripsi ${title} yang cukup panjang untuk validasi minimal tiga puluh karakter.`,
-        level: "Pemula",
         status: "published",
         priceLabel: `Rp${price}`,
         priceNominal: price,
@@ -271,7 +268,6 @@ describe("paket learning path", () => {
       const [c] = await db.insert(schema.courses).values({
         title,
         description: `Deskripsi ${title} yang cukup panjang untuk validasi minimal tiga puluh karakter.`,
-        level: "Pemula",
         status: "published",
         priceLabel: `Rp${price}`,
         priceNominal: price,
@@ -326,7 +322,6 @@ describe("paket learning path", () => {
       const [c] = await db.insert(schema.courses).values({
         title,
         description: `Deskripsi ${title} yang cukup panjang untuk validasi minimal tiga puluh karakter.`,
-        level: "Pemula",
         status: "published",
         priceLabel: `Rp${price}`,
         priceNominal: price,

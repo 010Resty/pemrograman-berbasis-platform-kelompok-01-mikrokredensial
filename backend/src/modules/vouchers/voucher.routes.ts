@@ -1,6 +1,10 @@
 import { Router } from "express";
 import { authenticate, requireRole } from "../../middlewares/auth.middleware";
-import { authOtpLimiter } from "../../middlewares/rate-limit.middleware";
+import {
+  authenticatedReadLimiter,
+  authenticatedWriteLimiter,
+  sensitiveUserLimiter,
+} from "../../middlewares/rate-limit.middleware";
 import {
   createHandler,
   detailHandler,
@@ -14,20 +18,21 @@ import {
 } from "./voucher.controller";
 
 const router = Router();
-const admin = [authenticate, requireRole("admin")];
+const adminRead = [authenticate, requireRole("admin"), authenticatedReadLimiter()];
+const adminWrite = [authenticate, requireRole("admin"), authenticatedWriteLimiter()];
 
-// Penukaran oleh peserta (dibatasi per IP agar kode tidak bisa di-brute-force).
-router.post("/vouchers/redeem", authenticate, authOtpLimiter(), redeemHandler);
+// Penukaran oleh peserta (dibatasi per pengguna agar kode tidak bisa di-brute-force).
+router.post("/vouchers/redeem", authenticate, sensitiveUserLimiter(), redeemHandler);
 // Cek voucher diskon tanpa menghanguskan (untuk kalkulasi total checkout).
-router.post("/vouchers/validate", authenticate, authOtpLimiter(), validateDiscountHandler);
+router.post("/vouchers/validate", authenticate, sensitiveUserLimiter(), validateDiscountHandler);
 
 // Kelola voucher (admin). Daftarkan rute spesifik sebelum :code.
-router.post("/admin/vouchers", ...admin, createHandler);
-router.get("/admin/vouchers", ...admin, listHandler);
-router.get("/admin/vouchers/stats", ...admin, statsHandler);
-router.get("/admin/vouchers/:code/redemptions", ...admin, redemptionsHandler);
-router.post("/admin/vouchers/:code/disable", ...admin, disableHandler);
-router.post("/admin/vouchers/:code/enable", ...admin, enableHandler);
-router.get("/admin/vouchers/:code", ...admin, detailHandler);
+router.post("/admin/vouchers", ...adminWrite, createHandler);
+router.get("/admin/vouchers", ...adminRead, listHandler);
+router.get("/admin/vouchers/stats", ...adminRead, statsHandler);
+router.get("/admin/vouchers/:code/redemptions", ...adminRead, redemptionsHandler);
+router.post("/admin/vouchers/:code/disable", ...adminWrite, disableHandler);
+router.post("/admin/vouchers/:code/enable", ...adminWrite, enableHandler);
+router.get("/admin/vouchers/:code", ...adminRead, detailHandler);
 
 export default router;

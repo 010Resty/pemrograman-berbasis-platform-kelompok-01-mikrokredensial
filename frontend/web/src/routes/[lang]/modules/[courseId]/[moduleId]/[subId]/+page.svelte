@@ -5,7 +5,7 @@
 	import MaterialTypeIcon from '$lib/components/training/atoms/MaterialTypeIcon.svelte';
 	import { getCourseById } from '$lib/data/courses';
 	import { adjacentSubs, locateSubModule, resolveSubModules } from '$lib/data/training';
-	import { locateModule, moduleCredentialId } from '$lib/data/certificates';
+	import { locateModule } from '$lib/data/certificates';
 	import SeoHead from '$lib/components/SeoHead.svelte';
 	import { canonicalPath, altUrls } from '$lib/seo/site';
 	import { lp, type Locale } from '$lib/i18n/locale';
@@ -23,9 +23,6 @@
 	const subIndex = $derived(located?.subIndex ?? -1);
 	const module = $derived(located?.module ?? locatedModule?.module ?? null);
 	const sub = $derived(located?.sub ?? null);
-	const cred = $derived(
-		course && moduleIndex >= 0 ? moduleCredentialId(course.id, moduleIndex) : ''
-	);
 	const nav = $derived(
 		course && moduleId && subId ? adjacentSubs(course, moduleId, subId) : null
 	);
@@ -47,7 +44,7 @@
 		? `Sub-modul ${moduleIndex + 1}.${subIndex + 1}: ${sub.title} — ${course.title}`.slice(0, 60)
 		: 'Sub-modul tidak ditemukan — ARISTOTELES'}
 	description={course && module && sub
-		? `Kumpulan materi Sub-modul ${moduleIndex + 1}.${subIndex + 1} ${sub.title}: ${sub.materials.length} materi, bagian Sertifikat Modul ${moduleIndex + 1}. Masuk untuk belajar.`.slice(0, 160)
+		? `Kumpulan materi Sub-modul ${moduleIndex + 1}.${subIndex + 1} ${sub.title}: ${sub.materials.length} materi, bagian Sertifikat Kursus. Masuk untuk belajar.`.slice(0, 160)
 		: 'Kumpulan materi sub-modul pelatihan ARISTOTELES.'}
 	path={subPath}
 	lang={lang}
@@ -132,7 +129,7 @@
 					<p class="mt-1.5 text-sm leading-relaxed text-slate-600">{sub.description}</p>
 					<p class="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-violet-50 px-3 py-2 text-[11px] font-bold text-violet-800 ring-1 ring-violet-200">
 						<i class="fa-solid fa-award text-amber-500" aria-hidden="true"></i>
-						Bagian dari Sertifikat Modul {moduleIndex + 1} · {cred}
+						Bagian dari Sertifikat Kursus
 					</p>
 				</div>
 				<aside aria-label="Akses materi" class="rounded-2xl border border-slate-200 bg-slate-50/60 p-4">
@@ -157,7 +154,7 @@
 					<span class="ml-1 text-xs font-semibold text-slate-500">· {sub.materials.length} materi berurutan</span>
 				</h2>
 				<p class="mt-1 text-[13px] text-slate-600">
-					Selesaikan materi berurutan — progresnya dihitung menuju Sertifikat Modul {moduleIndex + 1}.
+					Selesaikan materi berurutan — progresnya dihitung menuju Sertifikat Kursus.
 				</p>
 				<ol class="mt-4 divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200/70">
 					{#each sub.materials as m, mi (m.id)}
@@ -198,7 +195,7 @@
 						</a>
 					{:else}
 						<a href={lp(lang, `/modules/${course.id}/${module.id}#sertifikat`)} class="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-amber-400 px-4 py-2.5 text-xs font-bold text-slate-900 hover:bg-amber-300">
-							<i class="fa-solid fa-award" aria-hidden="true"></i> Lihat Sertifikat Modul {moduleIndex + 1}
+							<i class="fa-solid fa-award" aria-hidden="true"></i> Lihat Sertifikat Kursus
 						</a>
 					{/if}
 				</div>

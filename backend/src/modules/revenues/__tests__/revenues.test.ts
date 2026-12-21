@@ -112,7 +112,6 @@ before(async () => {
     title: "Kursus Berbayar Bagi Hasil",
     description: "Deskripsi kursus berbayar untuk uji bagi hasil yang cukup panjang.",
     category: "Bisnis",
-    level: "Pemula",
     duration: "4 Bulan",
     status: "published",
     priceLabel: "Rp200000",

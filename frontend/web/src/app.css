@@ -22,6 +22,9 @@
 		transform: none;
 		transition: none;
 	}
+	.animate-marquee {
+		animation: none;
+	}
 }
 
 /*
@@ -124,6 +127,16 @@
 	--ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
 	--ease-spring: cubic-bezier(0.34, 1.25, 0.4, 1);
 	--animate-rise: rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+	--animate-marquee: marquee 38s linear infinite;
+
+	@keyframes marquee {
+		from {
+			transform: translateX(0);
+		}
+		to {
+			transform: translateX(-50%);
+		}
+	}
 
 	@keyframes rise {
 		from {

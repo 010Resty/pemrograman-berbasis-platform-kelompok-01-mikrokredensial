@@ -85,7 +85,6 @@ export interface Course {
 	image: string;
 	description: string;
 	duration: string;
-	level: string;
 	progress: number;
 	totalMaterials: number;
 	completedMaterials: number;
@@ -137,7 +136,6 @@ export const courses: Course[] = [
 		description:
 			'Kuasai HTML, CSS, JavaScript, dan framework modern untuk membangun antarmuka web yang responsif dan aksesibel.',
 		duration: '8 Minggu',
-		level: 'Pemula',
 		progress: 75,
 		totalMaterials: 12,
 		completedMaterials: 9,
@@ -273,7 +271,6 @@ export const courses: Course[] = [
 		description:
 			'Pelajari perancangan skema, query SQL lanjutan, dan optimasi performa basis data relasional.',
 		duration: '6 Minggu',
-		level: 'Menengah',
 		progress: 100,
 		totalMaterials: 10,
 		completedMaterials: 10,
@@ -354,7 +351,6 @@ export const courses: Course[] = [
 		description:
 			'Memahami model OSI/TCP-IP, subnetting, routing dasar, dan troubleshooting jaringan.',
 		duration: '6 Minggu',
-		level: 'Pemula',
 		progress: 45,
 		totalMaterials: 8,
 		completedMaterials: 4,
@@ -433,7 +429,6 @@ export const courses: Course[] = [
 		description:
 			'Prinsip CIA triad, threat modeling, hardening sistem, dan respons insiden untuk pemula.',
 		duration: '5 Minggu',
-		level: 'Pemula',
 		progress: 0,
 		totalMaterials: 6,
 		completedMaterials: 0,
@@ -516,7 +511,6 @@ export const courses: Course[] = [
 		description:
 			'Dari preprocessing data hingga regresi, klasifikasi, dan evaluasi model dengan Python.',
 		duration: '10 Minggu',
-		level: 'Menengah',
 		progress: 30,
 		totalMaterials: 14,
 		completedMaterials: 4,
@@ -637,7 +631,6 @@ export const courses: Course[] = [
 		description:
 			'Proses, memori, filesystem Linux, scripting shell, dan administrasi server dasar.',
 		duration: '6 Minggu',
-		level: 'Menengah',
 		progress: 100,
 		totalMaterials: 8,
 		completedMaterials: 8,
@@ -707,7 +700,6 @@ export const courses: Course[] = [
 		description:
 			'Showcase pelatihan kompleks: 8 modul → 37 sub-modul → 161 materi. Dari setup, frontend, backend, DevOps, hingga capstone dan persiapan kerja.',
 		duration: '16 Minggu',
-		level: 'Pemula–Lanjutan',
 		progress: 28,
 		totalMaterials: 161,
 		completedMaterials: 45,
@@ -1645,7 +1637,6 @@ export const courses: Course[] = [
 		description:
 			'Belajar berpikir analitik, mengolah data dengan Python dan Pandas, lalu menyajikannya dalam dashboard interaktif dan cerita data yang meyakinkan.',
 		duration: '6 Minggu',
-		level: 'Pemula–Menengah',
 		progress: 0,
 		totalMaterials: 14,
 		completedMaterials: 0,

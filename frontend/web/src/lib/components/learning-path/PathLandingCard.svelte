@@ -43,8 +43,9 @@
 </script>
 
 <article
-	class="group relative flex flex-col overflow-hidden rounded-2xl border border-mist bg-white transition-all duration-200 hover:-translate-y-1 hover:border-teal/50 hover:shadow-xl hover:shadow-slate-900/10"
+	class="group relative flex flex-col overflow-hidden rounded-2xl border border-mist bg-white transition-all duration-200 hover:-translate-y-1 hover:border-violet-300 hover:shadow-xl hover:shadow-violet-900/10"
 >
+	<div class="h-1.5 bg-gradient-to-r from-violet-600 via-teal-500 to-blue-600" aria-hidden="true"></div>
 	<div class="relative overflow-hidden" aria-hidden="true">
 		<img
 			src={coverImage || coverFallback}
@@ -54,7 +55,7 @@
 			decoding="async"
 		/>
 		<span
-			class={`absolute top-3 left-3 rounded-md px-3 py-1 font-heading text-xs font-bold text-white uppercase ${isFree ? 'bg-teal' : 'bg-abyss'}`}
+			class={`absolute top-3 left-3 rounded-md px-3 py-1 font-heading text-xs font-bold text-white uppercase ${isFree ? 'bg-teal-600' : 'bg-abyss'}`}
 		>
 			{isFree ? freeBadge : priceLabel}
 		</span>
@@ -76,7 +77,7 @@
 		{#if groups.length > 0}
 			<ul class="mt-3 space-y-2">
 				{#each groups as g (g.title)}
-					<li class="rounded-xl border border-violet-100 bg-violet-50/60 p-2.5">
+					<li class="rounded-xl border border-violet-200 bg-violet-50/70 p-2.5">
 						<p class="flex items-center gap-1.5 text-xs font-bold text-slate-800">
 							<i class="fa-solid fa-code-branch text-[11px] text-violet-500" aria-hidden="true"></i>
 							<span class="truncate">{g.title}</span>

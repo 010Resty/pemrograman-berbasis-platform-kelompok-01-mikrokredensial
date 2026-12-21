@@ -2,6 +2,9 @@ import {
   mysqlTable,
   varchar,
   int,
+  bigint,
+  double,
+  char,
   boolean,
   timestamp,
   date,
@@ -161,14 +164,13 @@ export const instructorInvitations = mysqlTable(
 
 // Profil kursus sesuai halaman katalog/detail frontend
 // (routes/modules, user/semua-kursus, instruktur/kursusku/tambah):
-// judul, kategori, level, durasi, deskripsi, sampul, harga, periode,
+// judul, kategori, durasi, deskripsi, sampul, harga, periode,
 // hasil belajar (outcomes), syarat (requirements), dan alat (tools).
 export const courses = mysqlTable("courses", {
   id: int("id").autoincrement().primaryKey(),
   title: varchar("title", { length: 255 }).notNull(),
   description: text("description"),
   category: varchar("category", { length: 100 }),
-  level: varchar("level", { length: 50 }).notNull().default("Pemula"),
   duration: varchar("duration", { length: 100 }),
   image: varchar("image", { length: 500 }),
   status: mysqlEnum("status", ["draft", "published", "archived"])
@@ -261,6 +263,72 @@ export const courseInstructors = mysqlTable(
       table.courseId,
       table.isActive
     ),
+  })
+);
+
+// Pengajuan penerbitan kursus: instruktur (pengampu/pembuat) meminta,
+// admin menyetujui (kursus jadi published) atau menolak (wajib alasan).
+// Satu antrean pending per kursus; setelah ditolak boleh diajukan ulang.
+export const coursePublishRequests = mysqlTable(
+  "course_publish_requests",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    courseId: int("course_id")
+      .notNull()
+      .references(() => courses.id, {
+        onDelete: "cascade",
+        onUpdate: "cascade",
+      }),
+    requestedBy: int("requested_by").references(() => users.id, {
+      onDelete: "set null",
+      onUpdate: "cascade",
+    }),
+    // Catatan instruktur saat mengajukan (opsional, mis. "materi sudah lengkap").
+    note: varchar("note", { length: 500 }),
+    status: mysqlEnum("status", ["pending", "approved", "rejected"])
+      .notNull()
+      .default("pending"),
+    decidedBy: int("decided_by").references(() => users.id, {
+      onDelete: "set null",
+      onUpdate: "cascade",
+    }),
+    decidedAt: timestamp("decided_at"),
+    // Alasan keputusan admin (wajib saat menolak).
+    decidedNote: varchar("decided_note", { length: 500 }),
+    // Kapan instruktur melihat keputusan (NULL = belum dibaca; badge nav).
+    seenAt: timestamp("seen_at"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+  },
+  (table) => ({
+    publishRequestStatusIdx: index("course_publish_requests_status_idx").on(
+      table.status
+    ),
+    publishRequestCourseIdx: index("course_publish_requests_course_idx").on(
+      table.courseId
+    ),
+    // Antrean "pengajuanku" per instruktur.
+    publishRequestByIdx: index("course_publish_requests_by_idx").on(
+      table.requestedBy
+    ),
+  })
+);
+
+// Bucket rate limiting bersama (multi-instance) — hanya bila RATE_LIMIT_STORE=db.
+// Kunci selalu hasil SHA-256 (bucketKey char 64), tidak pernah identifier mentah.
+export const rateLimitCounters = mysqlTable(
+  "rate_limit_counters",
+  {
+    bucketKey: char("bucket_key", { length: 64 }).primaryKey(),
+    windowStart: bigint("window_start", { mode: "number" }).notNull(),
+    prevCount: int("prev_count").notNull().default(0),
+    currCount: int("curr_count").notNull().default(0),
+    tokens: double("tokens").notNull().default(0),
+    lastRefill: bigint("last_refill", { mode: "number" }).notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+  },
+  (table) => ({
+    rateLimitWindowIdx: index("rate_limit_counters_window_idx").on(table.windowStart),
   })
 );
 
@@ -1030,7 +1098,7 @@ export const certificates = mysqlTable(
     // Snapshot nama penerima saat terbit; ganti nama profil tak mengubahnya.
     recipientName: varchar("recipient_name", { length: 100 }).notNull(),
     // Arsip persyaratan saat kelayakan diverifikasi (audit Tahap 3).
-    // Sertifikat kursus (moduleId NULL): materials kosong + courseModules.
+    // Sertifikat kursus (moduleId NULL): materials agregat + courseModules per modul.
     requirementsSnapshot: json("requirements_snapshot").$type<{
       evaluatedAt: string;
       materials: Array<{
@@ -1039,11 +1107,7 @@ export const certificates = mysqlTable(
         type: string;
         state: string;
       }>;
-      courseModules?: Array<{
-        moduleId: number;
-        title: string;
-        certificateCode: string;
-      }>;
+      courseModules?: Array<{ moduleId: number; title: string; eligible: boolean }>;
     }>(),
     // issued = berlaku; revoked = dicabut pengelola; superseded = modul
     // yang digantikan sertifikat kursus (disembunyikan dari daftar).

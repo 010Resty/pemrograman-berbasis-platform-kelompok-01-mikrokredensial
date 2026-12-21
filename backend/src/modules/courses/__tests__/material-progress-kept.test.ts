@@ -53,7 +53,6 @@ before(async () => {
     title: "Kursus Uji K-08 Cukup Panjang",
     description: "Deskripsi kursus uji K-08 yang cukup panjang.",
     category: "Pengembangan Web",
-    level: "Pemula",
     duration: "4 Bulan",
     status: "published",
     priceLabel: "GRATIS",

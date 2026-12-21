@@ -210,7 +210,6 @@ export const listMyEnrollments = async (userId: number, limit = 200) => {
       title: courses.title,
       description: courses.description,
       category: courses.category,
-      level: courses.level,
       duration: courses.duration,
       image: courses.image,
       statusCourse: courses.status,

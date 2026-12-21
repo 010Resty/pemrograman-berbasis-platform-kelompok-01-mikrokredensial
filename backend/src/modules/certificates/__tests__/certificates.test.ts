@@ -14,10 +14,11 @@ import * as schema from "../../../db/schema";
 import app from "../../../app";
 
 /**
- * Tahap 3 — Sertifikat per modul.
+ * Sertifikat level kursus: hanya terbit bila SEMUA modul bermateri tuntas
+ * (gate per tipe). Tidak ada lagi sertifikat per modul.
  * Uji integrasi HTTP penuh melawan database tes TERPISAH
  * (`aristoteles_test_b6`), TIDAK PERNAH menyentuh database live.
- * Mencakup: kelayakan per-tipe materi, penerbitan idempoten + snapshot nama,
+ * Mencakup: kelayakan per kursus, penerbitan idempoten + snapshot nama,
  * verifikasi publik minimal, pencabutan + audit, isolasi peran, dan
  * penerbitan bersamaan (concurrency).
  *
@@ -162,7 +163,6 @@ before(async () => {
     title: "Kursus Sertifikat Uji Cukup Panjang",
     description: "Deskripsi kursus sertifikat uji yang cukup panjang.",
     category: "Pengembangan Web",
-    level: "Pemula",
     duration: "4 Bulan",
     status: "published",
     priceLabel: "GRATIS",
@@ -277,24 +277,48 @@ after(async () => {
   }
 });
 
-describe("kelayakan & penerbitan", () => {
-  it("status s1 eligible; sertifikat sudah terbit otomatis + manual 200 idempoten", async () => {
+describe("kelayakan & penerbitan kursus", () => {
+  it("status s1: modul A tuntas tapi modul B kurang → belum eligible", async () => {
     const st = await api<{
       eligible: boolean;
-      requirements: Array<{ state: string }>;
+      failReasons: string[];
+      modules: Array<{ moduleId: number; title: string; eligible: boolean }>;
       certificate: { id: number; code: string } | null;
-    }>("GET", `/api/v1/me/modules/${ids.mod}/certificate-status`, tokens.s1);
+    }>("GET", `/api/v1/me/courses/${ids.course}/certificate-status`, tokens.s1);
     assert.equal(st.http, 200);
+    assert.equal(st.json.data.eligible, false);
+    assert.ok(st.json.data.failReasons.length >= 1);
+    assert.equal(st.json.data.certificate, null);
+    const mods = new Map(st.json.data.modules.map((m) => [m.moduleId, m.eligible]));
+    assert.equal(mods.get(ids.mod), true);
+    assert.equal(mods.get(ids.modB), false);
+
+    // Klaim manual ikut menolak: kursus belum tuntas.
+    const claim = await api("POST", `/api/v1/courses/${ids.course}/certificate`, tokens.s1, {});
+    assert.equal(claim.http, 403);
+    assert.equal(claim.json.code, "NOT_ELIGIBLE");
+  });
+  it("s1 tuntaskan modul B → sertifikat kursus terbit otomatis", async () => {
+    const p = await api<{ completed: boolean; certificateIssued: boolean }>(
+      "POST",
+      `/api/v1/materials/${ids.matB1}/progress`,
+      tokens.s1
+    );
+    assert.equal(p.http, 200, JSON.stringify(p.json));
+    assert.equal(p.json.data.certificateIssued, true);
+
+    const st = await api<{
+      eligible: boolean;
+      certificate: { id: number; code: string } | null;
+    }>("GET", `/api/v1/me/courses/${ids.course}/certificate-status`, tokens.s1);
     assert.equal(st.json.data.eligible, true);
-    assert.ok(st.json.data.requirements.every((r) => ["selesai", "lulus"].includes(r.state)));
-    // Auto-issue saat gradePassed di fixture: sertifikat sudah ada.
-    assert.ok(st.json.data.certificate, "sertifikat s1 harus sudah terbit otomatis");
+    assert.ok(st.json.data.certificate, "sertifikat kursus s1 harus sudah terbit otomatis");
     certCodeS1 = st.json.data.certificate.code;
 
     // Jalur manual setelah auto-issue: 200 baris tunggal yang sama.
     const issue = await api<{ id: number; code: string; recipientName: string }>(
       "POST",
-      `/api/v1/modules/${ids.mod}/certificate`,
+      `/api/v1/courses/${ids.course}/certificate`,
       tokens.s1,
       { displayName: "Siswa Satu Tercetak" }
     );
@@ -303,7 +327,7 @@ describe("kelayakan & penerbitan", () => {
 
     const again = await api<{ id: number; code: string }>(
       "POST",
-      `/api/v1/modules/${ids.mod}/certificate`,
+      `/api/v1/courses/${ids.course}/certificate`,
       tokens.s1,
       {}
     );
@@ -313,66 +337,69 @@ describe("kelayakan & penerbitan", () => {
     assert.equal(rows.filter((r) => r.userId === ids.s1).length, 1);
   });
 
-  it("jalur manual + displayName untuk data lama (tanpa auto-issue)", async () => {
-    // Sisip progres langsung via DB: mensimulasikan baris era pra-otomatis
-    // sehingga auto-issue tidak terpicu dan jalur manual teruji.
-    await db.insert(schema.progress).values({ userId: ids.s2, materialId: ids.matB1 });
-    const issue = await api<{ id: number; code: string; recipientName: string }>(
-      "POST",
-      `/api/v1/modules/${ids.modB}/certificate`,
-      tokens.s2,
-      { displayName: "Siswa Dua Tercetak" }
-    );
-    assert.equal(issue.http, 201);
-    assert.match(issue.json.data.code, /^ATS-\d{4}-[0-9A-F]{8}$/);
-    assert.equal(issue.json.data.recipientName, "Siswa Dua Tercetak");
-
-    // Snapshot nama: ubah profil tidak mengubah sertifikat terbit.
-    await db.update(schema.users).set({ name: "Nama Baru Diubah" }).where(eq(schema.users.id, ids.s2));
-    const mine = await api<Array<{ recipientName: string; moduleId: number }>>(
-      "GET",
-      "/api/v1/me/certificates",
-      tokens.s2
-    );
-    const row = mine.json.data.find((c) => c.moduleId === ids.modB);
-    assert.ok(row);
-    assert.equal(row.recipientName, "Siswa Dua Tercetak");
-  });
-
-  it("s2 belum layak: 403 NOT_ELIGIBLE + alasan; s3 tanpa progres pun 403", async () => {
+  it("s2 belum layak: 403 NOT_ELIGIBLE + alasan", async () => {
     const st = await api<{ eligible: boolean; failReasons: string[] }>(
       "GET",
-      `/api/v1/me/modules/${ids.mod}/certificate-status`,
+      `/api/v1/me/courses/${ids.course}/certificate-status`,
       tokens.s2
     );
     assert.equal(st.json.data.eligible, false);
-    assert.ok(st.json.data.failReasons.length >= 2);
+    assert.ok(st.json.data.failReasons.length >= 1);
     const issue = await api(
       "POST",
-      `/api/v1/modules/${ids.mod}/certificate`,
+      `/api/v1/courses/${ids.course}/certificate`,
       tokens.s2,
       {}
     );
     assert.equal(issue.http, 403);
     assert.equal(issue.json.code, "NOT_ELIGIBLE");
-    assert.ok((issue.json.failReasons ?? []).length > 0);
+  });
 
+  it("s2 lengkap (terakhir via DB) lalu manual 201 + snapshot nama", async () => {
+    const subS2 = await completeAll(tokens.s2, "siswa2@uji.io");
+    await gradePassed(tokens.teacher, subS2);
+    // Materi terakhir disisip langsung via DB agar auto-issue tidak terpicu
+    // dan jalur manual 201 teruji.
+    await db.insert(schema.progress).values({ userId: ids.s2, materialId: ids.matB1 });
+    const issue = await api<{ id: number; code: string; recipientName: string }>(
+      "POST",
+      `/api/v1/courses/${ids.course}/certificate`,
+      tokens.s2,
+      { displayName: "Siswa Dua Tercetak" }
+    );
+    assert.equal(issue.http, 201, JSON.stringify(issue.json));
+    assert.match(issue.json.data.code, /^ATS-\d{4}-[0-9A-F]{8}$/);
+    assert.equal(issue.json.data.recipientName, "Siswa Dua Tercetak");
+
+    // Snapshot nama: ubah profil tidak mengubah sertifikat terbit.
+    await db.update(schema.users).set({ name: "Nama Baru Diubah" }).where(eq(schema.users.id, ids.s2));
+    const mine = await api<Array<{ recipientName: string; moduleId: number | null }>>(
+      "GET",
+      "/api/v1/me/certificates",
+      tokens.s2
+    );
+    const row = mine.json.data.find((c) => c.moduleId === null);
+    assert.ok(row);
+    assert.equal(row.recipientName, "Siswa Dua Tercetak");
+  });
+
+  it("s3 tanpa progres pun 403; 401 tanpa token; kursus hilang 404", async () => {
     const s3 = await api(
       "POST",
-      `/api/v1/modules/${ids.mod}/certificate`,
+      `/api/v1/courses/${ids.course}/certificate`,
       tokens.s3,
       {}
     );
     assert.equal(s3.http, 403);
-  });
+    assert.equal(s3.json.code, "NOT_ELIGIBLE");
+    assert.ok((s3.json.failReasons ?? []).length > 0);
 
-  it("401 tanpa token; modul hilang 404", async () => {
     assert.equal(
-      (await api("POST", `/api/v1/modules/${ids.mod}/certificate`)).http,
+      (await api("POST", `/api/v1/courses/${ids.course}/certificate`)).http,
       401
     );
     assert.equal(
-      (await api("POST", "/api/v1/modules/999999/certificate", tokens.s1, {})).http,
+      (await api("POST", "/api/v1/courses/999999/certificate", tokens.s1, {})).http,
       404
     );
   });
@@ -393,13 +420,13 @@ describe("unduh PDF", () => {
   }
 
   async function s1CertId(): Promise<number> {
-    const mine = await api<Array<{ id: number; moduleId: number }>>(
+    const mine = await api<Array<{ id: number; moduleId: number | null }>>(
       "GET",
       "/api/v1/me/certificates",
       tokens.s1
     );
-    const row = mine.json.data.find((c) => c.moduleId === ids.mod);
-    assert.ok(row, "sertifikat s1 harus ada");
+    const row = mine.json.data.find((c) => c.moduleId === null);
+    assert.ok(row, "sertifikat kursus s1 harus ada");
     return row.id;
   }
 
@@ -477,8 +504,8 @@ describe("kelola instruktur & pencabutan", () => {
       tokens.teacher
     );
     assert.equal(all.http, 200);
-    // s1 + s4 terbit otomatis di fixture; s2 terbit manual di uji snapshot.
-    assert.equal(all.json.data.total, 3);
+    // s1 terbit otomatis + s2 terbit manual di atas; s4 belum (modul B kurang).
+    assert.equal(all.json.data.total, 2);
 
     const outsider = await api<{ items: unknown[]; total: number }>(
       "GET",
@@ -493,7 +520,7 @@ describe("kelola instruktur & pencabutan", () => {
       `/api/v1/instructor/certificates?courseId=${ids.course}&status=issued`,
       tokens.teacher
     );
-    assert.equal(filtered.json.data.total, 3);
+    assert.equal(filtered.json.data.total, 2);
 
     const wrongScope = await api(
       "GET",
@@ -513,17 +540,17 @@ describe("kelola instruktur & pencabutan", () => {
     assert.ok("requirementsSnapshot" in (detail.json.data as object));
   });
 
-  it("eligibility per peserta: s1 terbit, s2 belum, s3 belum", async () => {
+  it("eligibility per peserta: s1/s2 terbit, s3/s4 belum", async () => {
     const eg = await api<{
       items: Array<{ userId: number; status: string }>;
-    }>("GET", `/api/v1/instructor/modules/${ids.mod}/eligibility`, tokens.teacher);
+    }>("GET", `/api/v1/instructor/courses/${ids.course}/eligibility`, tokens.teacher);
     assert.equal(eg.http, 200);
     const byId = new Map(eg.json.data.items.map((e) => [e.userId, e.status]));
     assert.equal(byId.get(ids.s1), "sudah_terbit");
-    assert.equal(byId.get(ids.s2), "belum_memenuhi");
+    assert.equal(byId.get(ids.s2), "sudah_terbit");
     assert.equal(byId.get(ids.s3), "belum_memenuhi");
-    // s4 lengkap dan langsung terbit otomatis di fixture.
-    assert.equal(byId.get(ids.s4), "sudah_terbit");
+    // s4 hanya tuntas modul A (modul B kurang) → belum memenuhi.
+    assert.equal(byId.get(ids.s4), "belum_memenuhi");
   });
 
   it("revoke: alasan wajib + audit; verify tunjukkan dicabut; ganda 409", async () => {
@@ -592,7 +619,7 @@ describe("kelola instruktur & pencabutan", () => {
     // Terbit ulang setelah dicabut ditolak.
     const reissue = await api(
       "POST",
-      `/api/v1/modules/${ids.mod}/certificate`,
+      `/api/v1/courses/${ids.course}/certificate`,
       tokens.s1,
       {}
     );
@@ -608,15 +635,32 @@ describe("kelola instruktur & pencabutan", () => {
   });
 });
 
-describe("concurrency penerbitan", () => {
-  it("2 request paralel s4 (sudah terbit otomatis): keduanya 200, tetap 1 baris", async () => {
+describe("concurrency penerbitan kursus", () => {
+  it("2 request paralel s4 (baru tuntas): keduanya 200, tetap 1 baris", async () => {
+    // Lengkapi modul B s4 via dua progres paralel → satu pemicu menerbitkan,
+    // satunya idempoten; total tetap 1 baris kursus.
     const [a, b] = await Promise.all([
-      api<{ code: string }>("POST", `/api/v1/modules/${ids.mod}/certificate`, tokens.s4, {}),
-      api<{ code: string }>("POST", `/api/v1/modules/${ids.mod}/certificate`, tokens.s4, {}),
+      api<{ completed: boolean; certificateIssued: boolean }>(
+        "POST",
+        `/api/v1/materials/${ids.matB1}/progress`,
+        tokens.s4
+      ),
+      api<{ completed: boolean; certificateIssued: boolean }>(
+        "POST",
+        `/api/v1/materials/${ids.matB1}/progress`,
+        tokens.s4
+      ),
     ]);
     assert.equal(a.http, 200);
     assert.equal(b.http, 200);
-    assert.equal(a.json.data.code, b.json.data.code);
+    const certs = await api<Array<{ id: number; moduleId: number | null; status: string }>>(
+      "GET",
+      "/api/v1/me/certificates",
+      tokens.s4
+    );
+    assert.equal(certs.json.data.length, 1);
+    assert.equal(certs.json.data[0]?.moduleId, null);
+    assert.equal(certs.json.data[0]?.status, "issued");
     const rows = await db.select().from(schema.certificates);
     assert.equal(rows.filter((r) => r.userId === ids.s4).length, 1);
   });

@@ -231,7 +231,6 @@ describe("satu instruktur aktif per course", () => {
     const [cc] = await db.insert(schema.courses).values({
       title: "Course Tanpa Instruktur Uji Publish",
       description: "Deskripsi kursus valid yang cukup panjang untuk lolos validasi tiga puluh karakter.",
-      level: "Pemula",
       status: "published",
       priceLabel: "GRATIS",
       priceNominal: 0,

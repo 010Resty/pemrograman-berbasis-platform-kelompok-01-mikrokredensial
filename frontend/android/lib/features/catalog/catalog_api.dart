@@ -7,7 +7,6 @@ class PublicCourse {
     required this.title,
     this.description,
     this.category,
-    this.level = 'Pemula',
     this.image,
     this.priceLabel = '',
     this.priceNominal = 0,
@@ -18,7 +17,6 @@ class PublicCourse {
   final String title;
   final String? description;
   final String? category;
-  final String level;
   final String? image;
   final String priceLabel;
   final int priceNominal;
@@ -31,7 +29,6 @@ class PublicCourse {
         'title': title,
         'description': description,
         'category': category,
-        'level': level,
         'image': image,
         'priceLabel': priceLabel,
         'priceNominal': priceNominal,
@@ -46,7 +43,6 @@ class PublicCourse {
       title: '${m['title'] ?? ''}',
       description: m['description'] as String?,
       category: m['category'] as String?,
-      level: '${m['level'] ?? 'Pemula'}',
       image: m['image'] as String?,
       priceLabel: '${m['priceLabel'] ?? ''}',
       priceNominal: asInt(m['priceNominal']),
@@ -61,7 +57,6 @@ class CourseDetail extends PublicCourse {
     required super.title,
     super.description,
     super.category,
-    super.level = 'Pemula',
     super.image,
     super.priceLabel = '',
     super.priceNominal = 0,
@@ -76,7 +71,6 @@ class CourseDetail extends PublicCourse {
         title: c.title,
         description: c.description,
         category: c.category,
-        level: c.level,
         image: c.image,
         priceLabel: c.priceLabel,
         priceNominal: c.priceNominal,
@@ -187,16 +181,13 @@ class CatalogApi {
 
   final ApiClient _api;
 
-  Future<List<PublicCourse>> list({String? q, String? category, String? level}) async {
+  Future<List<PublicCourse>> list({String? q, String? category}) async {
     final params = <String>['limit=100'];
     if (q != null && q.trim().isNotEmpty) {
       params.add('q=${Uri.encodeQueryComponent(q.trim())}');
     }
     if (category != null && category.isNotEmpty) {
       params.add('category=${Uri.encodeQueryComponent(category)}');
-    }
-    if (level != null && level.isNotEmpty) {
-      params.add('level=${Uri.encodeQueryComponent(level)}');
     }
     final data = await _api.get<List<Object?>>(
       '/courses?${params.join('&')}',

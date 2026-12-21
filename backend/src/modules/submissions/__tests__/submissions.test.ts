@@ -125,7 +125,6 @@ before(async () => {
       title,
       description: `Deskripsi ${title} yang cukup panjang untuk validasi.`,
       category: "Pengembangan Web",
-      level: "Pemula",
       duration: "4 Bulan",
       status,
       priceLabel: "GRATIS",

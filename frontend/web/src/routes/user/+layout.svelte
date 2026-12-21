@@ -182,7 +182,6 @@
 				{ label: 'Dashboard', icon: 'fa-house', href: '/user' },
 				{ label: 'Kursusku', icon: 'fa-book-open', href: '/user/kursusku', badge: courseBadge },
 				{ label: 'Learning Path', icon: 'fa-route', href: '/user/paths' },
-				{ label: 'Semua Kursus', icon: 'fa-layer-group', href: '/user/semua-kursus' },
 				{ label: 'Riwayat Pembayaran', icon: 'fa-money-bill-transfer', href: '/user/pembayaran', badge: pendingPayments > 0 ? String(pendingPayments) : undefined },
 				{ label: 'Sertifikat', icon: 'fa-award', href: '/user/sertifikat', badge: certBadge }
 			]
@@ -357,7 +356,7 @@
 												? pp.pathId !== null && pp.pathId !== undefined
 													? `/user/pembayaran/path/${pp.pathId}`
 													: `/user/pembayaran/${pp.courseId}`
-												: '/user/semua-kursus'}
+												: '/user/paths'}
 											class="flex items-start gap-2.5 rounded-lg px-3 py-2 text-sm text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-600"
 											onclick={closeNotifMenu}
 										>
@@ -376,7 +375,7 @@
 												? rp.pathId !== null && rp.pathId !== undefined
 													? `/user/pembayaran/path/${rp.pathId}`
 													: `/user/pembayaran/${rp.courseId}`
-												: '/user/semua-kursus'}
+												: '/user/paths'}
 											class="flex items-start gap-2.5 rounded-lg px-3 py-2 text-sm text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-600"
 											onclick={closeNotifMenu}
 										>

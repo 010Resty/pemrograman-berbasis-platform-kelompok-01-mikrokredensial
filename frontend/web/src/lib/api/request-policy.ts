@@ -11,6 +11,7 @@ export type RequestFailureKind =
 	| 'unauthorized' // HTTP 401: token hilang/kedaluwarsa/tidak valid
 	| 'forbidden' // HTTP 403: peran/izin ditolak — sesi TIDAK dicabut
 	| 'timeout' // batas waktu terlampaui — sesi TIDAK dicabut, tanpa retry
+	| 'rate_limited' // HTTP 429: limiter server — sesi TIDAK dicabut, tanpa silent-refresh
 	| 'network' // httpStatus 0: backend tidak terjangkau
 	| 'server' // HTTP 5xx: kesalahan server
 	| 'other'; // selain itu (400/404/dll atau bentuk tak dikenal)
@@ -29,8 +30,22 @@ export function classifyRequestError(err: unknown): RequestFailureKind {
 	if (status === 0) return 'network';
 	if (status === 401) return 'unauthorized';
 	if (status === 403) return 'forbidden';
+	if (status === 429) return 'rate_limited';
 	if (status >= 500) return 'server';
 	return 'other';
+}
+
+/**
+ * Parse header `Retry-After` menjadi milidetik. Menerima detik maupun
+ * tanggal HTTP; nilai tak valid → null. Hasil dibatasi ≥ 0.
+ */
+export function parseRetryAfterMs(value: string | null | undefined, now = Date.now()): number | null {
+	if (!value) return null;
+	const secs = Number.parseInt(value.trim(), 10);
+	if (Number.isFinite(secs)) return Math.max(0, secs * 1000);
+	const at = Date.parse(value);
+	if (Number.isFinite(at)) return Math.max(0, at - now);
+	return null;
 }
 
 /** Bangun nilai header Authorization — null bila tanpa token (request publik). */

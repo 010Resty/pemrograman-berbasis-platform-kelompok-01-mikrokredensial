@@ -142,7 +142,7 @@
 			<i class="fa-solid fa-triangle-exclamation mb-3 text-3xl text-amber-500" aria-hidden="true"></i>
 			<h1 class="text-xl font-bold text-slate-900">Sertifikat tidak ditemukan</h1>
 			<p class="mt-1 text-sm text-slate-500">
-				Mungkin milik akun lain atau sudah digantikan sertifikat kursus.
+				Mungkin milik akun lain atau sudah tidak berlaku.
 			</p>
 			<a
 				href={resolve('/user/sertifikat')}

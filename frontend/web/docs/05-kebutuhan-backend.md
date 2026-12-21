@@ -30,8 +30,8 @@
 
 ## Sertifikat (K-05) [Terpenuhi]
 
-- Backend: gate per-tipe (biasa=progres, kuis=lulus, tugas=lulus) + terbit otomatis + idempoten + level kursus (`moduleId NULL`, supersede modul) + PDF malas + QR + verify publik + revoke terminal 409.
-- Frontend: daftar + kartu + unduh + verify + badge + lightbox; instruktur: ringkasan/eligibility/riwayat/cabut.
+- Backend: gate per-tipe (biasa=progres, kuis=lulus, tugas=lulus) agregat seluruh modul + terbit otomatis satu sertifikat kursus + idempoten + PDF malas + QR + verify publik + revoke terminal 409 (tanpa sertifikat per modul; baris lama jadi riwayat).
+- Frontend: daftar + kartu + unduh + verify + badge + lightbox; instruktur: ringkasan/eligibility/riwayat per kursus + cabut.
 
 ## Materi berubah (K-08) [Terpenuhi]
 

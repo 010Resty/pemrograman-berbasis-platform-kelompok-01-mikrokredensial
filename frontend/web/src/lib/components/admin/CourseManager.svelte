@@ -39,7 +39,6 @@
 
 	/** Kategori resmi dari server (dikelola admin di /admin/kategori); fallback bila offline. */
 	let CATEGORIES = $state<string[]>([...FALLBACK_CATEGORIES]);
-	const LEVELS = ['Pemula', 'Menengah', 'Lanjutan'];
 	const PERIODS = [
 		{ value: 'upcoming', label: 'Mendatang' },
 		{ value: 'ongoing', label: 'Berjalan' },
@@ -49,7 +48,6 @@
 	interface CourseFormState {
 		title: string;
 		category: string;
-		level: string;
 		duration: string;
 		description: string;
 		cover: string;
@@ -104,7 +102,6 @@
 	/* --- State form tambah --- */
 	let cTitle = $state('');
 	let cCategory = $state('');
-	let cLevel = $state('Pemula');
 	let cDuration = $state('');
 	let cDescription = $state('');
 	let cCover = $state('');
@@ -117,7 +114,6 @@
 	/* --- State form ubah --- */
 	let eTitle = $state('');
 	let eCategory = $state('');
-	let eLevel = $state('Pemula');
 	let eDuration = $state('');
 	let eDescription = $state('');
 	let eCover = $state('');
@@ -170,7 +166,6 @@
 		// Kategori opsional (kosong = belum dikategorikan, dilengkapi kemudian).
 		// Bila diisi wajib pilih dari daftar resmi server.
 		if (f.category && !CATEGORIES.includes(f.category)) return 'Pilih kategori yang valid.';
-		if (f.level && !LEVELS.includes(f.level)) return 'Pilih level yang valid.';
 		// Durasi opsional; bila diisi 1–36 bulan.
 		if (f.duration.trim()) {
 			const durationMonths = Number(f.duration);
@@ -206,14 +201,14 @@
 
 	function buildPayload(f: CourseFormState): CreateCourseInput {
 		// Buat cepat: hanya judul + deskripsi yang wajib; lainnya opsional.
-		// Kosong = jangan kirim (server pakai default: kategori NULL, level Pemula,
+		// Kosong = jangan kirim (server pakai default: kategori NULL,
 		// duration NULL, period upcoming, startMonth NULL, price 0, outcomes/tools []).
+		// Level kesulitan tidak dikirim: kedalaman course ditentukan posisinya di Learning Path.
 		const payload: CreateCourseInput = {
 			title: f.title.trim(),
 			description: f.description.trim()
 		};
 		if (f.category.trim()) payload.category = f.category.trim();
-		if (f.level.trim()) payload.level = f.level.trim();
 		if (f.duration.trim()) payload.durationMonths = Number(f.duration);
 		if (f.cover.trim()) payload.coverUrl = f.cover.trim();
 		if (f.period.trim()) payload.period = f.period.trim() as 'upcoming' | 'ongoing' | 'ended';
@@ -230,7 +225,6 @@
 		return {
 			title: cTitle,
 			category: cCategory,
-			level: cLevel,
 			duration: cDuration,
 			description: cDescription,
 			cover: cCover,
@@ -246,7 +240,6 @@
 		return {
 			title: eTitle,
 			category: eCategory,
-			level: eLevel,
 			duration: eDuration,
 			description: eDescription,
 			cover: eCover,
@@ -384,7 +377,6 @@
 	function resetCreateForm(): void {
 		cTitle = '';
 		cCategory = '';
-		cLevel = 'Pemula';
 		cDuration = '';
 		cDescription = '';
 		cCover = '';
@@ -473,7 +465,6 @@
 			const d = await fetchCourseDetail(id);
 			eTitle = d.title;
 			eCategory = d.category ?? '';
-			eLevel = d.level;
 			const m = /^(\d+)/.exec(d.duration ?? '');
 			eDuration = m ? m[1] : '';
 			eDescription = d.description ?? '';
@@ -612,21 +603,6 @@
 </script>
 
 <div>
-	<div class="flex flex-wrap items-center justify-between gap-2">
-		<div>
-			<h2 class="flex items-center gap-2 text-sm font-bold text-slate-900">
-				<i class="fa-solid fa-layer-group text-blue-600" aria-hidden="true"></i> Kelola Course
-			</h2>
-			<p class="mt-0.5 text-xs text-slate-500">
-				Tambah, ubah, hapus, dan tugaskan pengampu. Hanya admin yang bisa menambah/menghapus
-				Course; guru mengelola isi (modul &amp; materi) di Course yang menjadi tanggung jawabnya.
-			</p>
-		</div>
-		<button type="button" bind:this={addBtn} onclick={openAdd} class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-bold text-white shadow-lg shadow-emerald-600/25 transition-colors hover:bg-emerald-700 focus-visible:outline-2 focus-visible:outline-emerald-600">
-			<i class="fa-solid fa-plus" aria-hidden="true"></i> Buat Kursus
-		</button>
-	</div>
-
 	{#if notice}
 		<p
 			role="status"
@@ -661,6 +637,9 @@
 				</button>
 			{/each}
 		</div>
+		<button type="button" bind:this={addBtn} onclick={openAdd} class="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-bold text-white shadow-lg shadow-emerald-600/25 transition-colors hover:bg-emerald-700 focus-visible:outline-2 focus-visible:outline-emerald-600 lg:ml-auto">
+			<i class="fa-solid fa-plus" aria-hidden="true"></i> Buat Kursus
+		</button>
 	</div>
 
 	{#if loading}
@@ -791,14 +770,6 @@
 								<option value="">Pilih…</option>
 								{#each CATEGORIES as cat (cat)}
 									<option value={cat}>{cat}</option>
-								{/each}
-							</select>
-						</div>
-						<div>
-							<label for="course-level" class="mb-1 block text-xs font-bold text-slate-700">Level <span class="font-medium text-slate-400">(opsional)</span></label>
-							<select id="course-level" bind:value={cLevel} class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 focus:border-emerald-500 focus:outline-none">
-								{#each LEVELS as lv (lv)}
-									<option value={lv}>{lv}</option>
 								{/each}
 							</select>
 						</div>
@@ -948,10 +919,6 @@
 								<dd class="mt-0.5 font-bold text-slate-900">{dc.category ?? '—'}</dd>
 							</div>
 							<div>
-								<dt class="text-[10px] font-bold tracking-widest text-slate-400 uppercase">Level</dt>
-								<dd class="mt-0.5 font-bold text-slate-900">{dc.level}</dd>
-							</div>
-							<div>
 								<dt class="text-[10px] font-bold tracking-widest text-slate-400 uppercase">Durasi</dt>
 								<dd class="mt-0.5 font-bold text-slate-900">{dc.duration ?? '—'}</dd>
 							</div>
@@ -1080,14 +1047,6 @@
 										<option value="">Pilih…</option>
 										{#each CATEGORIES as cat (cat)}
 											<option value={cat}>{cat}</option>
-										{/each}
-									</select>
-								</div>
-								<div>
-									<label for="edit-course-level" class="mb-1 block text-xs font-bold text-slate-700">Level</label>
-									<select id="edit-course-level" bind:value={eLevel} class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 focus:border-emerald-500 focus:outline-none">
-										{#each LEVELS as lv (lv)}
-											<option value={lv}>{lv}</option>
 										{/each}
 									</select>
 								</div>

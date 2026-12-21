@@ -13,9 +13,9 @@ import * as schema from "../../../db/schema";
 import app from "../../../app";
 
 /**
- * Penerbitan otomatis sertifikat: selesai progres / lulus kuis / lulus tugas
- * langsung menerbitkan sertifikat modul bila seluruh syarat terpenuhi —
- * tanpa klik tombol terbit manual. Uji integrasi HTTP penuh melawan
+ * Penerbitan otomatis sertifikat kursus: seluruh kursus tuntas
+ * (semua modul bermateri) langsung menerbitkan satu sertifikat kursus —
+ * tanpa tombol terbit manual. Uji integrasi HTTP penuh melawan
  * database tes TERPISAH (`aristoteles_test_cert_auto`), TIDAK PERNAH
  * menyentuh database live.
  *
@@ -104,7 +104,6 @@ before(async () => {
     title: "Kursus Oto Uji Cukup Panjang",
     description: "Deskripsi kursus oto uji yang cukup panjang.",
     category: "Pengembangan Web",
-    level: "Pemula",
     duration: "4 Bulan",
     status: "published",
     priceLabel: "GRATIS",
@@ -178,7 +177,7 @@ after(async () => {
   }
 });
 
-describe("penerbitan otomatis saat syarat modul lengkap", () => {
+describe("penerbitan otomatis saat kursus tuntas", () => {
   it("progres sebagian tidak menerbitkan apa pun", async () => {
     const p = await api<{ completed: boolean; certificateIssued: boolean }>(
       "POST",
@@ -191,21 +190,19 @@ describe("penerbitan otomatis saat syarat modul lengkap", () => {
     assert.equal(certs.length, 0);
   });
 
-  it("progres terakhir melengkapi modul → sertifikat langsung terbit", async () => {
+  it("modul A tuntas tapi modul B kurang → tetap tidak terbit", async () => {
     const p = await api<{ completed: boolean; certificateIssued: boolean }>(
       "POST",
       `/api/v1/materials/${ids.matA2}/progress`,
       tokens.s1
     );
     assert.equal(p.http, 200, JSON.stringify(p.json));
-    assert.equal(p.json.data.certificateIssued, true);
+    assert.equal(p.json.data.certificateIssued, false);
     const certs = await myCertificates(tokens.s1);
-    assert.equal(certs.length, 1);
-    assert.equal(certs[0]?.moduleId, ids.modA);
-    assert.equal(certs[0]?.status, "issued");
+    assert.equal(certs.length, 0);
   });
 
-  it("modul satu materi terbit dalam sekali progres; idempoten", async () => {
+  it("materi terakhir menuntaskan kursus → sertifikat kursus terbit; idempoten", async () => {
     const p = await api<{ completed: boolean; certificateIssued: boolean }>(
       "POST",
       `/api/v1/materials/${ids.matB1}/progress`,
@@ -223,8 +220,6 @@ describe("penerbitan otomatis saat syarat modul lengkap", () => {
     assert.equal(again.json.data.certificateIssued, false);
 
     const certs = await myCertificates(tokens.s1);
-    // Fase B: kedua modul tuntas → sertifikat kursus terbit otomatis,
-    // sertifikat modul disupersede (sembunyi dari daftar).
     assert.equal(certs.length, 1);
     assert.equal(certs[0]?.moduleId, null);
     assert.equal(certs[0]?.status, "issued");

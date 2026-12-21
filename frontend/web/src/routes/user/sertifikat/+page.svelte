@@ -115,7 +115,7 @@
 		title="Sertifikat"
 		description={loading
 			? 'Memuat daftar sertifikat Anda…'
-			: `${certificates.length} sertifikat diterbitkan untuk Anda. Sertifikat terbit otomatis setelah seluruh syarat modul terpenuhi.`}
+			: `${certificates.length} sertifikat diterbitkan untuk Anda. Sertifikat terbit otomatis setelah seluruh kursus tuntas.`}
 	/>
 
 	<!-- Summary banner -->
@@ -130,7 +130,7 @@
 				<p class="text-lg font-bold" aria-live="polite">
 					{loading ? 'Memuat…' : `${certificates.length} Sertifikat Diterbitkan`}
 				</p>
-				<p class="text-sm text-blue-100">Sertifikat modul terbit per modul; saat kursus tuntas digantikan satu sertifikat kursus.</p>
+				<p class="text-sm text-blue-100">Satu sertifikat per kursus yang tuntas; terbit otomatis oleh sistem.</p>
 			</div>
 		</div>
 		<span
@@ -170,7 +170,7 @@
 			<EmptyState
 				icon="fa-award"
 				title="Belum ada sertifikat yang terbit"
-				description="Sertifikat terbit otomatis per modul setelah seluruh materi wajib selesai serta kuis dan tugas wajib terpenuhi. Selesaikan kursus Anda untuk membuka sertifikasi."
+				description="Sertifikat terbit otomatis per kursus setelah seluruh materi wajib selesai serta kuis dan tugas wajib terpenuhi. Selesaikan kursus Anda untuk membuka sertifikasi."
 			>
 				{#snippet actions()}
 					<a

@@ -22,8 +22,8 @@
 	import { fetchQuizBest } from '$lib/api/quiz';
 	import { fetchTaskStatus } from '$lib/api/submissions';
 	import {
-		fetchMyModuleCertificateStatus,
-		type MyModuleCertificateStatus
+		fetchMyCourseCertificateStatus,
+		type MyCourseCertificateStatus
 	} from '$lib/api/certificates';
 	import { BackendRequestError } from '$lib/api/backend';
 	import { toast } from '$lib/stores/toast.svelte';
@@ -126,15 +126,19 @@
 	let serverUpcoming = $state(false);
 	let quizPassedByMat = $state<Record<string, boolean>>({});
 	let taskByMat = $state<Record<string, { submitted: boolean; passed: boolean; waiting: boolean }>>({});
-	let certByModule = $state<
-		Record<string, { eligible: boolean; code: string | null; failReasons: string[] }>
-	>({});
+	/** Kelayakan sertifikat level kursus (satu-satunya sertifikat yang terbit). */
+	let courseCert = $state<{
+		eligible: boolean;
+		code: string | null;
+		failReasons: string[];
+		modules: Array<{ moduleId: number; title: string; eligible: boolean }>;
+	} | null>(null);
 	let loadSeq = 0;
 
 	/**
 	 * Peta kebutuhan API halaman ini → backend (semua sudah ada):
 	 * detail + tree kurikulum, progres milik sendiri, status akses,
-	 * nilai terbaik kuis, status tugas, kelayakan sertifikat per modul.
+	 * nilai terbaik kuis, status tugas, kelayakan sertifikat per kursus.
 	 * Gagal total → error + coba lagi (tidak ada sukses palsu).
 	 * 404 backend → fallback data lokal berlabel (jalur lama tetap jalan).
 	 */
@@ -164,7 +168,7 @@
 			const taskIds = mats
 				.filter((t) => normalizeMaterialType(t.type) === 'tugas')
 				.map((t) => Number(t.id));
-			const [quizBests, taskStats, certStats] = await Promise.all([
+			const [quizBests, taskStats, certStatus] = await Promise.all([
 				Promise.all(
 					quizIds.map((mid) =>
 						// Teruskan konteks Path bila ada agar gate backend konsisten (tetap kompat tanpa param).
@@ -178,12 +182,9 @@
 						)
 					)
 				),
-				Promise.all(
-					tree.map((m) =>
-						fetchMyModuleCertificateStatus(Number(m.id)).catch(
-							(): MyModuleCertificateStatus | null => null
-						)
-					)
+				// Kelayakan sertifikat kursus (satu panggilan untuk seluruh kursus).
+				fetchMyCourseCertificateStatus(id).catch(
+					(): MyCourseCertificateStatus | null => null
 				)
 			]);
 			if (my !== loadSeq) return;
@@ -205,16 +206,14 @@
 				};
 			});
 			taskByMat = ts;
-			const cs: Record<string, { eligible: boolean; code: string | null; failReasons: string[] }> = {};
-			tree.forEach((m, i) => {
-				const s = certStats[i];
-				cs[m.id] = {
-					eligible: s?.eligible ?? false,
-					code: s?.certificate?.code ?? null,
-					failReasons: s?.failReasons ?? []
-				};
-			});
-			certByModule = cs;
+			courseCert = certStatus
+				? {
+						eligible: certStatus.eligible,
+						code: certStatus.certificate?.code ?? null,
+						failReasons: certStatus.failReasons,
+						modules: certStatus.modules
+					}
+				: null;
 			phase = 'ready';
 		} catch (e) {
 			if (my !== loadSeq) return;
@@ -232,7 +231,7 @@
 				serverUpcoming = false;
 				quizPassedByMat = {};
 				taskByMat = {};
-				certByModule = {};
+				courseCert = null;
 				phase = 'ready';
 				return;
 			}
@@ -503,7 +502,7 @@
 					Lanjut ke Pembayaran · {meta.price}
 				</a>
 				<a
-					href="/user/semua-kursus"
+					href="/user/paths"
 					class="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 px-5 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50"
 				>
 					<i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Kembali ke Katalog
@@ -558,7 +557,7 @@
 					Materi Terkunci
 				</span>
 				<a
-					href="/user/semua-kursus"
+					href="/user/paths"
 					class="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 px-5 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600"
 				>
 					<i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Kembali ke Katalog
@@ -604,7 +603,6 @@
 				></div>
 				<div class="relative flex flex-wrap gap-2 p-4 pb-2 sm:px-6">
 					<span class="rounded-full bg-blue-600 px-3 py-1 text-[11px] font-bold text-white uppercase">{course.category}</span>
-					<span class="rounded-full bg-white/20 px-3 py-1 text-[11px] font-bold text-white uppercase backdrop-blur">{course.level}</span>
 					<span class="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-bold text-white uppercase backdrop-blur">
 						<i class="fa-solid fa-circle-play" aria-hidden="true"></i>
 						{prog.percent}% selesai
@@ -738,6 +736,36 @@
 				Kurikulum ({stats.moduleCount} Modul · {stats.subModuleCount} Sub-modul)
 			</h2>
 			<p class="text-xs text-slate-500">Ikuti modul berurutan — {prog.done}/{prog.total} materi selesai ({prog.percent}%).</p>
+			{#if mode === 'server' && courseCert}
+				{#if courseCert.code}
+					<div class="mt-3 flex flex-col gap-2 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 sm:flex-row sm:items-center sm:justify-between" role="status">
+						<p class="flex items-start gap-2.5 text-[13px]">
+							<span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-white" aria-hidden="true">
+								<i class="fa-solid fa-award"></i>
+							</span>
+							<span>
+								<strong class="block font-extrabold text-slate-900">Sertifikat kursus terbit</strong>
+								<span class="block text-[11px] text-slate-600">Kode <span class="font-mono font-bold text-slate-800">{courseCert.code}</span> — kursus ini tuntas.</span>
+							</span>
+						</p>
+						<a href="/user/sertifikat" class="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-[11px] font-bold text-white hover:bg-emerald-700">
+							<i class="fa-solid fa-download text-[10px]" aria-hidden="true"></i> Lihat sertifikat
+						</a>
+					</div>
+				{:else if courseCert.failReasons.length > 0}
+					<div class="mt-3 rounded-2xl border border-amber-200 bg-amber-50/70 p-4" role="status">
+						<p class="flex items-start gap-2.5 text-[13px]">
+							<span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-400 text-slate-900" aria-hidden="true">
+								<i class="fa-solid fa-award"></i>
+							</span>
+							<span>
+								<strong class="block font-extrabold text-slate-900">Sertifikat kursus belum terbit</strong>
+								<span class="block text-[11px] text-slate-600">{courseCert.failReasons[0]}</span>
+							</span>
+						</p>
+					</div>
+				{/if}
+			{/if}
 		</div>
 
 		{#if view.length === 0}
@@ -764,8 +792,8 @@
 				{#each view as { mod, moduleIndex, subs } (mod.id)}
 					{@const mProg = moduleProgress(mod, (id) => doneMaterials.has(id))}
 					{@const modOpen = searching ? true : openModules.has(mod.id)}
-					{@const cert = certByModule[mod.id]}
-					{@const modComplete = mode === 'server' ? !!(cert?.eligible || cert?.code) : (mProg.done === mProg.total && mProg.total > 0)}
+					{@const srvModDone = mode === 'server' ? courseCert?.modules.find((m) => m.moduleId === Number(mod.id))?.eligible : undefined}
+					{@const modComplete = mode === 'server' ? (srvModDone ?? (mProg.done === mProg.total && mProg.total > 0)) : (mProg.done === mProg.total && mProg.total > 0)}
 					{@const qStat = quizStatsFor(mod)}
 					{@const tStat = taskStatsFor(mod)}
 					{@const missingMateri = mProg.total - mProg.done}
@@ -849,34 +877,43 @@
 										</span>
 										<span>
 											<strong class="block text-[13px] font-extrabold text-slate-900">
-												{#if modComplete}
-													Sertifikat Modul {moduleIndex + 1} terbuka
+												{#if mode === 'server' && courseCert?.code}
+													Sertifikat kursus terbuka
+												{:else if modComplete}
+													Modul {moduleIndex + 1} tuntas
 												{:else}
-													Sertifikat Modul {moduleIndex + 1}
+													Modul {moduleIndex + 1}
 												{/if}
 											</strong>
 											<span class="block text-[11px] text-slate-600">
-												Kode <span class="font-mono font-bold text-slate-800">{mode === 'server' ? (cert?.code ?? 'Belum terbit') : moduleCredentialId(course.id, moduleIndex)}</span>
-												· {mProg.done}/{mProg.total} materi
+												{#if mode === 'server'}
+													{#if courseCert?.code}Kode <span class="font-mono font-bold text-slate-800">{courseCert.code}</span> · {/if}{mProg.done}/{mProg.total} materi
+												{:else}
+													Kode <span class="font-mono font-bold text-slate-800">{moduleCredentialId(course.id, moduleIndex)}</span> · {mProg.done}/{mProg.total} materi
+												{/if}
 											</span>
 										</span>
 									</p>
-									{#if modComplete}
+									{#if mode === 'server' && courseCert?.code}
 										<a
 											href="/user/sertifikat"
 											class="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-[11px] font-bold text-white hover:bg-emerald-700"
 										>
 											<i class="fa-solid fa-download text-[10px]" aria-hidden="true"></i> Lihat sertifikat
 										</a>
-									{:else}
+									{:else if !modComplete}
 										<span class="text-[11px] font-bold text-amber-700">
-											{#if mode === 'server' && cert && cert.failReasons.length > 0}{cert.failReasons[0]}{:else}Tuntaskan {mProg.total - mProg.done} materi lagi{/if}
+											Tuntaskan {mProg.total - mProg.done} materi lagi
+										</span>
+									{:else}
+										<span class="text-[11px] font-bold text-emerald-700">
+											Menunggu modul lain tuntas untuk sertifikat kursus
 										</span>
 									{/if}
 								</div>
 								<div
 									class="mb-2.5 rounded-xl border border-slate-200 bg-white px-3.5 py-3"
-									aria-label={`Status persyaratan sertifikat Modul ${moduleIndex + 1}`}
+									aria-label={`Status penyelesaian Modul ${moduleIndex + 1}`}
 								>
 									<p class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] font-extrabold text-slate-900">
 										Status persyaratan
@@ -915,7 +952,7 @@
 										</p>
 									{:else}
 										<p class="mt-1.5 text-[12px] font-bold text-slate-600">
-											{#if mode === 'server'}Memenuhi syarat menurut data server. Sertifikat modul diterbitkan otomatis oleh sistem.{:else}Belum dapat diverifikasi. Data lokal tampak lengkap, tetapi penerbitan resmi
+											{#if mode === 'server'}Modul ini tuntas menurut data server. Sertifikat kursus terbit otomatis setelah seluruh modul tuntas.{:else}Belum dapat diverifikasi. Data lokal tampak lengkap, tetapi penerbitan resmi
 											membutuhkan validasi server, nilai terbaik kuis, dan status kelulusan tugas
 											yang belum tersedia di sini.{/if}
 										</p>

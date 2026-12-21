@@ -47,7 +47,6 @@ class _StudentDashboardState extends State<StudentDashboard> {
   int _certCount = 0;
   CourseProgress? _continueProgress;
   MyEnrollment? _continueCourse;
-  String? _continueLevel;
   List<PublicCourse> _recommended = [];
   List<ActivityItem> _recent = [];
   bool _loading = true;
@@ -90,19 +89,10 @@ class _StudentDashboardState extends State<StudentDashboard> {
       final feed = results[2] as List<ActivityItem>;
       final reco = results[3] as List<PublicCourse>;
       CourseProgress? cont;
-      String? level;
       MyEnrollment? first;
       if (enrollments.isNotEmpty) {
         first = enrollments.first;
-        // Dua request ini independen satu sama lain: jalan bersamaan.
-        final contF = loadCourseProgress(widget.api, first.courseId);
-        final levelF = CatalogApi(widget.api)
-            .detail(first.courseId)
-            .then<String?>((d) => d.level)
-            .catchError((_) => null);
-        final both = await Future.wait<dynamic>([contF, levelF]);
-        cont = both[0] as CourseProgress?;
-        level = both[1] as String?;
+        cont = await loadCourseProgress(widget.api, first.courseId);
       }
       try {
         if (!mounted) return;
@@ -116,7 +106,6 @@ class _StudentDashboardState extends State<StudentDashboard> {
           _recommended = reco.take(5).toList();
           _continueCourse = first;
           _continueProgress = cont;
-          _continueLevel = level;
           _offline = false;
         });
       } finally {
@@ -476,13 +465,6 @@ class _StudentDashboardState extends State<StudentDashboard> {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: AppText.section),
-            if (_continueLevel != null)
-              Padding(
-                padding:
-                    const EdgeInsets.only(top: AppSpacing.xs),
-                child: Text(_continueLevel!,
-                    style: AppText.small),
-              ),
             const SizedBox(height: AppSpacing.sm),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -614,7 +596,6 @@ class _StudentDashboardState extends State<StudentDashboard> {
     return CourseCard(
       title: c.title,
       categoryLabel: c.category,
-      levelLabel: c.level,
       imageUrl: img,
       priceLabel: c.isFree ? '' : c.priceLabel,
       isFree: c.isFree,

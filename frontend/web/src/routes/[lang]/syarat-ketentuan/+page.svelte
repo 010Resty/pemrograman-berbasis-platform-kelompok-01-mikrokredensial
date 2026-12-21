@@ -68,7 +68,7 @@
 			title: '6. Akses Materi dan Sertifikat',
 			body: [
 				'Kursus yang telah lunas memberikan akses selamanya sesuai status penerbitan kursus, kecuali kursus dihentikan karena alasan operasional atau hukum.',
-				'Sertifikat diterbitkan per modul apabila seluruh syarat kelulusan modul terpenuhi, serta satu sertifikat tingkat kursus setelah seluruh modul tuntas.',
+				'Satu sertifikat diterbitkan per kursus apabila seluruh modul tuntas (materi selesai, kuis lulus, tugas lulus).',
 				'Kelulusan dinilai berdasarkan ketentuan tiap kursus (kuis, tugas, dan rubrik penilaian) dan tidak dapat dinegosiasikan di luar mekanisme yang tersedia.'
 			]
 		},
@@ -277,10 +277,10 @@
 				<i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Kebijakan Pengembalian Dana
 			</a>
 			<a
-				href="/user/semua-kursus"
+				href="/user/paths"
 				class="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-bold text-white transition hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600"
 			>
-				<i class="fa-solid fa-layer-group" aria-hidden="true"></i> Jelajahi Kursus
+				<i class="fa-solid fa-route" aria-hidden="true"></i> Jelajahi Roadmap
 			</a>
 		</div>
 	</div>

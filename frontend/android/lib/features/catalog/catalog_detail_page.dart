@@ -123,8 +123,7 @@ class _CatalogDetailPageState extends State<CatalogDetailPage> {
         children: [
           Text(c.title, style: AppText.title.copyWith(fontSize: 20)),
           const SizedBox(height: AppSpacing.xs),
-          Text('${c.category ?? 'Umum'} · ${c.level}',
-              style: AppText.caption),
+          Text(c.category ?? 'Umum', style: AppText.caption),
           const SizedBox(height: AppSpacing.sm),
           Text(
             c.isFree ? 'GRATIS' : c.priceLabel,

@@ -10,7 +10,7 @@
 - **Belajar peserta**: 6 tipe materi via `MaterialRenderer`; kuis (skor/terbaik/riwayat server); tugas (proxy 502-jujur, status server, revisi tanpa batas); progres persisten + auto-issue sertifikat; K-04/K-07 sesuai (kunci hanya dalam sub-modul).
 - **Pembayaran DOKU**: antrean → QR PNG + countdown → polling 5 dtk (jeda saat hidden) + banner offline + auto-refresh sekali → webhook grant; kwitansi HTML; salin nominal.
 - **Voucher**: kelola admin + tukar atomik + validasi tanpa hangus + statistik 1-query + detail/riwayat; error backend ditampilkan + retry.
-- **Sertifikat**: daftar + kartu + unduh PDF + QR/verify publik + badge status; instruktur: ringkasan, tab eligibility/riwayat + paginasi, kelayakan per modul/peserta, cabut beralasan (`ModalShell`).
+- **Sertifikat**: daftar + kartu + unduh PDF + QR/verify publik + badge status; instruktur: ringkasan, tab eligibility/riwayat per kursus + paginasi, kelayakan per kursus/peserta, cabut beralasan.
 - **Penilaian**: agregat 1 request (`review-queue?courseId=`) + paginasi; rubrik 3 kriteria + keputusan wajib eksplisit + unduh per-baris; antrean review terpusat.
 - **Undangan**: daftar/buat/batal/kirim-ulang + aktivasi via backend + email SMTP otomatis; token sekali-tampil + peringatan salin.
 - **Laporan admin**: tab Ringkasan/Tren/Per kursus, filter tanggal + Kursus ID tervalidasi, paginasi server, CSV + peringatan 100 baris, diagram aksesibel (teks + aria-label).
@@ -43,7 +43,7 @@
 - K-02 nilai terbaik + riwayat persisten — backend simpan tiap percobaan + `GET .../quiz-best` (MAX, lulus bertahan) + riwayat; agregat SQL; `QuizMaterial` tampilkan terbaik.
 - K-03 voucher resmi sekali pakai anti-race — admin kelola via backend (disable/enable, riwayat); Personal 1 akun 1x pakai + penukaran atomik; diskon hangus saat bayar disetujui; statistik 1-query.
 - K-04 materi biasa selesai via Berikutnya — `markDone` + progres server; tidak meluluskan kuis/tugas.
-- K-05 gate sertifikat otomatis — terbit otomatis per modul + kursus (supersede modul); daftar backend + unduh PDF + verifikasi publik + QR; cabut beralasan + 409 terbit ulang.
+- K-05 gate sertifikat otomatis — satu sertifikat terbit otomatis per kursus yang tuntas (agregat seluruh modul bermateri); daftar backend + unduh PDF + verifikasi publik + QR; cabut beralasan + 409 terbit ulang.
 - K-06 rubrik + riwayat tugas backend — kumpul ulang tanpa batas; rata-rata 3 kriteria dihitung server; riwayat + status menempel; keputusan eksplisit di UI.
 - K-07 modul independen — server tidak kunci antar-modul; aplikasi kunci hanya dalam sub-modul sama.
 - K-08 versi materi + pengulangan selektif — `expectedUpdatedAt` + 409 + audit + `GET /materials/:id/changes`; progres tidak terhapus; editor tampilkan riwayat.

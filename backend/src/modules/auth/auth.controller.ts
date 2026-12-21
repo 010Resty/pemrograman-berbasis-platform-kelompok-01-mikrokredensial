@@ -136,7 +136,7 @@ export const login = async (
   next: NextFunction
 ) => {
   try {
-    const result = await loginUser(req.body);
+    const result = await loginUser(req.body, req.ip ?? "unknown");
 
     res.status(200).json({
       status: "success",

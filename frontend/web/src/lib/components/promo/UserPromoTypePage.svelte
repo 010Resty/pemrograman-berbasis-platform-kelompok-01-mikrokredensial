@@ -127,10 +127,10 @@
 			>
 				{#snippet actions()}
 					<a
-						href={resolve('/user/semua-kursus')}
+						href={resolve('/user/paths')}
 						class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600"
 					>
-						Lihat Semua Kursus <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+						Lihat Roadmap <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
 					</a>
 				{/snippet}
 			</EmptyState>

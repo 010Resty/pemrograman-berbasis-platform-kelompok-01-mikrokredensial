@@ -1,4 +1,5 @@
 import { apiRequest } from './backend';
+import { cachedGet, invalidateCache } from './cache';
 import { getAccessToken, handlePrivateRequestError } from '$lib/stores/auth.svelte';
 
 function req<T>(path: string, options: { method?: string; body?: unknown } = {}): Promise<T> {
@@ -16,6 +17,7 @@ export interface PathSummary {
 	coverImage: string | null;
 	status: 'draft' | 'published' | 'archived';
 	version: number;
+	builderMode: 'legacy' | 'staged';
 	publishedAt: string | null;
 	priceLabel: string;
 	priceNominal: number;
@@ -59,7 +61,10 @@ export interface PathOption {
 }
 
 export async function fetchPaths(): Promise<{ paths: PathSummary[] }> {
-	return req('/learning-paths');
+	// Anonim: cache 60 dtk agar SSR/hydration berulang tidak menembus limiter publik.
+	// Bertoken: selalu segar (admin melihat draft juga).
+	if (getAccessToken()) return req('/learning-paths');
+	return cachedGet('paths:public', 60_000, () => req('/learning-paths'));
 }
 
 export async function fetchPathDetail(id: number): Promise<{
@@ -68,20 +73,38 @@ export async function fetchPathDetail(id: number): Promise<{
 	edges: PathEdge[];
 	groups: PathGroup[];
 	options: PathOption[];
+	/** Jumlah enrollment Path (konteks admin sebelum pulihkan arsip). */
+	enrollmentCount?: number;
 }> {
 	return req(`/learning-paths/${id}`);
 }
 
-export async function createPath(input: { slug: string; title: string; description?: string; coverImage?: string; priceNominal?: number }): Promise<{ id: number }> {
+export async function createPath(input: { slug: string; title: string; description?: string; coverImage?: string; priceNominal?: number; builderMode?: 'legacy' | 'staged' }): Promise<{ id: number }> {
 	return req('/admin/paths', { method: 'POST', body: input });
 }
 
 export async function publishPath(id: number): Promise<unknown> {
-	return req(`/admin/paths/${id}/publish`, { method: 'POST' });
+	const out = await req(`/admin/paths/${id}/publish`, { method: 'POST' });
+	invalidateCache('paths:');
+	return out;
 }
 
 export async function archivePath(id: number): Promise<unknown> {
-	return req(`/admin/paths/${id}/archive`, { method: 'POST' });
+	const out = await req(`/admin/paths/${id}/archive`, { method: 'POST' });
+	invalidateCache('paths:');
+	return out;
+}
+
+export async function unarchivePath(id: number): Promise<unknown> {
+	const out = await req(`/admin/paths/${id}/unarchive`, { method: 'POST' });
+	invalidateCache('paths:');
+	return out;
+}
+
+export async function deletePath(id: number): Promise<unknown> {
+	const out = await req(`/admin/paths/${id}`, { method: 'DELETE' });
+	invalidateCache('paths:');
+	return out;
 }
 
 export async function patchPath(

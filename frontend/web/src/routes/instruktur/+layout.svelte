@@ -11,6 +11,7 @@
 	import { useBadgePolling } from '$lib/stores/badge-poll.svelte';
 	import { fetchCertificateSummary } from '$lib/api/certificates';
 	import { fetchMyPromoProposals } from '$lib/api/promos';
+	import { fetchMyPublishRequests } from '$lib/api/publish-requests';
 	import { fileUrl } from '$lib/api/courses';
 	import { untrack } from 'svelte';
 
@@ -67,8 +68,9 @@
 	let promoBadge = $state<string | undefined>(undefined);
 	let pendingReviews = $state(0);
 	let promoUnread = $state(0);
+	let publishUnread = $state(0);
 
-	const notifCount = $derived(pendingReviews + promoUnread);
+	const notifCount = $derived(pendingReviews + promoUnread + publishUnread);
 	const notifLabel = $derived(
 		notifCount > 0 ? `${notifCount} hal perlu perhatian — buka Notifikasi` : 'Notifikasi'
 	);
@@ -77,10 +79,11 @@
 		// Badge bell boleh basi ≤45 dtk; keputusan promo/nilai memicu refresh eksplisit.
 		const BELL_MS = 45_000;
 		try {
-			const [dashboard, summary, myProposals] = await Promise.all([
+			const [dashboard, summary, myProposals, myPublish] = await Promise.all([
 				cachedGet('bell:ins:dash', BELL_MS, () => fetchInstructorDashboard()),
 				cachedGet('bell:ins:certs', BELL_MS, () => fetchCertificateSummary()),
-				cachedGet('bell:ins:promos', BELL_MS, () => fetchMyPromoProposals().catch((): [] => []))
+				cachedGet('bell:ins:promos', BELL_MS, () => fetchMyPromoProposals().catch((): [] => [])),
+				cachedGet('bell:ins:publish', BELL_MS, () => fetchMyPublishRequests().catch((): [] => []))
 			]);
 			courseBadge = String(dashboard.totals.activeCourses);
 			reviewBadge = String(dashboard.totals.pendingReviews);
@@ -88,6 +91,7 @@
 			certBadge = String(summary.issuedActiveCount);
 			promoUnread = myProposals.filter((p) => p.status !== 'pending' && !p.seenAt).length;
 			promoBadge = promoUnread > 0 ? String(promoUnread) : undefined;
+			publishUnread = myPublish.filter((r) => r.status !== 'pending' && !r.seenAt).length;
 		} catch {
 			// Abaikan: navigasi tetap jalan tanpa badge.
 		}
@@ -293,6 +297,20 @@
 											<span>
 												<span class="block font-semibold text-slate-800">{promoUnread} keputusan promo baru</span>
 												<span class="block text-xs text-slate-500">Lihat di halaman Promo — hilang setelah dibuka.</span>
+											</span>
+										</a>
+									{/if}
+									{#if publishUnread > 0}
+										<a
+											role="menuitem"
+											href={resolve('/instruktur/kursusku')}
+											class="flex items-start gap-2.5 rounded-lg px-3 py-2 text-sm text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-600"
+											onclick={closeNotifMenu}
+										>
+											<i class="fa-solid fa-rocket mt-0.5 w-4 text-center text-blue-500" aria-hidden="true"></i>
+											<span>
+												<span class="block font-semibold text-slate-800">{publishUnread} keputusan penerbitan baru</span>
+												<span class="block text-xs text-slate-500">Lihat di Kursusku — hilang setelah dibuka.</span>
 											</span>
 										</a>
 									{/if}

@@ -20,7 +20,6 @@
 		title: string;
 		description: string | null;
 		category: string | null;
-		level: string;
 		duration: string | null;
 		image: string | null;
 		priceNominal: number;
@@ -109,7 +108,6 @@
 				title: e.title,
 				description: e.description,
 				category: e.category,
-				level: e.level,
 				duration: e.duration,
 				image: e.image,
 				priceNominal: e.priceNominal,
@@ -195,10 +193,10 @@
 	>
 		{#snippet actions()}
 			<a
-				href={resolve('/user/semua-kursus')}
+				href={resolve('/user/paths')}
 				class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600"
 			>
-				<i class="fa-solid fa-layer-group" aria-hidden="true"></i> Semua Kursus
+				<i class="fa-solid fa-route" aria-hidden="true"></i> Learning Path
 			</a>
 		{/snippet}
 	</PageHeader>
@@ -419,7 +417,7 @@
 								</a>
 							</h2>
 							<p class="mt-1 text-xs text-slate-500">
-								{course.level} · Terdaftar: {formatDate(course.enrolledAt)}
+								Terdaftar: {formatDate(course.enrolledAt)}
 							</p>
 							<p
 								class="mt-1.5 inline-flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-slate-500"

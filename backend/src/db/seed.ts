@@ -646,7 +646,6 @@ async function seedDemoCourse(): Promise<void> {
       description:
         "Kursus contoh untuk uji coba: 3 modul, 6 sub-modul, 10 materi (video, bacaan, audio, foto, kuis, tugas). Gratis dan langsung terbuka agar semua alur belajar bisa dicoba.",
       category: "Pengembangan Web",
-      level: "Pemula",
       duration: "3 Minggu",
       image:
         "https://images.unsplash.com/photo-1542831371-29b0f74f9713?auto=format&fit=crop&w=600&q=80",

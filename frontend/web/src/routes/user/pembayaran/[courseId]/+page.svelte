@@ -531,7 +531,7 @@
 			<h1 class="text-xl font-bold text-slate-900">Pelatihan tidak ditemukan</h1>
 			<p class="mt-1 text-sm text-slate-500">Tautan pembayaran tidak valid atau sudah kedaluwarsa.</p>
 			<a
-				href={resolve('/user/semua-kursus')}
+				href={resolve('/user/paths')}
 				class="mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-bold text-white transition-all hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600"
 			>
 				<i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Kembali ke katalog
@@ -566,10 +566,10 @@
 					<i class="fa-solid fa-play" aria-hidden="true"></i> Lanjut Belajar
 				</a>
 				<a
-					href={resolve('/user/semua-kursus')}
+					href={resolve('/user/paths')}
 					class="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-slate-200 px-5 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600"
 				>
-					Jelajah kursus lain
+					Jelajah roadmap lain
 				</a>
 			</div>
 		</div>
@@ -581,7 +581,7 @@
 				{course.title} tidak menerima pembayaran baru. Pantau katalog untuk batch berikutnya.
 			</p>
 			<a
-				href={resolve('/user/semua-kursus')}
+				href={resolve('/user/paths')}
 				class="mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600"
 			>
 				<i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Kembali ke katalog
@@ -591,9 +591,9 @@
 		<!-- Breadcrumb -->
 		<Breadcrumb
 			items={[
-				{ label: 'Semua Kursus', href: resolve('/user/semua-kursus') },
+				{ label: 'Learning Path', href: resolve('/user/paths') },
 				{ label: 'Riwayat Pembayaran', href: resolve('/user/pembayaran') },
-				{ label: course.title, href: resolve(`/user/semua-kursus/${course.id}`) },
+				{ label: course.title },
 				{ label: 'Pembayaran' }
 			]}
 		/>
@@ -761,7 +761,7 @@
 							Butuh bantuan? Hubungi support@aristoteles.id
 						</li>
 					</ol>
-					<a href={resolve('/user/semua-kursus')} class="inline-flex min-h-[44px] items-center gap-2 text-sm font-bold text-blue-600 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600">
+					<a href={resolve('/user/paths')} class="inline-flex min-h-[44px] items-center gap-2 text-sm font-bold text-blue-600 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600">
 						Jelajahi pelatihan lain <i class="fa-solid fa-arrow-right text-xs" aria-hidden="true"></i>
 					</a>
 				</aside>

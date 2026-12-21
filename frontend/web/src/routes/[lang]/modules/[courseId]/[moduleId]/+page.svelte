@@ -6,7 +6,7 @@
 	import { getCourseById, getModuleMaterials } from '$lib/data/courses';
 	import { getCourseMeta } from '$lib/data/course-meta';
 	import { resolveSubModules, subModuleHref } from '$lib/data/training';
-	import { locateModule, moduleCredentialId } from '$lib/data/certificates';
+	import { locateModule } from '$lib/data/certificates';
 	import SeoHead from '$lib/components/SeoHead.svelte';
 	import { buildSrcSet } from '$lib/api/responsive';
 	import { canonicalPath, altUrls } from '$lib/seo/site';
@@ -22,7 +22,6 @@
 	const moduleIndex = $derived(located?.moduleIndex ?? -1);
 	const subs = $derived(module ? resolveSubModules(module) : []);
 	const mats = $derived(module ? getModuleMaterials(module) : []);
-	const cred = $derived(course && moduleIndex >= 0 ? moduleCredentialId(course.id, moduleIndex) : '');
 	const prev = $derived(
 		course && moduleIndex > 0 ? course.modules[moduleIndex - 1] : null
 	);
@@ -40,8 +39,8 @@
 		? `Modul ${moduleIndex + 1}: ${module.title} — ${course.title}`.slice(0, 60)
 		: 'Modul tidak ditemukan — ARISTOTELES'}
 	description={course && module
-		? `Pelajari Modul ${moduleIndex + 1} ${module.title} (${course.title}): ${subs.length} sub-modul, ${mats.length} materi, 1 sertifikat modul. Masuk untuk belajar.`.slice(0, 160)
-		: 'Detail modul pelatihan ARISTOTELES: sub-modul, materi, dan sertifikat modul.'}
+		? `Pelajari Modul ${moduleIndex + 1} ${module.title} (${course.title}): ${subs.length} sub-modul, ${mats.length} materi. Sertifikat terbit per kursus setelah seluruh modul tuntas. Masuk untuk belajar.`.slice(0, 160)
+		: 'Detail modul pelatihan ARISTOTELES: sub-modul, materi, dan sertifikat kursus.'}
 	path={modulPath}
 	lang={lang}
 	alternates={altUrls(modulPath)}
@@ -124,16 +123,13 @@
 					<h2 class="text-sm font-extrabold tracking-widest text-slate-500 uppercase">Tentang modul ini</h2>
 					<p class="mt-1.5 text-sm leading-relaxed text-slate-600">{module.description}</p>
 				</div>
-				<aside id="sertifikat" aria-label={`Sertifikat Modul ${moduleIndex + 1}`} class="rounded-2xl border border-amber-200 bg-amber-50 p-4">
+				<aside id="sertifikat" aria-label="Sertifikat kursus" class="rounded-2xl border border-amber-200 bg-amber-50 p-4">
 					<p class="flex items-center gap-2 text-[11px] font-extrabold tracking-widest text-amber-800 uppercase">
-						<i class="fa-solid fa-award" aria-hidden="true"></i> Sertifikat Modul {moduleIndex + 1}
+						<i class="fa-solid fa-award" aria-hidden="true"></i> Sertifikat Kursus
 					</p>
-					<p class="mt-1 text-sm font-extrabold text-slate-900">{module.title}</p>
+					<p class="mt-1 text-sm font-extrabold text-slate-900">{course.title}</p>
 					<p class="mt-1 text-[11px] leading-relaxed text-slate-600">
-						Terbuka setelah {mats.length} materi dalam {subs.length} sub-modul tuntas.
-					</p>
-					<p class="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1.5 font-mono text-[11px] font-bold text-slate-800 ring-1 ring-amber-200">
-						<i class="fa-solid fa-fingerprint text-amber-500" aria-hidden="true"></i> {cred}
+						Satu sertifikat terbit setelah seluruh modul kursus tuntas, termasuk modul ini ({mats.length} materi dalam {subs.length} sub-modul).
 					</p>
 					<a href={lp(lang, '/login')} class="mt-3 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-blue-700">
 						<i class="fa-solid fa-arrow-right-to-bracket" aria-hidden="true"></i> Masuk untuk mengejar sertifikat
@@ -221,11 +217,11 @@
 						</div>
 						<div class="flex justify-between gap-2">
 							<dt class="text-slate-500">Sertifikat</dt>
-							<dd class="font-bold text-amber-700">1 sertifikat modul</dd>
+							<dd class="font-bold text-amber-700">Per kursus (seluruh modul tuntas)</dd>
 						</div>
 						<div class="flex justify-between gap-2">
-							<dt class="text-slate-500">ID Kredensial</dt>
-							<dd class="font-mono text-[11px] font-bold text-slate-800">{cred}</dd>
+							<dt class="text-slate-500">Penerbitan</dt>
+							<dd class="text-right font-bold text-slate-900">Otomatis saat kursus tuntas</dd>
 						</div>
 					</dl>
 					<div class="border-t border-slate-100 p-5 pt-4">

@@ -29,6 +29,11 @@ import {
   sendPasswordResetEmail,
   sendVerificationEmail,
 } from "../../utils/mailer";
+import {
+  clearLoginFailures,
+  getLoginCooldownRetryMs,
+  recordLoginFailure,
+} from "./login-cooldown";
 
 export class AuthNotImplementedError extends Error {
   constructor(message: string) {
@@ -733,7 +738,7 @@ export const resetPassword = async (_input: unknown) => {
   return { message: "Password berhasil diganti. Masuk dengan password baru." };
 };
 
-export const loginUser = async (_input: unknown) => {
+export const loginUser = async (_input: unknown, ip = "unknown") => {
   const parsed = loginSchema.safeParse(_input);
 
   if (!parsed.success) {
@@ -744,6 +749,13 @@ export const loginUser = async (_input: unknown) => {
   }
 
   const { email, password } = parsed.data;
+
+  // Cooldown bertahap per pasangan akun+IP sesudah kegagalan berulang.
+  // Pesan dibuat sama dengan kegagalan kredensial agar tidak membocorkan
+  // keberadaan akun, dan status 429 tidak membedakan keduanya.
+  if (getLoginCooldownRetryMs(email, ip) > 0) {
+    throw new AuthValidationError("Email atau password salah", null, 429);
+  }
 
   // Cari user berdasarkan email
   const result = await db
@@ -766,6 +778,7 @@ export const loginUser = async (_input: unknown) => {
       );
     }
     // Pesan dibuat sama agar tidak membocorkan email yang terdaftar
+    recordLoginFailure(email, ip);
     throw new AuthValidationError("Email atau password salah");
   }
 
@@ -786,6 +799,7 @@ export const loginUser = async (_input: unknown) => {
   );
 
   if (!isPasswordValid) {
+    recordLoginFailure(email, ip);
     throw new AuthValidationError("Email atau password salah");
   }
 
@@ -798,6 +812,8 @@ export const loginUser = async (_input: unknown) => {
       403
     );
   }
+
+  clearLoginFailures(email, ip);
 
   const accessToken = createAccessToken({
     id: user.id,

@@ -316,7 +316,7 @@
 			{ label: 'Persetujuan pembayaran', value: r.paymentApproval, tone: 'bg-emerald-500', text: 'text-emerald-700', meaning: 'Diverifikasi / seluruh pembayaran' },
 			{ label: 'Penolakan pembayaran', value: r.paymentRejection, tone: 'bg-red-500', text: 'text-red-700', meaning: 'Ditolak / seluruh pembayaran' },
 			{ label: 'Penyelesaian enrollment', value: r.enrollmentCompletion, tone: 'bg-blue-600', text: 'text-slate-800', meaning: 'Selesai / (aktif + selesai)' },
-			{ label: 'Sertifikat per 100 enrollment', value: r.certificatePerEnrollment, tone: 'bg-blue-600', text: 'text-slate-800', meaning: 'Terbit / enrollment; bisa >100% karena sertifikat per modul' },
+			{ label: 'Sertifikat per 100 enrollment', value: r.certificatePerEnrollment, tone: 'bg-blue-600', text: 'text-slate-800', meaning: 'Terbit / enrollment; maks 100% (satu sertifikat per peserta per kursus)' },
 			{ label: 'Enrollment bersertifikat', value: r.enrollmentCertified, tone: 'bg-emerald-500', text: 'text-emerald-700', meaning: 'Pasangan peserta–kursus ber-sertifikat / enrollment (0–100%)' },
 			{ label: 'Pencabutan sertifikat', value: r.certificateRevoke, tone: 'bg-slate-400', text: 'text-slate-800', meaning: 'Dicabut / (terbit + dicabut)' }
 		];

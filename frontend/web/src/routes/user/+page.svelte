@@ -238,14 +238,14 @@
 					<EmptyState
 						icon="fa-book-open"
 						title="Belum ada kursus yang diikuti"
-						description="Jelajahi katalog kursus dan mulai belajar untuk melihat progresmu di sini."
+						description="Jelajahi roadmap Learning Path dan mulai belajar untuk melihat progresmu di sini."
 					>
 						{#snippet actions()}
 							<a
-								href={resolve('/user/semua-kursus')}
+								href={resolve('/user/paths')}
 								class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600"
 							>
-								Jelajahi kursus <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+								Jelajahi roadmap <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
 							</a>
 						{/snippet}
 					</EmptyState>
@@ -313,15 +313,15 @@
 						<span class="text-xs font-semibold text-blue-700">Kursusku</span>
 					</a>
 					<a
-						href="/user/semua-kursus"
+						href="/user/paths"
 						class="group flex flex-col items-center gap-2 rounded-xl border border-emerald-100 bg-emerald-50 p-4 transition-colors duration-200 ease-smooth hover:bg-emerald-100 focus-visible:outline-2 focus-visible:outline-emerald-600"
 					>
 						<span
 							class="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 shadow-md shadow-emerald-600/25 transition-transform duration-300 ease-spring group-hover:scale-110"
 						>
-							<i class="fa-solid fa-layer-group text-sm text-white" aria-hidden="true"></i>
+							<i class="fa-solid fa-route text-sm text-white" aria-hidden="true"></i>
 						</span>
-						<span class="text-xs font-semibold text-emerald-700">Semua Kursus</span>
+						<span class="text-xs font-semibold text-emerald-700">Learning Path</span>
 					</a>
 					<a
 						href="/user/sertifikat"
@@ -416,10 +416,10 @@
 					</div>
 
 					<a
-						href={overallPercent > 0 ? '/user/kursusku' : '/user/semua-kursus'}
+						href={overallPercent > 0 ? '/user/kursusku' : '/user/paths'}
 						class="mt-6 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-white/15 py-2.5 px-4 text-sm font-semibold text-white transition-colors duration-200 ease-smooth hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-white"
 					>
-						{overallPercent > 0 ? 'Lanjutkan belajar' : 'Jelajahi Kursus Baru'}
+						{overallPercent > 0 ? 'Lanjutkan belajar' : 'Jelajahi Roadmap Baru'}
 						<i class="fa-solid fa-arrow-right text-xs" aria-hidden="true"></i>
 					</a>
 				</div>

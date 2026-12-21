@@ -2,6 +2,7 @@ import { env } from '$env/dynamic/public';
 import {
 	authorizationHeader,
 	fetchWithTimeout,
+	parseRetryAfterMs,
 	RequestTimeoutError
 } from './request-policy';
 
@@ -48,20 +49,24 @@ export interface AuthPayload {
 export class BackendRequestError extends Error {
 	readonly httpStatus: number;
 	readonly errors: BackendFieldError[] | null;
-	/** Kode mesin untuk klasifikasi: 'timeout' bila batas waktu terlampaui. */
+	/** Kode mesin untuk klasifikasi: 'timeout' | 'rate_limited' | null. */
 	readonly code: string | null;
+	/** Sisa waktu tunggu dari header Retry-After (ms) untuk HTTP 429; null bila tak ada. */
+	readonly retryAfterMs: number | null;
 
 	constructor(
 		message: string,
 		httpStatus: number,
 		errors: BackendFieldError[] | null = null,
-		code: string | null = null
+		code: string | null = null,
+		retryAfterMs: number | null = null
 	) {
 		super(message);
 		this.name = 'BackendRequestError';
 		this.httpStatus = httpStatus;
 		this.errors = errors;
 		this.code = code;
+		this.retryAfterMs = retryAfterMs;
 	}
 }
 
@@ -87,6 +92,12 @@ export interface ApiRequestOptions {
 	 * sendiri agar tidak berputar). Default false = ikut silent refresh.
 	 */
 	noAuthRetry?: boolean;
+	/**
+	 * Header tambahan. Hanya boleh diisi dari kode server (mis. token internal
+	 * SSR di `$lib/server`) — jangan pernah dari browser. Header Authorization
+	 * dari `token` selalu menang atas nilai di sini.
+	 */
+	headers?: Record<string, string>;
 }
 
 /**
@@ -163,7 +174,7 @@ export async function apiRequest<T>(
 	const timeoutMs = options.timeoutMs ?? (isGet ? 15000 : undefined);
 
 	const doFetchOnce = async (token: string | null | undefined): Promise<T> => {
-		const headers: Record<string, string> = { accept: 'application/json' };
+		const headers: Record<string, string> = { ...options.headers, accept: 'application/json' };
 		let payload: string | undefined;
 		if (options.body !== undefined) {
 			headers['content-type'] = 'application/json';
@@ -201,13 +212,22 @@ export async function apiRequest<T>(
 			);
 		}
 
-		const envelope = await parseEnvelope<T>(res);
+		const envelope = await parseEnvelope<T>(res).catch((e: unknown) => {
+			// Envelope rusak pada respons 429 tetap harus membawa Retry-After.
+			if (res.status === 429 && e instanceof BackendRequestError) {
+				throw new BackendRequestError(e.message, 429, null, 'rate_limited', parseRetryAfterMs(res.headers.get('retry-after')));
+			}
+			throw e;
+		});
 		if (!res.ok || envelope.status !== 'success') {
 			const failure = envelope as BackendFailure;
+			const rateLimited = res.status === 429;
 			throw new BackendRequestError(
 				failure.message || `Permintaan gagal (HTTP ${res.status}).`,
 				res.status,
-				failure.errors ?? null
+				failure.errors ?? null,
+				rateLimited ? 'rate_limited' : null,
+				rateLimited ? parseRetryAfterMs(res.headers.get('retry-after')) : null
 			);
 		}
 		return (envelope as BackendSuccess<T>).data;
@@ -220,6 +240,16 @@ export async function apiRequest<T>(
 		try {
 			return await doFetchOnce(options.token);
 		} catch (err) {
+			// 429 pada GET katalog: hormati Retry-After dengan tepat satu kali
+			// percobaan ulang bila jedanya pendek (≤5 dtk) — tanpa loop, dan
+			// tanpa mengganggu silent-refresh (jalur 401 di bawah terpisah).
+			if (isGet && err instanceof BackendRequestError && err.httpStatus === 429) {
+				const waitMs = err.retryAfterMs;
+				if (waitMs !== null && waitMs <= 5000) {
+					await new Promise((r) => setTimeout(r, waitMs));
+					return await doFetchOnce(options.token);
+				}
+			}
 			if (
 				err instanceof BackendRequestError &&
 				err.httpStatus === 401 &&

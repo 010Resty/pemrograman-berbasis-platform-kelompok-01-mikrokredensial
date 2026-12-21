@@ -13,6 +13,7 @@ import invitationRoutes from "./modules/invitations/invitation.routes";
 import paymentRoutes from "./modules/payments/payment.routes";
 import revenueRoutes from "./modules/revenues/revenue.routes";
 import promoRoutes from "./modules/promos/promo.routes";
+import publishRequestRoutes from "./modules/publish-requests/publish-request.routes";
 import patunganRoutes from "./modules/patungan/patungan.routes";
 import profileRoutes from "./modules/profile/profile.routes";
 import applicationRoutes from "./modules/applications/application.routes";
@@ -31,8 +32,22 @@ dotenv.config();
 const app: Application = express();
 
 // Di balik proxy (staging/prod) agar req.ip akurat untuk rate-limit per IP.
-// Aman untuk single-instance maupun multi-instance.
-app.set("trust proxy", 1);
+// Default 1 (satu lapis proxy). Atur TRUST_PROXY=0 bila backend terekspos langsung
+// tanpa proxy (header X-Forwarded-For dari klien tidak boleh dipercaya), atau
+// angka hop yang sesuai topologi deployment.
+{
+  const rawTrustProxy = process.env.TRUST_PROXY?.trim();
+  app.set(
+    "trust proxy",
+    rawTrustProxy === undefined || rawTrustProxy === ""
+      ? 1
+      : rawTrustProxy === "false"
+        ? false
+        : /^\d+$/.test(rawTrustProxy)
+          ? Number(rawTrustProxy)
+          : rawTrustProxy
+  );
+}
 
 // Security middleware
 app.use(helmet());
@@ -134,6 +149,8 @@ app.use("/api/v1", paymentRoutes);
 app.use("/api/v1", revenueRoutes);
 // Promo kurasi admin (diskon persen / pajang / patungan).
 app.use("/api/v1", promoRoutes);
+// Pengajuan penerbitan kursus (instruktur meminta, admin menyetujui/menolak).
+app.use("/api/v1", publishRequestRoutes);
 // Grup patungan: anggota username tervalidasi, iuran sendiri-sendiri,
 // akses dibuka setelah semua lunas (tanpa akses parsial).
 app.use("/api/v1", patunganRoutes);

@@ -110,7 +110,6 @@
 						title: m.title,
 						description: null,
 						category: null,
-						level: 'Semua level',
 						duration: null,
 						image: m.image,
 						status: 'published' as const,

@@ -23,7 +23,6 @@ interface RankRow {
   courseId: number;
   title: string;
   category: string | null;
-  level: string;
   studentCount: number;
   instructorNames: string[];
 }
@@ -67,7 +66,6 @@ before(async () => {
       title,
       description: `Deskripsi ${title} yang cukup panjang untuk validasi.`,
       category: "Bisnis",
-      level: "Pemula",
       duration: "1 Bulan",
       status,
       priceLabel: "Gratis",

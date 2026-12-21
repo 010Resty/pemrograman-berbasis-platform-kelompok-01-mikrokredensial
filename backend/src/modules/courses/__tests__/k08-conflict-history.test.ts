@@ -93,7 +93,6 @@ before(async () => {
     title: "Kursus K08 Cukup Panjang",
     description: "Deskripsi kursus K08 yang cukup panjang untuk validasi.",
     category: "Bisnis",
-    level: "Pemula",
     duration: "1 Bulan",
     status: "published",
     priceLabel: "Gratis",

@@ -349,7 +349,7 @@
 							<span class="min-w-0">
 								<span class="block truncate text-sm font-bold text-slate-900">{course.title}</span>
 								<span class="mt-0.5 block text-xs text-slate-500">
-									{course.category ?? 'Tanpa kategori'} · {course.level}{course.duration ? ` · ${course.duration}` : ''}
+									{course.category ?? 'Tanpa kategori'}{course.duration ? ` · ${course.duration}` : ''}
 								</span>
 							</span>
 							<span class={`inline-flex w-fit shrink-0 items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold ${st.classes}`}>

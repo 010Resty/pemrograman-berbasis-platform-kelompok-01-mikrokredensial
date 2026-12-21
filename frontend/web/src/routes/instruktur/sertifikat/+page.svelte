@@ -6,7 +6,7 @@
 	import UserAvatar from '$lib/components/ui/UserAvatar.svelte';
 	import {
 		fetchCertificateSummary as apiSummary,
-		fetchModuleCertificateStatus as apiModuleStatus,
+		fetchCourseCertificateStatus as apiCourseStatus,
 		fetchEligibility as apiEligibility,
 		fetchCertificates as apiCertificates,
 		fetchMySignature,
@@ -16,12 +16,12 @@
 		certificateStatusLabel,
 		type CertificateRecord,
 		type CertificateSummary,
+		type CourseCertificateStatus,
 		type EligibilityEntry,
 		type EligibilityStatus,
-		type ModuleCertificateStatus,
 		type CertificateStatus
 	} from '$lib/api/certificates';
-	import { fetchMyCourses, fetchModules, fileUrl } from '$lib/api/courses';
+	import { fetchMyCourses, fileUrl } from '$lib/api/courses';
 	import { uploadFile } from '$lib/api/uploads';
 	import WarningModal from '$lib/components/WarningModal.svelte';
 	import { toast } from '$lib/stores/toast.svelte';
@@ -38,7 +38,7 @@
 	type TabId = 'ringkasan' | 'kursus' | 'kelayakan' | 'riwayat' | 'tandatangan';
 	const TABS: { id: TabId; label: string; icon: string }[] = [
 		{ id: 'ringkasan', label: 'Ringkasan', icon: 'fa-gauge-high' },
-		{ id: 'kursus', label: 'Per Kursus & Modul', icon: 'fa-layer-group' },
+		{ id: 'kursus', label: 'Per Kursus', icon: 'fa-layer-group' },
 		{ id: 'kelayakan', label: 'Kelayakan Peserta', icon: 'fa-user-check' },
 		{ id: 'riwayat', label: 'Riwayat Sertifikat', icon: 'fa-clock-rotate-left' },
 		{ id: 'tandatangan', label: 'Tanda tangan', icon: 'fa-signature' }
@@ -85,21 +85,13 @@
 		tandatangan: false
 	});
 
-	// ---------- Data kursus & modul milik instruktur ----------
+	// ---------- Data kursus milik instruktur ----------
 	interface CourseOpt {
 		id: number;
 		title: string;
 	}
-	interface ModuleOpt {
-		id: number;
-		courseId: number;
-		title: string;
-	}
 	let courses = $state<CourseOpt[]>([]);
 	let coursesError = $state('');
-	let modulesByCourse = $state<Record<number, ModuleOpt[]>>({});
-	let modulesError = $state<Record<number, string>>({});
-	let modulesLoading = $state<Record<number, boolean>>({});
 
 	let coursesPending: Promise<void> | null = null;
 	let coursesLoaded = $state(false);
@@ -126,35 +118,6 @@
 		}
 	}
 
-	let modulesPending = new Map<number, Promise<void>>();
-	async function loadModules(courseId: number): Promise<void> {
-		if (modulesByCourse[courseId]) return;
-		const existing = modulesPending.get(courseId);
-		if (existing) return existing;
-		modulesLoading[courseId] = true;
-		const task = (async () => {
-			try {
-				const mods = await fetchModules(courseId);
-				modulesByCourse[courseId] = mods.map((m) => ({
-					id: m.id,
-					courseId: m.courseId,
-					title: m.title
-				}));
-			} catch (e) {
-				modulesError[courseId] = e instanceof Error ? e.message : 'Gagal memuat modul.';
-				toast.error(modulesError[courseId]);
-			} finally {
-				modulesLoading[courseId] = false;
-			}
-		})();
-		modulesPending.set(courseId, task);
-		try {
-			await task;
-		} finally {
-			if (modulesPending.get(courseId) === task) modulesPending.delete(courseId);
-		}
-	}
-
 	// ---------- A. Ringkasan (stale-guard: respons lama tidak menimpa state baru) ----------
 	const summary = new LoadState<CertificateSummary>();
 	let summaryReq = 0;
@@ -175,69 +138,48 @@
 		}
 	}
 
-	// ---------- B. Per kursus & modul ----------
+	// ---------- B. Per kursus ----------
 	let selCourseId = $state<number | ''>('');
-	let selModuleId = $state<number | ''>('');
-	const moduleStatus = new LoadState<ModuleCertificateStatus>();
+	const courseStatus = new LoadState<CourseCertificateStatus>();
 	const selCourse = $derived(courses.find((c) => c.id === selCourseId) ?? null);
-	const selModules = $derived(selCourseId === '' ? [] : (modulesByCourse[selCourseId] ?? []));
 
 	$effect(() => {
 		if (!browser || tab !== 'kursus') return;
 		void loadCourses();
 	});
-	$effect(() => {
-		if (typeof selCourseId === 'number') void loadModules(selCourseId);
-	});
 
-	// Terapkan moduleId dari URL sekali saja setelah daftar modul tiba
-	// (mendukung deep-link ?tab=kursus&courseId=..&moduleId=.. dan refresh).
-	let kursusModuleUrlInit = $state(false);
-	$effect(() => {
-		if (!browser || tab !== 'kursus' || kursusModuleUrlInit) return;
-		if (typeof selCourseId !== 'number') return;
-		const mods = modulesByCourse[selCourseId];
-		if (!mods) return;
-		kursusModuleUrlInit = true;
-		const raw = page.url.searchParams.get('moduleId');
-		const mid = Number(raw);
-		if (raw && Number.isInteger(mid) && mods.some((m) => m.id === mid)) selModuleId = mid;
-	});
-
-	let moduleStatusReq = 0;
-	async function loadModuleStatus(): Promise<void> {
-		if (selModuleId === '') return;
-		const my = ++moduleStatusReq;
-		const target = selModuleId;
-		moduleStatus.phase = 'loading';
-		moduleStatus.error = '';
+	let courseStatusReq = 0;
+	async function loadCourseStatus(): Promise<void> {
+		if (selCourseId === '') return;
+		const my = ++courseStatusReq;
+		const target = selCourseId;
+		courseStatus.phase = 'loading';
+		courseStatus.error = '';
 		try {
-			const data = await apiModuleStatus(target);
-			if (my !== moduleStatusReq || target !== selModuleId) return;
-			moduleStatus.data = data;
-			moduleStatus.phase = 'ready';
+			const data = await apiCourseStatus(target);
+			if (my !== courseStatusReq || target !== selCourseId) return;
+			courseStatus.data = data;
+			courseStatus.phase = 'ready';
 		} catch (e) {
-			if (my !== moduleStatusReq || target !== selModuleId) return;
-			moduleStatus.error = e instanceof Error ? e.message : 'Gagal memuat status modul.';
-			toast.error(moduleStatus.error);
-			moduleStatus.phase = 'error';
+			if (my !== courseStatusReq || target !== selCourseId) return;
+			courseStatus.error = e instanceof Error ? e.message : 'Gagal memuat status kursus.';
+			toast.error(courseStatus.error);
+			courseStatus.phase = 'error';
 		}
 	}
 	$effect(() => {
-		if (selModuleId !== '') void loadModuleStatus();
+		if (selCourseId !== '') void loadCourseStatus();
 		else {
-			moduleStatus.phase = 'idle';
-			moduleStatus.data = null;
+			courseStatus.phase = 'idle';
+			courseStatus.data = null;
 		}
 	});
 
 	// ---------- C. Kelayakan ----------
 	let kCourseId = $state<number | ''>('');
-	let kModuleId = $state<number | ''>('');
 	let kStatus = $state<EligibilityStatus | 'semua'>('semua');
 	let kQuery = $state('');
 	const eligibility = new LoadState<EligibilityEntry[]>();
-	const kModules = $derived(kCourseId === '' ? [] : (modulesByCourse[kCourseId] ?? []));
 
 	let eligibilityReq = 0;
 	async function loadEligibility(): Promise<void> {
@@ -247,7 +189,6 @@
 		try {
 			const rows = await apiEligibility({
 				courseId: kCourseId === '' ? undefined : kCourseId,
-				moduleId: kModuleId === '' ? undefined : kModuleId,
 				status: kStatus,
 				q: kQuery
 			});
@@ -264,13 +205,11 @@
 
 	// ---------- D. Riwayat ----------
 	let rCourseId = $state<number | ''>('');
-	let rModuleId = $state<number | ''>('');
 	let rStatus = $state<CertificateStatus | 'semua'>('semua');
 	let rQuery = $state('');
 	let rFrom = $state('');
 	let rTo = $state('');
 	const history = new LoadState<CertificateRecord[]>();
-	const rModules = $derived(rCourseId === '' ? [] : (modulesByCourse[rCourseId] ?? []));
 
 	let historyReq = 0;
 	async function loadHistory(): Promise<void> {
@@ -280,7 +219,6 @@
 		try {
 			const rows = await apiCertificates({
 				courseId: rCourseId === '' ? undefined : rCourseId,
-				moduleId: rModuleId === '' ? undefined : rModuleId,
 				status: rStatus,
 				q: rQuery,
 				from: rFrom || undefined,
@@ -417,19 +355,15 @@
 	// Preset dari tab lain
 	function gotoKursus(courseId: number): void {
 		selCourseId = courseId;
-		selModuleId = '';
-		switchTab('kursus', { courseId: String(courseId), moduleId: '' });
-		void loadModules(courseId);
+		switchTab('kursus', { courseId: String(courseId) });
 	}
-	function gotoEligibility(courseId: number, moduleId: number): void {
+	function gotoEligibility(courseId: number): void {
 		kCourseId = courseId;
-		kModuleId = moduleId;
 		loadedTabs.kelayakan = false;
 		switchTab('kelayakan');
 	}
-	function gotoHistory(courseId: number, moduleId: number | ''): void {
+	function gotoHistory(courseId: number): void {
 		rCourseId = courseId;
-		rModuleId = moduleId;
 		loadedTabs.riwayat = false;
 		switchTab('riwayat');
 	}
@@ -483,7 +417,7 @@
 	<title>Sertifikat — Instruktur Aristoteles</title>
 	<meta
 		name="description"
-		content="Ringkasan, status per modul, kelayakan peserta, dan riwayat sertifikat kursus yang Anda kelola."
+		content="Ringkasan, status per kursus, kelayakan peserta, dan riwayat sertifikat kursus yang Anda kelola."
 	/>
 </svelte:head>
 
@@ -491,7 +425,7 @@
 	<PageHeader
 		eyebrow="Menu Utama · Sertifikat"
 		title="Sertifikat"
-		description="Hanya data kursus yang Anda kelola. Sertifikat terbit otomatis oleh sistem bila seluruh syarat modul terpenuhi — tidak ada penerbitan manual."
+		description="Hanya data kursus yang Anda kelola. Satu sertifikat terbit otomatis per kursus bila seluruh syarat tuntas — tidak ada penerbitan manual."
 	/>
 
 	<!-- Tab internal -->
@@ -613,9 +547,9 @@
 											type="button"
 											onclick={() => gotoKursus(row.courseId)}
 											class="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 px-4 py-2 text-[11px] font-bold text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600"
-											aria-label="Lihat modul {row.courseTitle}"
+											aria-label="Lihat status {row.courseTitle}"
 										>
-											Modul <i class="fa-solid fa-arrow-right text-[10px]" aria-hidden="true"></i>
+											Status <i class="fa-solid fa-arrow-right text-[10px]" aria-hidden="true"></i>
 										</button>
 									</li>
 								{/each}
@@ -646,7 +580,7 @@
 										<div class="min-w-0">
 											<p class="text-sm font-bold text-slate-900">{r.studentName}</p>
 											<p class="mt-0.5 text-[11px] text-slate-500">
-												{r.courseTitle} · {r.moduleTitle}
+												{r.courseTitle}
 											</p>
 										</div>
 									</li>
@@ -733,9 +667,8 @@
 							id="sel-course"
 							bind:value={selCourseId}
 							onchange={(e) => {
-								selModuleId = '';
 								const v = (e.currentTarget as HTMLSelectElement).value;
-								switchTab('kursus', { courseId: v, moduleId: '' });
+								switchTab('kursus', { courseId: v });
 							}}
 							class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 focus:outline-none"
 						>
@@ -753,87 +686,35 @@
 								<div class="min-w-0">
 									<p class="truncate text-xs font-extrabold text-slate-900" title={selCourse.title}>{selCourse.title}</p>
 									<p class="text-[11px] text-slate-500">
-										{#if modulesLoading[selCourse.id]}
-											Memuat modul…
-										{:else if modulesError[selCourse.id]}
-											Gagal memuat modul
-										{:else}
-											{selModules.length} modul · pilih satu untuk melihat status
-										{/if}
+										Ringkasan status sertifikat kursus ini
 									</p>
 								</div>
 							</div>
 						{/if}
 
 						{#if typeof selCourseId === 'number'}
-							<p class="mt-4 mb-1.5 flex items-center gap-2 text-xs font-bold text-slate-700">
-								<span class="flex h-5 w-5 items-center justify-center rounded-md bg-blue-600 text-[10px] font-black text-white" aria-hidden="true">2</span>
-								Pilih modul{#if modulesByCourse[selCourseId]} ({selModules.length}){/if}
+							<p class="mt-4 rounded-xl bg-slate-50 px-3 py-2.5 text-xs leading-relaxed text-slate-500">
+								Status dihitung per kursus: memenuhi syarat berarti seluruh modul tuntas.
+								Sertifikat hanya terbit per kursus.
 							</p>
-							{#if modulesLoading[selCourseId]}
-								<p class="py-4 text-center text-xs text-slate-500">
-									<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> Memuat modul…
-								</p>
-							{:else if modulesError[selCourseId]}
-								<p role="alert" class="rounded-xl bg-red-50 px-3 py-2.5 text-xs text-red-600">
-									{modulesError[selCourseId]}
-								</p>
-							{:else if selModules.length === 0}
-								<p class="rounded-xl bg-slate-50 px-3 py-2.5 text-xs text-slate-500">
-									Kursus ini belum memiliki modul.
-								</p>
-							{:else}
-								<ul class="space-y-2">
-									{#each selModules as m, i (m.id)}
-										<li>
-											<button
-												type="button"
-												onclick={() => {
-													selModuleId = m.id;
-													switchTab('kursus', {
-														courseId: String(selCourseId),
-														moduleId: String(m.id)
-													});
-												}}
-												aria-pressed={selModuleId === m.id}
-												title={m.title}
-												class="flex min-h-11 w-full items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-blue-600 {selModuleId === m.id
-													? 'border-blue-300 bg-blue-50 text-blue-800'
-													: 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'}"
-											>
-												<span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[11px] font-black tabular-nums {selModuleId === m.id ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-500'}" aria-hidden="true">
-													{String(i + 1).padStart(2, '0')}
-												</span>
-												<span class="min-w-0 flex-1 truncate">{m.title}</span>
-												{#if selModuleId === m.id}
-													<i class="fa-solid fa-circle-check shrink-0 text-blue-600" aria-hidden="true"></i>
-												{:else}
-													<i class="fa-solid fa-chevron-right shrink-0 text-[10px] text-slate-300" aria-hidden="true"></i>
-												{/if}
-											</button>
-										</li>
-									{/each}
-								</ul>
-							{/if}
 						{/if}
 					</div>
 
 					<div class="lg:col-span-2">
-						{#if selModuleId === ''}
+						{#if selCourseId === ''}
 							<div class="flex h-full min-h-48 items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white p-8">
 								<div class="max-w-xs">
 									<p class="flex items-center justify-center gap-2 text-sm font-extrabold text-slate-700">
-										<span class="flex h-6 w-6 items-center justify-center rounded-lg bg-blue-600 text-[11px] font-black text-white" aria-hidden="true">3</span>
-										Lihat status modul
+										<span class="flex h-6 w-6 items-center justify-center rounded-lg bg-blue-600 text-[11px] font-black text-white" aria-hidden="true">2</span>
+										Lihat status kursus
 									</p>
 									<ol class="mt-3 space-y-1.5 text-left text-xs leading-relaxed text-slate-500">
 										<li class="flex gap-2"><span class="font-black text-slate-300" aria-hidden="true">1.</span> Pilih kursus yang Anda kelola di panel kiri.</li>
-										<li class="flex gap-2"><span class="font-black text-slate-300" aria-hidden="true">2.</span> Pilih salah satu modul bernomor untuk melihat ringkasannya.</li>
-										<li class="flex gap-2"><span class="font-black text-slate-300" aria-hidden="true">3.</span> Buka kelayakan peserta atau riwayat sertifikat dari tombol di bawah ringkasan.</li>
+										<li class="flex gap-2"><span class="font-black text-slate-300" aria-hidden="true">2.</span> Buka kelayakan peserta atau riwayat sertifikat dari tombol di bawah ringkasan.</li>
 									</ol>
 								</div>
 							</div>
-						{:else if moduleStatus.phase === 'loading' || moduleStatus.phase === 'idle'}
+						{:else if courseStatus.phase === 'loading' || courseStatus.phase === 'idle'}
 							<div class="animate-pulse rounded-2xl border border-slate-200 bg-white p-6">
 								<div class="h-5 w-48 rounded bg-slate-100"></div>
 								<div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -842,28 +723,28 @@
 									{/each}
 								</div>
 							</div>
-						{:else if moduleStatus.phase === 'error'}
+						{:else if courseStatus.phase === 'error'}
 							<div role="alert" class="rounded-2xl border border-red-200 bg-red-50 p-6 text-center">
-								<p class="text-sm font-bold text-red-700">Status modul belum dapat dimuat</p>
-								<p class="mx-auto mt-1 max-w-md text-xs text-red-600">{moduleStatus.error}</p>
+								<p class="text-sm font-bold text-red-700">Status kursus belum dapat dimuat</p>
+								<p class="mx-auto mt-1 max-w-md text-xs text-red-600">{courseStatus.error}</p>
 								<p class="mx-auto mt-1 max-w-md text-xs text-red-600/80">
 									Periksa koneksi backend lalu coba lagi.
 								</p>
 								<button
 									type="button"
-									onclick={() => void loadModuleStatus()}
+									onclick={() => void loadCourseStatus()}
 									class="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl bg-red-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-red-600"
 								>
 									<i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Coba lagi
 								</button>
 							</div>
-						{:else if moduleStatus.data}
-							{@const ms = moduleStatus.data}
+						{:else if courseStatus.data}
+							{@const ms = courseStatus.data}
 							<div class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
 								<p class="text-[11px] font-bold tracking-widest text-slate-400 uppercase">
-									{ms.courseTitle}
+									Ringkasan sertifikat kursus
 								</p>
-								<h2 class="mt-0.5 text-lg font-extrabold text-slate-900">{ms.moduleTitle}</h2>
+								<h2 class="mt-0.5 text-lg font-extrabold text-slate-900">{ms.courseTitle}</h2>
 								<dl class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
 									<div class="rounded-xl bg-blue-50 px-3 py-3 text-center">
 										<dd class="text-xl font-black tabular-nums text-slate-900">{ms.eligibleCount}</dd>
@@ -885,17 +766,17 @@
 								<div class="mt-4 flex flex-col gap-2 sm:flex-row">
 									<button
 										type="button"
-										onclick={() => gotoEligibility(ms.courseId, ms.moduleId)}
+										onclick={() => gotoEligibility(ms.courseId)}
 										class="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600"
 									>
 										<i class="fa-solid fa-user-check" aria-hidden="true"></i> Lihat kelayakan peserta
 									</button>
 									<button
 										type="button"
-										onclick={() => gotoHistory(ms.courseId, ms.moduleId)}
+										onclick={() => gotoHistory(ms.courseId)}
 										class="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600"
 									>
-										<i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Lihat riwayat modul
+										<i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Lihat riwayat kursus
 									</button>
 								</div>
 							</div>
@@ -911,7 +792,7 @@
 			<form
 				role="search"
 				aria-label="Filter kelayakan peserta"
-				class="grid grid-cols-1 gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5"
+				class="grid grid-cols-1 gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4"
 				onsubmit={(e) => {
 					e.preventDefault();
 					loadedTabs.kelayakan = true;
@@ -923,29 +804,11 @@
 					<select
 						id="k-course"
 						bind:value={kCourseId}
-						onchange={() => {
-							kModuleId = '';
-							if (typeof kCourseId === 'number') void loadModules(kCourseId);
-						}}
 						class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 focus:outline-none"
 					>
 						<option value="">Semua kursus saya</option>
 						{#each courses as c (c.id)}
 							<option value={c.id}>{c.title}</option>
-						{/each}
-					</select>
-				</div>
-				<div>
-					<label for="k-module" class="mb-1.5 block text-xs font-bold text-slate-700">Modul</label>
-					<select
-						id="k-module"
-						bind:value={kModuleId}
-						disabled={kCourseId === ''}
-						class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-50"
-					>
-						<option value="">Semua modul</option>
-						{#each kModules as m (m.id)}
-							<option value={m.id}>{m.title}</option>
 						{/each}
 					</select>
 				</div>
@@ -985,7 +848,6 @@
 						type="button"
 						onclick={() => {
 							kCourseId = '';
-							kModuleId = '';
 							kStatus = 'semua';
 							kQuery = '';
 							void loadEligibility();
@@ -1033,7 +895,6 @@
 						<thead>
 							<tr class="border-b border-slate-100 text-left text-[11px] font-extrabold tracking-[0.14em] text-slate-400 uppercase">
 								<th scope="col" class="px-5 py-4">Peserta</th>
-								<th scope="col" class="px-4 py-4">Modul</th>
 								<th scope="col" class="px-4 py-4 text-center">Materi wajib</th>
 								<th scope="col" class="px-4 py-4 text-center">Kuis</th>
 								<th scope="col" class="px-4 py-4 text-center">Tugas</th>
@@ -1057,7 +918,6 @@
 											</div>
 										</div>
 									</td>
-									<td class="max-w-56 px-4 py-4 text-[13px] font-semibold text-slate-600">{row.moduleTitle}</td>
 									<td class="px-4 py-4 text-center text-[13px] font-bold tabular-nums text-slate-700">
 										{row.materialDone}/{row.materialTotal}
 									</td>
@@ -1080,7 +940,7 @@
 										<a
 											href="/instruktur/sertifikat/kelayakan/{encodeURIComponent(String(row.id))}"
 											class="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-200 px-4 py-2 text-[11px] font-bold text-blue-700 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-blue-600"
-											aria-label="Lihat detail kelayakan {row.studentName} pada {row.moduleTitle}"
+											aria-label="Lihat detail kelayakan {row.studentName} di {row.courseTitle}"
 										>
 											Detail <i class="fa-solid fa-arrow-right text-[10px]" aria-hidden="true"></i>
 										</a>
@@ -1102,7 +962,7 @@
 									/>
 									<div class="min-w-0">
 										<p class="text-sm font-bold text-slate-900">{row.studentName}</p>
-										<p class="mt-0.5 text-[11px] text-slate-500">{row.moduleTitle}</p>
+										<p class="mt-0.5 text-[11px] text-slate-500">{row.courseTitle}</p>
 									</div>
 								</div>
 								<span class="inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-[10px] font-bold whitespace-nowrap {eligibilityBadge(row.status)}">
@@ -1116,7 +976,7 @@
 							<a
 								href="/instruktur/sertifikat/kelayakan/{encodeURIComponent(String(row.id))}"
 								class="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 px-4 py-2 text-[11px] font-bold text-blue-700 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-blue-600"
-								aria-label="Lihat detail kelayakan {row.studentName} pada {row.moduleTitle}"
+								aria-label="Lihat detail kelayakan {row.studentName} di {row.courseTitle}"
 							>
 								Lihat detail <i class="fa-solid fa-arrow-right text-[10px]" aria-hidden="true"></i>
 							</a>
@@ -1150,38 +1010,18 @@
 						class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 focus:outline-none"
 					/>
 				</div>
-				<div class="grid grid-cols-2 gap-3">
-					<div>
-						<label for="r-course" class="mb-1.5 block text-xs font-bold text-slate-700">Kursus</label>
-						<select
-							id="r-course"
-							bind:value={rCourseId}
-							onchange={() => {
-								rModuleId = '';
-								if (typeof rCourseId === 'number') void loadModules(rCourseId);
-							}}
-							class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 focus:outline-none"
-						>
-							<option value="">Semua</option>
-							{#each courses as c (c.id)}
-								<option value={c.id}>{c.title}</option>
-							{/each}
-						</select>
-					</div>
-					<div>
-						<label for="r-module" class="mb-1.5 block text-xs font-bold text-slate-700">Modul</label>
-						<select
-							id="r-module"
-							bind:value={rModuleId}
-							disabled={rCourseId === ''}
-							class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-50"
-						>
-							<option value="">Semua</option>
-							{#each rModules as m (m.id)}
-								<option value={m.id}>{m.title}</option>
-							{/each}
-						</select>
-					</div>
+				<div>
+					<label for="r-course" class="mb-1.5 block text-xs font-bold text-slate-700">Kursus</label>
+					<select
+						id="r-course"
+						bind:value={rCourseId}
+						class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 focus:outline-none"
+					>
+						<option value="">Semua</option>
+						{#each courses as c (c.id)}
+							<option value={c.id}>{c.title}</option>
+						{/each}
+					</select>
 				</div>
 				<div class="grid grid-cols-3 gap-3">
 					<div>
@@ -1227,7 +1067,6 @@
 						type="button"
 						onclick={() => {
 							rCourseId = '';
-							rModuleId = '';
 							rStatus = 'semua';
 							rQuery = '';
 							rFrom = '';
@@ -1266,7 +1105,7 @@
 				<div class="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center">
 					<p class="text-sm font-bold text-slate-700">Belum ada sertifikat pada filter ini</p>
 					<p class="mx-auto mt-1 max-w-md text-xs text-slate-500">
-						Sertifikat terbit otomatis oleh sistem setelah peserta memenuhi seluruh syarat modul.
+						Sertifikat terbit otomatis oleh sistem setelah peserta menuntaskan kursus.
 						Ubah filter untuk melihat data lain.
 					</p>
 				</div>
@@ -1278,7 +1117,7 @@
 							<tr class="border-b border-slate-100 text-left text-[11px] font-extrabold tracking-[0.14em] text-slate-400 uppercase">
 								<th scope="col" class="px-5 py-4">Kode</th>
 								<th scope="col" class="px-4 py-4">Peserta</th>
-								<th scope="col" class="px-4 py-4">Kursus / Modul</th>
+								<th scope="col" class="px-4 py-4">Kursus</th>
 								<th scope="col" class="px-4 py-4">Terbit</th>
 								<th scope="col" class="px-4 py-4">Status</th>
 								<th scope="col" class="px-5 py-4 text-right">Aksi</th>

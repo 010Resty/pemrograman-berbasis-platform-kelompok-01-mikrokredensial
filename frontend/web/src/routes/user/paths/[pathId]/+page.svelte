@@ -371,7 +371,7 @@
 			<h2 class="flex items-center gap-2 text-sm font-bold text-slate-900">
 				<i class="fa-solid fa-diagram-project text-blue-600" aria-hidden="true"></i> Alur belajar
 			</h2>
-			<PathRoadmap layers={layers()} noteFor={layerNote} tone="preview" emptyText="Path ini belum punya isi.">
+			<PathRoadmap layers={layers()} {edges} noteFor={layerNote} tone="preview" emptyText="Path ini belum punya isi.">
 				{#snippet children(n)}
 					{@const d = previewDetails(n)}
 					{@const st = courseState(n.courseId)}

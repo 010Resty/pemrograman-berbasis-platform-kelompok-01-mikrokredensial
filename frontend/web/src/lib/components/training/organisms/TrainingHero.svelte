@@ -34,7 +34,6 @@
 			<div class="absolute inset-0 bg-gradient-to-t from-slate-900/85 via-slate-900/40 to-slate-900/10" aria-hidden="true"></div>
 			<div class="relative flex flex-wrap gap-2 p-4 pb-2 sm:px-6">
 				<span class="rounded-full bg-blue-600 px-3 py-1 text-[11px] font-bold text-white uppercase">{course.category}</span>
-				<span class="rounded-full bg-white/20 px-3 py-1 text-[11px] font-bold text-white uppercase backdrop-blur">{course.level}</span>
 				<span class={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold uppercase ${periodBadgeClass(meta.period)}`}>
 					<i class={`fa-solid ${periodIcon(meta.period)}`} aria-hidden="true"></i>
 					{periodLabel(meta)}

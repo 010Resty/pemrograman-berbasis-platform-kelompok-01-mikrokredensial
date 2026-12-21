@@ -212,7 +212,6 @@ import { buildSrcSet } from '$lib/api/responsive';
 			<div class="absolute inset-0 bg-gradient-to-t from-slate-900/85 via-slate-900/40 to-slate-900/10" aria-hidden="true"></div>
 			<div class="relative flex flex-wrap gap-2 p-4 pb-2 sm:px-6">
 				<span class="rounded-full bg-blue-600 px-3 py-1 text-[11px] font-bold text-white uppercase">{c.category ?? 'Umum'}</span>
-				<span class="rounded-full bg-white/20 px-3 py-1 text-[11px] font-bold text-white uppercase backdrop-blur">{c.level}</span>
 				{#if c.status === 'archived'}
 					<span class="rounded-full bg-slate-500/80 px-3 py-1 text-[11px] font-bold text-white uppercase backdrop-blur">Arsip</span>
 				{/if}

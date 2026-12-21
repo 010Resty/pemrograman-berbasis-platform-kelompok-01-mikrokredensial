@@ -50,8 +50,6 @@ export const CATEGORIES = [
   "Bisnis",
 ] as const;
 
-export const LEVELS = ["Pemula", "Menengah", "Lanjutan"] as const;
-
 /** Escape wildcard LIKE (% _ \) agar input user tidak melebar. Masih parameterized. */
 const escapeLike = (s: string): string => s.replace(/[\\%_]/g, (m) => `\\${m}`);
 
@@ -88,7 +86,6 @@ export const createCourseSchema = z.object({
   // pengecekan DB di createCourse/updateCourse (INVALID_CATEGORY bila asing/nonaktif).
   // Kosong = NULL (belum dikategorikan), dilengkapi kemudian.
   category: z.string().trim().min(1).max(100).optional(),
-  level: z.enum(LEVELS).default("Pemula"),
   durationMonths: z.number().int().min(1).max(36).optional(),
   description: z.string().trim().min(30).max(5000),
   coverUrl: urlOrPath.optional().nullable(),
@@ -168,7 +165,6 @@ export const createCourse = async (
       title: input.title,
       description: input.description,
       category,
-      level: input.level,
       duration: input.durationMonths ? durationLabel(input.durationMonths) : null,
       image: input.coverUrl?.trim() ? input.coverUrl.trim() : null,
       status: "draft",
@@ -226,7 +222,6 @@ export interface CourseListFilter {
   period?: string;
   q?: string;
   status?: "draft" | "published" | "archived";
-  level?: string;
 }
 
 export const listCourses = async (
@@ -247,9 +242,6 @@ export const listCourses = async (
   }
   if (filter.category) conditions.push(eq(courses.category, filter.category));
   if (filter.period) conditions.push(eq(courses.period, filter.period));
-  if (filter.level !== undefined && (LEVELS as readonly string[]).includes(filter.level)) {
-    conditions.push(eq(courses.level, filter.level));
-  }
   if (filter.q) {
     const q = escapeLike(filter.q);
     conditions.push(
@@ -282,7 +274,6 @@ export const listRankings = async (limit = 10) => {
       courseId: courses.id,
       title: courses.title,
       category: courses.category,
-      level: courses.level,
       image: courses.image,
       priceLabel: courses.priceLabel,
       priceNominal: courses.priceNominal,
@@ -331,7 +322,6 @@ export const listRankings = async (limit = 10) => {
     courseId: r.courseId,
     title: r.title,
     category: r.category,
-    level: r.level,
     image: r.image,
     priceLabel: r.priceLabel,
     priceNominal: r.priceNominal,
@@ -426,7 +416,6 @@ export const updateCourse = async (
     }
     patch.category = category;
   }
-  if (input.level !== undefined) patch.level = input.level;
   if (input.durationMonths !== undefined) patch.duration = durationLabel(input.durationMonths);
   if (input.description !== undefined) patch.description = input.description;
   if (input.coverUrl !== undefined) patch.image = input.coverUrl?.trim() ? input.coverUrl.trim() : null;
