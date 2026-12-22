@@ -43,25 +43,18 @@ void main() {
       expect(rows.single.isFree, isTrue);
     });
 
-    test('tree: modul + sub + materi', () async {
+    test('tree: modul + materi langsung (dua tingkat)', () async {
+      final requested = <String>[];
       final api = CatalogApi(mockClient((url, headers, body) {
         final path = url.path;
+        requested.add(path);
         if (path.endsWith('/materials')) {
           return {
             'code': 200,
             'json': ok({
               'materials': [
-                {'id': 9, 'title': 'M1', 'type': 'materi'}
-              ]
-            }),
-          };
-        }
-        if (path.endsWith('/submodules')) {
-          return {
-            'code': 200,
-            'json': ok({
-              'submodules': [
-                {'id': 7, 'title': 'S1'}
+                {'id': 9, 'title': 'M1', 'type': 'materi'},
+                {'id': 10, 'title': 'Langsung', 'type': 'materi'},
               ]
             }),
           };
@@ -75,8 +68,8 @@ void main() {
       }));
       final tree = await api.tree(1);
       expect(tree, hasLength(1));
-      expect(tree.single.subModules, hasLength(1));
-      expect(tree.single.subModules.single.materials.single.id, '9');
+      expect(tree.single.materials.map((m) => m.id).toList(), ['9', '10']);
+      expect(requested.any((p) => p.contains('submodule')), isFalse);
     });
   });
 

@@ -32,14 +32,12 @@ Future<CourseProgress> loadCourseProgress(
     var doneCount = 0;
     String? firstPending;
     for (final mod in tree) {
-      for (final sub in mod.subModules) {
-        for (final mat in sub.materials) {
-          total++;
-          if (done.contains(mat.id)) {
-            doneCount++;
-          } else {
-            firstPending ??= mod.title;
-          }
+      for (final mat in mod.materials) {
+        total++;
+        if (done.contains(mat.id)) {
+          doneCount++;
+        } else {
+          firstPending ??= mod.title;
         }
       }
     }

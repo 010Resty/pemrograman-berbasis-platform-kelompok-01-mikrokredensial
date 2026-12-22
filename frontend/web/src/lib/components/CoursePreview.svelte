@@ -129,7 +129,6 @@ import { buildSrcSet } from '$lib/api/responsive';
 		(detail?.instructors ?? []).map((i) => i.name).join(', ') || '—'
 	);
 	const moduleCount = $derived(tree.length);
-	const subCount = $derived(tree.reduce((n, m) => n + (m.subModules?.length ?? 0), 0));
 	const materialCount = $derived(tree.reduce((n, m) => n + m.materials.length, 0));
 
 	/** Meta untuk TrainingActionCard: hanya price/period/startMonth yang dibaca
@@ -247,7 +246,7 @@ import { buildSrcSet } from '$lib/api/responsive';
 
 			<section aria-labelledby="pv-kurikulum" class="rounded-2xl border border-slate-200/70 bg-white p-5 sm:p-6">
 				<h2 id="pv-kurikulum" class="text-lg font-bold text-slate-900">
-					Kurikulum ({moduleCount} Modul · {subCount} Sub-modul · {materialCount} Materi)
+					Kurikulum ({moduleCount} Modul · {materialCount} Materi)
 				</h2>
 				<p class="mt-1 text-xs text-slate-500">Pratinjau struktur. Isi materi terbuka setelah mendaftar.</p>
 				{#if tree.length === 0}
@@ -259,18 +258,16 @@ import { buildSrcSet } from '$lib/api/responsive';
 								<p class="text-sm font-extrabold text-slate-900">
 									<span class="text-blue-600">Modul {mi + 1}:</span> {mod.title}
 								</p>
-								{#if (mod.subModules?.length ?? 0) > 0}
+								{#if mod.materials.length > 0}
 									<ul class="mt-2 space-y-1.5 pl-4">
-										{#each mod.subModules ?? [] as sub (sub.id)}
+										{#each mod.materials as mat (mat.id)}
 											<li class="text-[13px] text-slate-700">
-												<i class="fa-solid fa-folder-open mr-1.5 text-[11px] text-slate-400" aria-hidden="true"></i>
-												<span class="font-semibold">{sub.title}</span>
-												<span class="text-slate-400"> · {sub.materials.length} materi</span>
+												<i class="fa-solid fa-book-open mr-1.5 text-[11px] text-slate-400" aria-hidden="true"></i>
+												<span class="font-semibold">{mat.title}</span>
+												<span class="text-slate-400"> · {mat.type}</span>
 											</li>
 										{/each}
 									</ul>
-								{:else if mod.materials.length > 0}
-									<p class="mt-1 pl-4 text-xs text-slate-500">{mod.materials.length} materi langsung</p>
 								{/if}
 							</li>
 						{/each}

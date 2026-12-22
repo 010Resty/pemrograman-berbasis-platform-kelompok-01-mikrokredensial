@@ -149,7 +149,7 @@ const META: Record<number, CourseMeta> = {
 		price: 'GRATIS',
 		period: 'ongoing',
 		outcomes: [
-			'Menyelesaikan 161 materi dalam 8 modul dan 37 sub-modul kompleks',
+			'Menyelesaikan 161 materi dalam 8 modul kompleks',
 			'Membangun aplikasi full-stack aksesibel dari frontend hingga backend',
 			'Mengelola database, testing, dan deployment CI/CD',
 			'Menyelesaikan capstone dan portofolio siap kerja'

@@ -119,7 +119,7 @@ src/
              # invite/[token]/ verifikasi/ peringkat/ pelatihan/ promo/[slug]/
              # patungan/setup|saya|[groupId]/ tentang/* / menjadi-instruktur/
              # kebijakan-privasi/ syarat-ketentuan/ segera-hadir/ with_UNIRA/
-             # modules/[courseId]/[moduleId]/[subId]/ (publik, sebagian SSR + cache)
+             # modules/[courseId]/ (publik, sebagian SSR + cache)
     user/          # +layout (guard student) +page kursusku/ paths/ paths/[pathId]/
                    # sertifikat/ pembayaran/ promo/ profile/
     instruktur/    # +layout (guard teacher) +page kursusku/ penilaian/

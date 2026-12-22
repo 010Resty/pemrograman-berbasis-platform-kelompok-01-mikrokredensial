@@ -350,26 +350,7 @@ export const modules = mysqlTable("modules", {
   courseIdx: index("modules_course_idx").on(table.courseId),
 }));
 
-// Hierarki frontend: Course -> Modul -> Sub-Modul -> Materi.
-// Kolom `materials` flat di UI adalah turunan kompatibilitas, bukan tabel.
-export const subModules = mysqlTable("sub_modules", {
-  id: int("id").autoincrement().primaryKey(),
-  moduleId: int("module_id")
-    .notNull()
-    .references(() => modules.id, {
-      onDelete: "cascade",
-      onUpdate: "cascade",
-    }),
-  title: varchar("title", { length: 255 }).notNull(),
-  description: text("description"),
-  position: int("position").notNull(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
-},
-(table) => ({
-  subModuleIdx: index("sub_modules_module_idx").on(table.moduleId),
-}));
-
+// Hierarki: Course -> Modul -> Materi (sub-modul dihapus migrasi 0045).
 export const materials = mysqlTable("materials", {
   id: int("id").autoincrement().primaryKey(),
   moduleId: int("module_id")
@@ -378,11 +359,6 @@ export const materials = mysqlTable("materials", {
       onDelete: "cascade",
       onUpdate: "cascade",
     }),
-  // Keanggotaan sub-modul. Nullable: materi lama tetap valid tanpa sub-modul.
-  subModuleId: int("sub_module_id").references(() => subModules.id, {
-    onDelete: "set null",
-    onUpdate: "cascade",
-  }),
   title: varchar("title", { length: 255 }).notNull(),
   // Jenis materi sesuai UI (7 nilai, dinormalisasi ke materi/tugas/kuis di klien).
   type: mysqlEnum("type", [
@@ -410,7 +386,6 @@ export const materials = mysqlTable("materials", {
   updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
 }, (table) => ({
   moduleIdx: index("materials_module_idx").on(table.moduleId),
-  materialSubModuleIdx: index("materials_submodule_idx").on(table.subModuleId),
 }));
 
 // Metadata berkas yang disimpan di disk server (Opsi A).

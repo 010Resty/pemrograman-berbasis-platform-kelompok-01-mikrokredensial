@@ -14,21 +14,44 @@ class QuizOption {
 }
 
 class QuizQuestion {
-  QuizQuestion({required this.id, required this.text, required this.options});
+  QuizQuestion({
+    required this.id,
+    required this.text,
+    required this.options,
+    this.imageUrl,
+    this.audioUrl,
+    this.fileUrl,
+    this.fileName,
+  });
 
   final int id;
   final String text;
   final List<QuizOption> options;
 
+  /// Media lampiran soal dari server (boleh kosong semua).
+  final String? imageUrl;
+  final String? audioUrl;
+  final String? fileUrl;
+  final String? fileName;
+
   factory QuizQuestion.fromJson(Object? json) {
     final m = (json as Map?)?.cast<String, Object?>() ?? {};
     final opts = m['options'];
     int asId(Object? v) => v is int ? v : int.tryParse('$v') ?? 0;
+    String? str(Object? v) {
+      final s = v?.toString().trim() ?? '';
+      return s.isEmpty ? null : s;
+    }
+
     return QuizQuestion(
       id: asId(m['id']),
       text: '${m['questionText'] ?? ''}',
       options:
           opts is List ? opts.map(QuizOption.fromJson).toList() : const [],
+      imageUrl: str(m['imageUrl']),
+      audioUrl: str(m['audioUrl']),
+      fileUrl: str(m['fileUrl']),
+      fileName: str(m['fileName']),
     );
   }
 }
@@ -127,10 +150,16 @@ class QuizApi {
     return list.map(QuizQuestion.fromJson).toList();
   }
 
+  /// Kirim jawaban. [pathEnrollmentId] meneruskan konteks Path agar
+  /// server menolak 403 PATH_LOCKED bila course terkunci di Path.
   Future<QuizAttemptResult> submit(
-      int materialId, List<Map<String, Object?>> answers) {
+      int materialId, List<Map<String, Object?>> answers,
+      {int? pathEnrollmentId}) {
+    final q = pathEnrollmentId != null && pathEnrollmentId > 0
+        ? '?pathEnrollmentId=$pathEnrollmentId'
+        : '';
     return _api.post<QuizAttemptResult>(
-      '/materials/$materialId/quiz-attempts',
+      '/materials/$materialId/quiz-attempts$q',
       body: {'answers': answers},
       fromData: QuizAttemptResult.fromJson,
     );

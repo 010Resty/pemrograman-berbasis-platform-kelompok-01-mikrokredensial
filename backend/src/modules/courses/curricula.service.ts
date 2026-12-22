@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "../../db";
-import { auditLogs, courses, modules, subModules, materials, users } from "../../db/schema";
+import { auditLogs, courses, modules, materials, users } from "../../db/schema";
 import { canManageCourse } from "./course.service";
 import { assertValidTiptap, MAX_CONTENT_CHARS } from "../../utils/tiptap-guard";
 
@@ -35,17 +35,6 @@ export const moduleInputSchema = z.object({
 });
 
 export const modulePatchSchema = moduleInputSchema.partial().refine(
-  (v) => Object.keys(v).length > 0,
-  { message: "Tidak ada field yang diubah" }
-);
-
-export const subModuleInputSchema = z.object({
-  title: z.string().trim().min(3).max(255),
-  description: z.string().trim().max(5000).nullable().optional(),
-  position: z.number().int().min(0).max(10000),
-});
-
-export const subModulePatchSchema = subModuleInputSchema.partial().refine(
   (v) => Object.keys(v).length > 0,
   { message: "Tidak ada field yang diubah" }
 );
@@ -100,19 +89,9 @@ export const getCourseOfModule = async (moduleId: number) => {
   return rows[0]?.courseId ?? null;
 };
 
-export const getCourseOfSubModule = async (subId: number) => {
-  const rows = await db
-    .select({ moduleId: subModules.moduleId })
-    .from(subModules)
-    .where(eq(subModules.id, subId))
-    .limit(1);
-  if (!rows[0]) return null;
-  return getCourseOfModule(rows[0].moduleId);
-};
-
 export const getCourseOfMaterial = async (materialId: number) => {
   const rows = await db
-    .select({ moduleId: materials.moduleId, subModuleId: materials.subModuleId })
+    .select({ moduleId: materials.moduleId })
     .from(materials)
     .where(eq(materials.id, materialId))
     .limit(1);
@@ -212,94 +191,7 @@ export const deleteModule = async (moduleId: number, actorId: number | null = nu
   });
 };
 
-export const createSubModule = async (
-  moduleId: number,
-  input: z.infer<typeof subModuleInputSchema>,
-  actorId: number | null = null
-) => {
-  return db.transaction(async (tx) => {
-    const [header] = await tx.insert(subModules).values({
-      moduleId,
-      title: input.title,
-      description: input.description ?? null,
-      position: input.position,
-    });
-    const id = Number((header as unknown as { insertId: number }).insertId);
-    await writeCurriculaAudit(tx, {
-      actorUserId: actorId,
-      action: "curriculum.submodule.create",
-      targetIdInt: id,
-      metadata: { subModuleId: id, moduleId, title: input.title },
-    });
-    const rows = await tx.select().from(subModules).where(eq(subModules.id, id)).limit(1);
-    return rows[0] ?? null;
-  });
-};
-
-export const listSubModules = async (moduleId: number) =>
-  db.select().from(subModules).where(eq(subModules.moduleId, moduleId)).orderBy(asc(subModules.position), asc(subModules.id));
-
-export const getSubModule = async (subId: number) => {
-  const rows = await db.select().from(subModules).where(eq(subModules.id, subId)).limit(1);
-  return rows[0] ?? null;
-};
-
-export const patchSubModule = async (
-  subId: number,
-  input: z.infer<typeof subModulePatchSchema>,
-  actorId: number | null = null
-) => {
-  const patch: Partial<typeof subModules.$inferInsert> = {};
-  if (input.title !== undefined) patch.title = input.title;
-  if (input.description !== undefined) patch.description = input.description;
-  if (input.position !== undefined) patch.position = input.position;
-  await db.transaction(async (tx) => {
-    await tx.update(subModules).set(patch).where(eq(subModules.id, subId));
-    await writeCurriculaAudit(tx, {
-      actorUserId: actorId,
-      action: "curriculum.submodule.update",
-      targetIdInt: subId,
-      metadata: { subModuleId: subId, changed: Object.keys(patch) },
-    });
-  });
-  return getSubModule(subId);
-};
-
-export const deleteSubModule = async (subId: number, actorId: number | null = null) => {
-  // Hapus materi di dalamnya dulu agar sesuai janji UI
-  // ("beserta N materi di dalamnya akan dihapus").
-  // Baris progres/kuis/pengumpulan ikut terhapus via FK cascade.
-  // Batch dalam 1 transaksi (dulu N× transaksi per materi): audit per materi
-  // tetap ditulis satu per satu (riwayat K-08 per materi utuh) + 1 delete.
-  const kids = await db
-    .select({ id: materials.id })
-    .from(materials)
-    .where(eq(materials.subModuleId, subId));
-  await db.transaction(async (tx) => {
-    if (kids.length > 0) {
-      await tx.insert(auditLogs).values(
-        kids.map((k) => ({
-          actorUserId: actorId,
-          action: "curriculum.material.delete",
-          targetType: "curriculum",
-          targetIdInt: k.id,
-          metadata: { materialId: k.id },
-        }))
-      );
-      await tx.delete(materials).where(eq(materials.subModuleId, subId));
-    }
-    await writeCurriculaAudit(tx, {
-      actorUserId: actorId,
-      action: "curriculum.submodule.delete",
-      targetIdInt: subId,
-      metadata: { subModuleId: subId, materialCount: kids.length },
-    });
-    await tx.delete(subModules).where(eq(subModules.id, subId));
-  });
-};
-
 export const createMaterial = async (
-  subId: number | null,
   moduleId: number,
   input: z.infer<typeof materialInputSchema>,
   actorId: number | null = null
@@ -308,7 +200,6 @@ export const createMaterial = async (
   return db.transaction(async (tx) => {
     const [header] = await tx.insert(materials).values({
       moduleId,
-      subModuleId: subId,
       title: input.title,
       type: input.type,
       duration: input.duration ?? null,
@@ -323,15 +214,12 @@ export const createMaterial = async (
       actorUserId: actorId,
       action: "curriculum.material.create",
       targetIdInt: id,
-      metadata: { materialId: id, moduleId, subModuleId: subId, type: input.type },
+      metadata: { materialId: id, moduleId, type: input.type },
     });
     const rows = await tx.select().from(materials).where(eq(materials.id, id)).limit(1);
     return rows[0] ?? null;
   });
 };
-
-export const listMaterialsBySub = async (subId: number) =>
-  db.select().from(materials).where(eq(materials.subModuleId, subId)).orderBy(asc(materials.position), asc(materials.id));
 
 export const listMaterialsByModule = async (moduleId: number) =>
   db.select().from(materials).where(eq(materials.moduleId, moduleId)).orderBy(asc(materials.position), asc(materials.id));
@@ -371,7 +259,7 @@ export const patchMaterial = async (
 ) => {
   if (typeof input.content === "string") assertValidTiptap(input.content);
   const { expectedUpdatedAt, changeSignificance, changeReason, ...rest } = input;
-  // Allowlist eksplisit: cegah mass-assignment (mis. moduleId/subModuleId liar).
+  // Allowlist eksplisit: cegah mass-assignment (mis. moduleId liar).
   const patch: Partial<typeof materials.$inferInsert> = {};
   if (rest.title !== undefined) patch.title = rest.title;
   if (rest.type !== undefined) patch.type = rest.type;

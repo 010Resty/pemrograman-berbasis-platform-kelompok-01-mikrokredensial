@@ -13,8 +13,19 @@ export interface TaskDraft {
 	updatedAt: string;
 }
 
-function taskKey(courseId: number, moduleId: string, subId: string, materialId: string): string {
-	return `materi-tugas-${courseId}-${moduleId}-${subId}-${materialId}`;
+function taskKey(courseId: number, moduleId: string, materialId: string): string {
+	return `materi-tugas-${courseId}-${moduleId}-${materialId}`;
+}
+
+/** Fallback kunci lama (masih bersegmen subId) agar draf lokal tidak hilang. */
+function legacyTaskKey(courseId: number, moduleId: string, materialId: string): string | null {
+	const prefix = `materi-tugas-${courseId}-${moduleId}-`;
+	const suffix = `-${materialId}`;
+	for (let i = 0; i < localStorage.length; i++) {
+		const k = localStorage.key(i);
+		if (k && k.startsWith(prefix) && k.endsWith(suffix) && k.length > prefix.length + suffix.length) return k;
+	}
+	return null;
 }
 
 function storageAvailable(): boolean {
@@ -47,12 +58,16 @@ export function blankTaskDraft(title = ''): TaskDraft {
 export function loadTaskDraft(
 	courseId: number,
 	moduleId: string,
-	subId: string,
 	materialId: string
 ): TaskDraft | null {
 	if (!storageAvailable()) return null;
 	try {
-		const raw = localStorage.getItem(taskKey(courseId, moduleId, subId, materialId));
+		const raw =
+			localStorage.getItem(taskKey(courseId, moduleId, materialId)) ??
+			(() => {
+				const legacy = legacyTaskKey(courseId, moduleId, materialId);
+				return legacy ? localStorage.getItem(legacy) : null;
+			})();
 		if (!raw) return null;
 		const parsed = JSON.parse(raw) as TaskDraft;
 		if (!parsed || typeof parsed !== 'object') return null;
@@ -72,13 +87,12 @@ export function loadTaskDraft(
 export function saveTaskDraft(
 	courseId: number,
 	moduleId: string,
-	subId: string,
 	materialId: string,
 	draft: TaskDraft
 ): boolean {
 	if (!storageAvailable()) return false;
 	try {
-		localStorage.setItem(taskKey(courseId, moduleId, subId, materialId), JSON.stringify(draft));
+		localStorage.setItem(taskKey(courseId, moduleId, materialId), JSON.stringify(draft));
 		return true;
 	} catch {
 		return false;
@@ -89,12 +103,13 @@ export function saveTaskDraft(
 export function clearTaskDraft(
 	courseId: number,
 	moduleId: string,
-	subId: string,
 	materialId: string
 ): void {
 	if (!storageAvailable()) return;
 	try {
-		localStorage.removeItem(taskKey(courseId, moduleId, subId, materialId));
+		localStorage.removeItem(taskKey(courseId, moduleId, materialId));
+		const legacy = legacyTaskKey(courseId, moduleId, materialId);
+		if (legacy) localStorage.removeItem(legacy);
 	} catch {
 		// Abaikan.
 	}

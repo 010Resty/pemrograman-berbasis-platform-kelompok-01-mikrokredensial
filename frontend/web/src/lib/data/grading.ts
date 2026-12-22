@@ -1,6 +1,5 @@
 import { courses } from './courses';
 import { getMaterialDetail } from './material-details';
-import { resolveSubModules } from './training';
 
 /** Satu baris antrean penilaian (contoh lokal maupun submission Drive). */
 export interface ReviewItem {
@@ -34,7 +33,6 @@ export interface TaskInfo {
 	title: string;
 	moduleTitle: string;
 	moduleIndex: number;
-	subTitle: string;
 	duration: string;
 	brief?: string;
 	objectives?: string[];
@@ -51,8 +49,8 @@ export const COURSE_ORDER: number[] = [];
 for (const course of courses) {
 	let hasGradable = false;
 	course.modules.forEach((mod, moduleIndex) => {
-		for (const sub of resolveSubModules(mod)) {
-			for (const mat of sub.materials) {
+		{
+			for (const mat of mod.materials) {
 				if (mat.type !== 'tugas') continue;
 				hasGradable = true;
 				const key = `${course.id}::${mat.id}`;
@@ -67,7 +65,6 @@ for (const course of courses) {
 					title: mat.title,
 					moduleTitle: mod.title,
 					moduleIndex,
-					subTitle: sub.title,
 					duration: mat.duration,
 					brief: detail.assignment?.brief,
 					objectives: detail.assignment?.objectives,

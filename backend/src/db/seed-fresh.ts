@@ -31,7 +31,6 @@ import {
   quizOptions,
   quizQuestions,
   revenueLedger,
-  subModules,
   submissions,
   users,
   voucherRedemptions,
@@ -107,7 +106,6 @@ async function wipe(): Promise<void> {
     ["progress", progress],
     ["enrollments", enrollments],
     ["materials", materials],
-    ["sub_modules", subModules],
     ["modules", modules],
     ["course_instructors", courseInstructors],
     ["courses", courses],
@@ -186,7 +184,7 @@ async function seed(): Promise<void> {
     console.log(`[seed] teacher ${teacher.id} ditugaskan ke 8 course`);
   }
 
-  // 3) Modul + materi FLAT (subModuleId selalu NULL) + bank kuis.
+  // 3) Modul + materi langsung (tanpa sub-modul) + bank kuis.
   const QUIZ_BANK: Record<string, Array<{ q: string; options: string[]; correct: number }>> = {
     html: [
       { q: "Tag HTML untuk paragraf adalah?", options: ["<p>", "<div>", "<span>"], correct: 0 },
@@ -237,7 +235,6 @@ async function seed(): Promise<void> {
 
     await db.insert(materials).values({
       moduleId,
-      subModuleId: null,
       title: `Pengenalan ${def.title}`,
       type: "materi",
       content: VALID_TIPTAP(`Selamat belajar ${def.title}.`),
@@ -248,7 +245,6 @@ async function seed(): Promise<void> {
 
     const [qh] = await db.insert(materials).values({
       moduleId,
-      subModuleId: null,
       title: `Kuis ${def.title}`,
       type: "kuis",
       content: VALID_TIPTAP(`Kuis pemahaman ${def.title}.`),
@@ -281,8 +277,7 @@ async function seed(): Promise<void> {
     if (def.key === "fullstack") {
       await db.insert(materials).values({
         moduleId,
-        subModuleId: null,
-        title: "Tugas Akhir Fullstack",
+          title: "Tugas Akhir Fullstack",
         type: "tugas",
         content: VALID_TIPTAP("Kumpulkan tautan repositori proyek fullstack."),
         contentSchemaVersion: 1,
@@ -301,7 +296,6 @@ async function seed(): Promise<void> {
   });
   await db.insert(materials).values({
     moduleId: Number((pmh as unknown as { insertId: number }).insertId),
-    subModuleId: null,
     title: "Materi Premium",
     type: "materi",
     content: VALID_TIPTAP("Materi khusus peserta berbayar."),

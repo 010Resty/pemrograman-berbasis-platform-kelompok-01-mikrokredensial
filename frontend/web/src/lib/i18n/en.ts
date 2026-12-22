@@ -710,8 +710,8 @@ export const en = {
 			'Enroll once in the chosen path and continue from the student portal'
 		],
 		stepPoints1: [
-			'Materials per module and sub-module: text, photo, audio, and video',
-			'After you have access, any module can be started freely — locking applies only within the same sub-module',
+			'Materials per module: text, photo, audio, and video',
+			'After you have access, learn in order: finish previous materials and modules to unlock the next ones',
 			'Ordinary materials complete via the Next button; progress is saved automatically'
 		],
 		stepPoints2: [

@@ -44,9 +44,15 @@ class ProgressApi {
   }
 
   /// Tandai selesai (K-04). Optimistis di UI, batal bila server menolak.
-  Future<Map<String, Object?>> markDone(int materialId) {
+  /// [pathEnrollmentId] meneruskan konteks Path (`?pathEnrollmentId=`)
+  /// agar server menegakkan gate PATH_LOCKED + sertifikat per-Course-Path.
+  Future<Map<String, Object?>> markDone(int materialId,
+      {int? pathEnrollmentId}) {
+    final q = pathEnrollmentId != null && pathEnrollmentId > 0
+        ? '?pathEnrollmentId=$pathEnrollmentId'
+        : '';
     return _api.post<Map<String, Object?>>(
-      '/materials/$materialId/progress',
+      '/materials/$materialId/progress$q',
       body: const {},
       fromData: (json) => (json as Map?)?.cast<String, Object?>() ?? {},
     );

@@ -3,7 +3,6 @@
 	import { page } from '$app/state';
 	import Logo from '$lib/components/Logo.svelte';
 	import { uniraLogo } from '$lib/assets/logo';
-	import layananBg from '$lib/assets/layanan.jpg';
 	import { toast } from '$lib/stores/toast.svelte';
 	import { t } from '$lib/i18n/index';
 	import { lp, type Locale } from '$lib/i18n/locale';
@@ -70,19 +69,15 @@
 	/>
 </svelte:head>
 
-<main class="min-h-dvh bg-white lg:grid lg:grid-cols-[1.12fr_1fr]">
-	<!-- Panel visual kiri (desktop): foto kegiatan + branding UNIRA -->
+<main class="min-h-dvh bg-white lg:grid lg:grid-cols-[1.05fr_1fr]">
+	<!-- Panel kiri (desktop): tipografi + geometri CSS, tanpa gambar -->
 	<section aria-label={t(lang, 'unira.badge')} class="relative hidden overflow-hidden bg-abyss text-white lg:flex lg:flex-col">
-		<img
-			src={layananBg}
-			alt=""
-			aria-hidden="true"
-			class="absolute inset-0 h-full w-full object-cover"
-			loading="eager"
-			fetchpriority="high"
-		/>
-		<div class="absolute inset-0 bg-gradient-to-t from-abyss via-abyss/55 to-abyss/35" aria-hidden="true"></div>
-		<div class="absolute inset-0 bg-gradient-to-r from-abyss/60 via-transparent to-transparent" aria-hidden="true"></div>
+		<div class="pointer-events-none absolute inset-0" aria-hidden="true">
+			<div class="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.12)_1.2px,transparent_1.2px)] bg-[size:22px_22px] opacity-70 [mask-image:radial-gradient(ellipse_80%_60%_at_50%_15%,black,transparent)]"></div>
+			<div class="absolute top-24 -right-14 h-52 w-52 rotate-12 rounded-[2.5rem] border border-white/10"></div>
+			<div class="absolute top-64 -right-6 h-28 w-28 -rotate-12 rounded-[1.75rem] border border-teal/25"></div>
+			<p class="absolute -right-3 -bottom-8 font-heading text-[10rem] leading-none font-extrabold tracking-tight text-white/[0.05] select-none xl:text-[13rem]">UNIRA</p>
+		</div>
 
 		<div class="relative flex items-center gap-4 p-9 xl:p-12">
 			<div class="flex items-center gap-3">
@@ -115,6 +110,17 @@
 					{t(lang, 'unira.sub')}
 				</p>
 
+				<!-- Diagram alur mini: penanda Learning Path (murni CSS, dekoratif) -->
+				<div class="mt-8 flex items-center gap-2">
+					<span class="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-600 text-[11px] font-extrabold text-white">01</span>
+					<span class="h-px w-9 bg-white/40"></span>
+					<span class="flex h-9 w-9 items-center justify-center rounded-lg bg-violet-500 text-[11px] font-extrabold text-white">02</span>
+					<span class="h-px w-9 bg-white/40"></span>
+					<span class="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-400 text-[11px] font-extrabold text-slate-900">03</span>
+					<span class="h-px w-9 bg-white/40"></span>
+					<span class="flex h-9 w-9 items-center justify-center rounded-lg bg-teal text-[11px] font-extrabold text-white"><i class="fa-solid fa-flag-checkered"></i></span>
+				</div>
+
 				<div class="mt-8 grid max-w-md grid-cols-2 gap-3">
 					<div class="flex items-center gap-2.5 rounded-2xl border border-white/15 bg-white/10 px-4 py-3">
 						<i class="fa-solid fa-shield-halved text-teal"></i>
@@ -130,7 +136,7 @@
 	</section>
 
 	<!-- Panel formulir kanan -->
-	<section aria-label={t(lang, 'unira.badge')} class="flex min-h-dvh flex-col bg-white lg:min-h-0">
+	<section aria-label={t(lang, 'unira.badge')} class="flex min-h-dvh flex-col bg-surface lg:min-h-0">
 		<div class="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-6 py-10 sm:px-8">
 			<!-- Branding versi mobile (panel kiri hanya tampil di desktop) -->
 			<div class="mb-8 flex animate-rise items-center gap-3 lg:hidden">

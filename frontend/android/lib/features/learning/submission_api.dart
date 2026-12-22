@@ -144,14 +144,20 @@ class SubmissionApi {
     );
   }
 
+  /// Kirim tugas. [pathEnrollmentId] meneruskan konteks Path agar
+  /// server menegakkan gate PATH_LOCKED (paritas web).
   Future<TaskSubmission> submit({
     required int materialId,
     required int fileId,
     String? studentNim,
     String? note,
+    int? pathEnrollmentId,
   }) {
+    final q = pathEnrollmentId != null && pathEnrollmentId > 0
+        ? '?pathEnrollmentId=$pathEnrollmentId'
+        : '';
     return _api.post<TaskSubmission>(
-      '/materials/$materialId/submissions',
+      '/materials/$materialId/submissions$q',
       body: {
         'fileId': fileId,
         if (studentNim != null && studentNim.isNotEmpty) 'studentNim': studentNim,

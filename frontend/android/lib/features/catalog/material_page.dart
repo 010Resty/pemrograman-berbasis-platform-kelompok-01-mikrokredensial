@@ -1,7 +1,11 @@
+import 'dart:convert';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/api_client.dart';
+import '../../core/file_url.dart';
 import '../../shared_ui.dart';
 import '../../theme/app_tokens.dart';
 import '../learning/progress_api.dart';
@@ -9,6 +13,7 @@ import '../learning/quiz_api.dart';
 import '../learning/submission_api.dart';
 import '../learning/tiptap_text.dart';
 import 'catalog_api.dart';
+import 'rich_material_text.dart';
 
 /// Satu materi: teks / kuis / tugas.
 /// Kuis: nilai server, terbaik + riwayat, tanpa pembahasan (K-02).
@@ -22,6 +27,7 @@ class MaterialDetailPage extends StatefulWidget {
     required this.moduleId,
     required this.material,
     required this.isDone,
+    this.pathEnrollmentId,
   });
 
   final ApiClient api;
@@ -29,6 +35,10 @@ class MaterialDetailPage extends StatefulWidget {
   final String moduleId;
   final TreeMaterial material;
   final bool isDone;
+
+  /// Konteks Learning Path (bila dibuka dari Path): gate PATH_LOCKED +
+  /// progres per-Course-Path ditegakkan server.
+  final int? pathEnrollmentId;
 
   @override
   State<MaterialDetailPage> createState() => _MaterialDetailPageState();
@@ -43,6 +53,18 @@ class _MaterialDetailPageState extends State<MaterialDetailPage> {
   _MaterialDetailPageState() : _done = false;
 
   int? get _numericId => int.tryParse(widget.material.id);
+
+  /// Dokumen Tiptap terurai (bila content berupa JSON doc), untuk renderer kaya.
+  Object? get _docOfContent {
+    final raw = _detail?.content;
+    if (raw == null || !raw.trim().startsWith('{')) return null;
+    try {
+      final decoded = jsonDecode(raw);
+      return decoded is Map && decoded['type'] == 'doc' ? decoded : null;
+    } catch (_) {
+      return null;
+    }
+  }
 
   @override
   void initState() {
@@ -83,9 +105,16 @@ class _MaterialDetailPageState extends State<MaterialDetailPage> {
     if (mid == null || _done) return;
     setState(() => _done = true);
     try {
-      await ProgressApi(widget.api).markDone(mid);
-    } on ApiException {
-      if (mounted) setState(() => _done = false);
+      await ProgressApi(widget.api)
+          .markDone(mid, pathEnrollmentId: widget.pathEnrollmentId);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _done = false);
+      if (e.message.contains('PATH_LOCKED')) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text(
+                'Course terkunci di Path ini — selesaikan prasyarat / pilih cabang dulu.')));
+      }
     }
   }
 
@@ -109,7 +138,10 @@ class _MaterialDetailPageState extends State<MaterialDetailPage> {
         api: widget.api,
         materialId: _numericId!,
         brief: tiptapToText(_detail?.content),
+        briefDoc: _docOfContent,
+        baseUrl: widget.api.baseUrl,
         onSubmitted: _markDone,
+        pathEnrollmentId: widget.pathEnrollmentId,
       );
     }
     return RefreshIndicator(
@@ -130,9 +162,20 @@ class _MaterialDetailPageState extends State<MaterialDetailPage> {
               materialId: _numericId!,
               passScore: _detail?.passScore ?? 70,
               onPass: _markDone,
+              pathEnrollmentId: widget.pathEnrollmentId,
             )
           else ...[
-            if (tiptapToText(_detail?.content).isNotEmpty)
+            if (_docOfContent != null)
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  child: RichMaterialText(
+                    doc: _docOfContent,
+                    baseUrl: widget.api.baseUrl,
+                  ),
+                ),
+              )
+            else if (tiptapToText(_detail?.content).isNotEmpty)
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(AppSpacing.lg),
@@ -174,12 +217,14 @@ class _QuizBody extends StatefulWidget {
     required this.materialId,
     required this.passScore,
     required this.onPass,
+    this.pathEnrollmentId,
   });
 
   final ApiClient api;
   final int materialId;
   final int passScore;
   final VoidCallback onPass;
+  final int? pathEnrollmentId;
 
   @override
   State<_QuizBody> createState() => _QuizBodyState();
@@ -237,6 +282,66 @@ class _QuizBodyState extends State<_QuizBody> {
   bool get _complete =>
       _questions.isNotEmpty && !_answers.contains(null);
 
+  /// Media lampiran soal (gambar/audio/berkas) dari server.
+  Widget _questionMedia(QuizQuestion q) {
+    final children = <Widget>[];
+    final img = q.imageUrl;
+    if (img != null && img.isNotEmpty) {
+      final url = resolveAvatarUrl(img, widget.api.baseUrl) ?? img;
+      children.add(Padding(
+        padding: const EdgeInsets.only(top: AppSpacing.sm),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          child: Image.network(
+            url,
+            fit: BoxFit.cover,
+            errorBuilder: (ctx, err, stack) => const SizedBox.shrink(),
+          ),
+        ),
+      ));
+    }
+    final audio = q.audioUrl;
+    if (audio != null && audio.isNotEmpty) {
+      final url = resolveAvatarUrl(audio, widget.api.baseUrl) ?? audio;
+      children.add(ListTile(
+        dense: true,
+        contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.headphones_outlined),
+        title: const Text('Audio soal'),
+        subtitle: const Text('Ketuk untuk memutar di browser'),
+        onTap: () => _openExternal(url),
+      ));
+    }
+    final file = q.fileUrl;
+    if (file != null && file.isNotEmpty) {
+      final url = resolveAvatarUrl(file, widget.api.baseUrl) ?? file;
+      children.add(ListTile(
+        dense: true,
+        contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.attach_file),
+        title: Text(q.fileName ?? 'Lampiran soal',
+            overflow: TextOverflow.ellipsis),
+        subtitle: const Text('Ketuk untuk membuka'),
+        onTap: () => _openExternal(url),
+      ));
+    }
+    if (children.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: children,
+    );
+  }
+
+  Future<void> _openExternal(String url) async {
+    final uri = Uri.tryParse(url);
+    if (uri == null) return;
+    try {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      // Abaikan: lampiran tetap terinformasikan di UI.
+    }
+  }
+
   Future<void> _submit() async {
     if (!_complete || _sending) return;
     setState(() {
@@ -254,8 +359,9 @@ class _QuizBodyState extends State<_QuizBody> {
               : _questions[qi].options[picked].id,
         });
       }
-      final res =
-          await QuizApi(widget.api).submit(widget.materialId, payload);
+      final res = await QuizApi(widget.api).submit(
+          widget.materialId, payload,
+          pathEnrollmentId: widget.pathEnrollmentId);
       if (!mounted) return;
       setState(() {
         _last = res;
@@ -265,7 +371,9 @@ class _QuizBodyState extends State<_QuizBody> {
       if (res.passed) widget.onPass();
     } on ApiException catch (e) {
       if (!mounted) return;
-      setState(() => _submitError = e.message);
+      setState(() => _submitError = e.message.contains('PATH_LOCKED')
+          ? 'Course terkunci di Path ini — selesaikan prasyarat / pilih cabang dulu.'
+          : e.message);
     } finally {
       if (mounted) setState(() => _sending = false);
     }
@@ -327,6 +435,7 @@ class _QuizBodyState extends State<_QuizBody> {
                 children: [
                   Text('${qi + 1}. ${_questions[qi].text}',
                       style: const TextStyle(fontWeight: FontWeight.bold)),
+                  _questionMedia(_questions[qi]),
                   const SizedBox(height: AppSpacing.sm),
                   RadioGroup<int>(
                     groupValue: _answers[qi],
@@ -539,6 +648,7 @@ class _TaskBodyState extends State<_TaskBody> {
         materialId: widget.materialId,
         fileId: up.id,
         note: _noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim(),
+        pathEnrollmentId: widget.pathEnrollmentId,
       );
       await _refresh();
       widget.onSubmitted();
@@ -548,7 +658,11 @@ class _TaskBodyState extends State<_TaskBody> {
         );
       }
     } on ApiException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      if (mounted) {
+        setState(() => _error = e.message.contains('PATH_LOCKED')
+            ? 'Course terkunci di Path ini — selesaikan prasyarat / pilih cabang dulu.'
+            : e.message);
+      }
     } on FormatException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } finally {
@@ -573,7 +687,17 @@ class _TaskBodyState extends State<_TaskBody> {
               AppSpacing.sm,
         ),
         children: [
-          if (widget.brief.isNotEmpty)
+          if (widget.briefDoc != null)
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                child: RichMaterialText(
+                  doc: widget.briefDoc,
+                  baseUrl: widget.baseUrl,
+                ),
+              ),
+            )
+          else if (widget.brief.isNotEmpty)
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(AppSpacing.lg),
@@ -640,13 +764,49 @@ class _TaskBodyState extends State<_TaskBody> {
             const Text('Riwayat kiriman',
                 style: TextStyle(fontWeight: FontWeight.bold)),
             for (final h in _history)
-              ListTile(
-                dense: true,
-                leading: const Icon(Icons.picture_as_pdf, color: Colors.red),
+              ExpansionTile(
+                leading:
+                    const Icon(Icons.picture_as_pdf, color: Colors.red),
                 title: Text(h.originalName ?? 'tugas.pdf',
                     overflow: TextOverflow.ellipsis),
                 subtitle: Text(
                     '${h.status}${h.score != null ? ' · nilai ${h.score}' : ''}'),
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.md),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (h.feedback != null &&
+                              h.feedback!.trim().isNotEmpty) ...[
+                            const Text('Feedback instruktur',
+                                style: TextStyle(
+                                    fontWeight: FontWeight.bold)),
+                            const SizedBox(height: AppSpacing.xs),
+                            Text(h.feedback!),
+                            const SizedBox(height: AppSpacing.sm),
+                          ],
+                          if (h.rubric != null) ...[
+                            const Text('Rubrik penilaian',
+                                style: TextStyle(
+                                    fontWeight: FontWeight.bold)),
+                            const SizedBox(height: AppSpacing.xs),
+                            Text(
+                                'Kelengkapan: ${h.rubric!['kelengkapan'] ?? '-'}\n'
+                                'Ketepatan isi: ${h.rubric!['ketepatan'] ?? '-'}\n'
+                                'Kerapian: ${h.rubric!['kerapian'] ?? '-'}'),
+                          ] else if (h.feedback == null ||
+                              h.feedback!.trim().isEmpty)
+                            const Text('Belum dinilai instruktur.',
+                                style: AppText.small),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ),
           ],
         ],
@@ -661,12 +821,20 @@ class _TaskBody extends StatefulWidget {
     required this.materialId,
     required this.brief,
     required this.onSubmitted,
+    this.pathEnrollmentId,
+    this.briefDoc,
+    required this.baseUrl,
   });
 
   final ApiClient api;
   final int materialId;
   final String brief;
+
+  /// Dokumen Tiptap brief (bila tersedia) untuk render kaya.
+  final Object? briefDoc;
+  final String baseUrl;
   final VoidCallback onSubmitted;
+  final int? pathEnrollmentId;
 
   @override
   State<_TaskBody> createState() => _TaskBodyState();

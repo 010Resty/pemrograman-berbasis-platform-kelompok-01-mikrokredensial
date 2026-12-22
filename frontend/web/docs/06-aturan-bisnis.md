@@ -42,10 +42,10 @@
 - Rubrik seragam nasional [Keputusan pengguna 2026-11-02]: 3 kriteria tetap (Kelengkapan, Ketepatan isi, Kerapian), bobot sama, rata-rata = nilai.
 - Status [Terverifikasi]: `AssignmentMaterial` izinkan `revising` tanpa batas; rata-rata dihitung server; keputusan eksplisit di UI penilaian.
 
-## K-07 Modul independen [Keputusan pengguna]
+## K-07 Sekuensial modul + materi [Keputusan pengguna 2026-12-22]
 
-- Setelah punya akses kursus, bisa mulai modul mana saja. Sertifikat terbit satu per kursus yang tuntas. Kunci sekuensial hanya dalam sub-modul yang sama [Keputusan pengguna 2026-11-02: aturan tunggal, tanpa daftar manual].
-- Status [Terverifikasi]: server tidak mengunci antar-modul; UI kunci hanya `isMaterialLocked` dalam sub-modul; copy pembayaran diperbaiki ("mulai dari modul mana pun").
+- Sub-modul dihapus: hierarki hanya modul → materi. Peserta tidak bisa lompat materi maupun lompat modul — materi/modul berikutnya terkunci sampai semua materi sebelumnya (urut modul lalu posisi) selesai [Keputusan pengguna 2026-12-22, menggantikan aturan 2026-11-02]. Sertifikat tetap satu per kursus yang tuntas (K-05).
+- Status [Terverifikasi]: UI web+Android mengunci global per kursus (`isMaterialLockedInCourse`/`isModuleLocked`); gate Path (`PATH_LOCKED`) tetap ditegakkan server untuk konteks Path; copy pembayaran diperbarui ("belajar berurutan dari modul pertama").
 
 ## K-08 Perubahan materi [Keputusan pengguna]
 

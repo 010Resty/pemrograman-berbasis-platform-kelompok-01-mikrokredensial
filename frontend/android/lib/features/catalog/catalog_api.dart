@@ -95,47 +95,23 @@ class TreeMaterial {
   }
 }
 
-class TreeSub {
-  TreeSub({required this.id, required this.title, required this.materials});
-
-  final String id;
-  final String title;
-  final List<TreeMaterial> materials;
-
-  factory TreeSub.fromJson(Object? json) {
-    final m = (json as Map?)?.cast<String, Object?>() ?? {};
-    final mats = m['materials'];
-    return TreeSub(
-      id: '${m['id'] ?? ''}',
-      title: '${m['title'] ?? ''}',
-      materials: mats is List ? mats.map(TreeMaterial.fromJson).toList() : [],
-    );
-  }
-}
-
 class TreeModule {
-  TreeModule({required this.id, required this.title, required this.subModules});
+  TreeModule({required this.id, required this.title, required this.materials});
 
   final String id;
   final String title;
-  final List<TreeSub> subModules;
+
+  /// Materi langsung di modul (hierarki dua tingkat: modul → materi).
+  final List<TreeMaterial> materials;
 
   factory TreeModule.fromJson(Object? json) {
     final m = (json as Map?)?.cast<String, Object?>() ?? {};
-    final subs = m['subModules'] ?? m['sub_modules'] ?? m['subs'];
     final direct = m['materials'];
-    final List<TreeSub> list =
-        subs is List ? subs.map(TreeSub.fromJson).toList() : [];
-    if (list.isEmpty && direct is List) {
-      list.add(TreeSub(
-          id: '${m['id']}-direct',
-          title: 'Materi langsung',
-          materials: direct.map(TreeMaterial.fromJson).toList()));
-    }
     return TreeModule(
       id: '${m['id'] ?? ''}',
       title: '${m['title'] ?? ''}',
-      subModules: list,
+      materials:
+          direct is List ? direct.map(TreeMaterial.fromJson).toList() : [],
     );
   }
 }
@@ -226,9 +202,8 @@ class CatalogApi {
     return CourseDetail.fromJson(detail);
   }
 
-  /// Tree kurikulum. Request se-level dijalankan konkuren (R4):
-  /// modules → [submodules...] → [materials...] pararel per level,
-  /// bukan satu-per-satu. Struktur hasil identik dengan versi serial.
+  /// Tree kurikulum dua tingkat: modules → materials langsung per modul,
+  /// dimuat paralel per modul (hindari waterfall N+1).
   Future<List<TreeModule>> tree(int courseId) async {
     Future<List<Object?>> getList(String path, String key) async {
       return _api.get<List<Object?>>(
@@ -237,27 +212,14 @@ class CatalogApi {
       );
     }
 
-    Future<TreeSub> buildSub(Object? s) async {
-      final sm = (s as Map?)?.cast<String, Object?>() ?? {};
-      final mats =
-          await getList('/submodules/${sm['id']}/materials', 'materials');
-      return TreeSub(
-        id: '${sm['id'] ?? ''}',
-        title: '${sm['title'] ?? ''}',
-        materials: mats.map(TreeMaterial.fromJson).toList(),
-      );
-    }
-
     Future<TreeModule> buildModule(Object? mod) async {
       final mm = (mod as Map?)?.cast<String, Object?>() ?? {};
       final mid = mm['id'];
-      final subs =
-          await getList('/modules/$mid/submodules', 'submodules');
-      final subList = await Future.wait(subs.map(buildSub));
+      final mats = await getList('/modules/$mid/materials', 'materials');
       return TreeModule(
         id: '$mid',
         title: '${mm['title'] ?? ''}',
-        subModules: subList,
+        materials: mats.map(TreeMaterial.fromJson).toList(),
       );
     }
 

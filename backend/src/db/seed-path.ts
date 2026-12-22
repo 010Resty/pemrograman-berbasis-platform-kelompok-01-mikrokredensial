@@ -157,7 +157,6 @@ async function main(): Promise<void> {
     const moduleId = Number((mh as unknown as { insertId: number }).insertId);
     await db.insert(materials).values({
       moduleId,
-      subModuleId: null,
       title: `Materi ${def.key}`,
       type: "materi",
       content: VALID_TIPTAP,

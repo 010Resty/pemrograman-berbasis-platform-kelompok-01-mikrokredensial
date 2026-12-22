@@ -112,16 +112,8 @@ before(async () => {
   });
   const moduleId = Number((m as unknown as { insertId: number }).insertId);
 
-  const [s] = await db.insert(schema.subModules).values({
-    moduleId,
-    title: "Sub K08",
-    position: 0,
-  });
-  const subId = Number((s as unknown as { insertId: number }).insertId);
-
   const [mat] = await db.insert(schema.materials).values({
     moduleId,
-    subModuleId: subId,
     title: "Materi K08 Awal",
     type: "materi",
     content: JSON.stringify({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Halo" }] }] }),

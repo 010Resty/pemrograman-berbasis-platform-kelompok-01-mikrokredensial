@@ -88,7 +88,7 @@
 	let initializedFor = $state<number | null>(null);
 
 	/* Muat draf bersama (memori + localStorage) agar suntingan terbawa
-	   saat drill-down ke halaman sub-modul / materi. */
+	   saat drill-down ke halaman materi. */
 	$effect(() => {
 		if (!course || initializedFor === courseId) return;
 		editableModules = loadCurriculumDraft(courseId).map(withSyncedFlat);
@@ -105,7 +105,6 @@
 	});
 
 	const totalMats = $derived(editableModules.reduce((n, m) => n + m.materials.length, 0));
-	const totalSubs = $derived(editableModules.reduce((n, m) => n + (m.subModules?.length ?? 0), 0));
 	const stats = $derived(
 		course ? getTrainingStats({ ...course, modules: editableModules }) : undefined
 	);
@@ -255,7 +254,7 @@
 	<meta
 		name="description"
 		content={course
-			? `Kelola kurikulum, modul, sub-modul, dan materi ${course.title}`
+			? `Kelola kurikulum, modul, dan materi ${course.title}`
 			: 'Kelola kurikulum kursus'}
 	/>
 </svelte:head>
@@ -339,7 +338,7 @@
 						Oleh {instructorNames} · {course.duration}
 					</p>
 					<p class="mt-1 text-[11px] font-semibold tracking-wide text-blue-200 uppercase">
-						Kelola · {editableModules.length} modul · {totalSubs} sub-modul · {totalMats} materi
+						Kelola · {editableModules.length} modul · {totalMats} materi
 					</p>
 				</div>
 			</div>
@@ -433,10 +432,10 @@
 		<!-- Daftar modul kursus -->
 		<div id="kurikulum" class="mb-4 scroll-mt-24">
 			<h2 class="text-lg font-bold text-slate-900">
-				Kurikulum ({editableModules.length} Modul · {totalSubs} Sub-modul)
+				Kurikulum ({editableModules.length} Modul · {totalMats} Materi)
 			</h2>
 			<p class="text-xs text-slate-500">
-				Susun modul di bawah; sub-modul dan materi diatur di halaman tiap modul.
+				Susun modul di bawah; materi diatur di halaman tiap modul.
 			</p>
 		</div>
 
@@ -444,7 +443,6 @@
 			bind:modules={editableModules}
 			onnotice={markSaved}
 			persist={serverMode ? modulePersist() : undefined}
-			withDefaultSub={!serverMode}
 			moduleHref={(mod) =>
 				`/instruktur/kursusku/${courseId}/${mod.id}${serverMode ? '?src=server' : ''}`}
 		/>
@@ -456,7 +454,7 @@
 					Pratinjau Alur Belajar
 				</h2>
 				<p class="text-xs text-slate-500">
-					Tampilan jalur Modul → Sub-modul seperti yang dilihat peserta. Klik node untuk info.
+					Tampilan jalur Modul seperti yang dilihat peserta. Klik node untuk info.
 					{#if stats}
 						({stats.estimatedLabel}){/if}
 				</p>
@@ -474,7 +472,7 @@
 						: 'Kurikulum tersimpan sebagai draf lokal'}
 				</p>
 				<p class="text-xs text-slate-500">
-					Total {editableModules.length} modul · {totalSubs} sub-modul · {totalMats} materi. {serverMode
+					Total {editableModules.length} modul · {totalMats} materi. {serverMode
 						? 'Klik Simpan untuk memverifikasi sinkronisasi.'
 						: 'Klik Simpan untuk menerbitkan perubahan.'}
 				</p>

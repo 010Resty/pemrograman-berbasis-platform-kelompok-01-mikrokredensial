@@ -54,27 +54,14 @@ export interface Material {
 }
 
 /**
- * ATOMIC HIERARCHY
- * Pelatihan (Course) → Modul (CourseModule) → Sub-Modul (SubModule) → Materi (Material)
- *
- * `materials` pada modul dipertahankan sebagai flatten dari semua sub-modul
- * agar kode lama (progress, locking, instruktur) tetap kompatibel.
+ * HIERARKI
+ * Pelatihan (Course) → Modul (CourseModule) → Materi (Material)
  */
-export interface SubModule {
-	id: string;
-	title: string;
-	description: string;
-	materials: Material[];
-}
-
 export interface CourseModule {
 	id: string;
 	title: string;
 	description: string;
-	/** Flatten semua materi dari sub-modul — untuk kompatibilitas mundur. */
 	materials: Material[];
-	/** Sumber kebenaran hierarki. Opsional agar draf lama tetap valid. */
-	subModules?: SubModule[];
 }
 
 export interface Course {
@@ -93,8 +80,8 @@ export interface Course {
 	modules: CourseModule[];
 }
 
-/** Input ringkas untuk mendefinisikan satu sub-modul di dalam `mod()`. */
-export interface SubModuleInput {
+/** Input ringkas untuk mendefinisikan materi satu modul di dalam `mod()`. */
+interface MaterialGroupInput {
 	title: string;
 	description: string;
 	materials: Array<Omit<Material, 'id'>>;
@@ -105,23 +92,20 @@ function mod(
 	index: number,
 	title: string,
 	description: string,
-	subs: SubModuleInput[]
+	subs: MaterialGroupInput[]
 ): CourseModule {
-	// Counter global per modul agar ID materi tetap stabil (m{course}-{mod}-mat{n}),
-	// sehingga override di material-details.ts tidak rusak saat migrasi ke hierarki.
+	// Counter global per modul agar ID materi tetap stabil (m{course}-{mod}-mat{n}).
+	// Pengelompokan `subs` pada data contoh hanya penulisan ringkas; materi
+	// disimpan flat langsung di modul (tanpa sub-modul).
 	let counter = 1;
-	const subModules: SubModule[] = subs.map((s, si) => ({
-		id: `m${courseId}-${index}-sub${si + 1}`,
-		title: s.title,
-		description: s.description,
-		materials: s.materials.map((m) => ({ ...m, id: `m${courseId}-${index}-mat${counter++}` }))
-	}));
+	const materials = subs.flatMap((s) =>
+		s.materials.map((m) => ({ ...m, id: `m${courseId}-${index}-mat${counter++}` }))
+	);
 	return {
 		id: `m${courseId}-${index}`,
 		title,
 		description,
-		materials: subModules.flatMap((s) => s.materials),
-		subModules
+		materials
 	};
 }
 
@@ -151,7 +135,7 @@ export const courses: Course[] = [
 					{
 						title: 'Struktur & Semantik',
 						description:
-							'Sub-modul ini membahas elemen-elemen semantik HTML5 dan kapan menggunakannya: landmark ARIA, hierarki heading yang benar, serta atribut form seperti required, pattern, dan type. Kamu juga akan melihat bagaimana browser memvalidasi input secara bawaan, sehingga form tetap ramah pengguna bahkan tanpa JavaScript.',
+							'Modul ini membahas elemen-elemen semantik HTML5 dan kapan menggunakannya: landmark ARIA, hierarki heading yang benar, serta atribut form seperti required, pattern, dan type. Kamu juga akan melihat bagaimana browser memvalidasi input secara bawaan, sehingga form tetap ramah pengguna bahkan tanpa JavaScript.',
 						materials: [
 							{ title: 'Pengenalan HTML5', type: 'video', duration: '18 mnt', completed: true },
 							{
@@ -698,7 +682,7 @@ export const courses: Course[] = [
 		image:
 			'https://images.unsplash.com/photo-1542831371-29b0f74f9713?auto=format&fit=crop&w=600&q=80',
 		description:
-			'Showcase pelatihan kompleks: 8 modul → 37 sub-modul → 161 materi. Dari setup, frontend, backend, DevOps, hingga capstone dan persiapan kerja.',
+			'Showcase pelatihan kompleks: 8 modul → 161 materi. Dari setup, frontend, backend, DevOps, hingga capstone dan persiapan kerja.',
 		duration: '16 Minggu',
 		progress: 28,
 		totalMaterials: 161,
@@ -1776,10 +1760,10 @@ export function getCourseById(id: number): Course | undefined {
 }
 
 /**
- * K-07: kunci berurutan hanya berlaku di dalam sub-modul yang sama.
- * Panggil dengan array materi SATU sub-modul + indeks di dalamnya:
- * materi ke-i terkunci bila ada materi sebelumnya dalam sub-modul yang
- * sama yang belum selesai. Materi pertama tiap sub-modul selalu terbuka.
+ * Kunci belajar sekuensial (K-07 revisi 2026-12-22): peserta tidak bisa
+ * lompat materi maupun lompat modul. Panggil dengan array materi
+ * TERFLATTEN satu kursus (modul berurutan) + indeks global di dalamnya:
+ * materi ke-i terkunci bila ada materi sebelumnya yang belum selesai.
  */
 export function isMaterialLocked(
 	materials: Material[],
@@ -1794,46 +1778,53 @@ export function isMaterialLocked(
 }
 
 /**
- * K-07: modul bersifat independen. Peserta yang memiliki akses kursus boleh
- * membuka modul mana pun tanpa menyelesaikan modul sebelumnya.
- * Fungsi dipertahankan agar pemanggil lama tidak rusak, selalu false.
- * Penguncian berurutan tetap berlaku di dalam modul via
- * `isSubModuleLocked` / `isMaterialLocked`. Akses bayar/periode tetap
- * ditangani `paidLocked` / `periodLocked`, bukan di sini.
+ * Kunci modul sekuensial: modul ke-i terkunci bila ada modul sebelumnya
+ * yang masih memiliki materi belum selesai. Modul kosong dilewati.
+ * Akses bayar/periode tetap ditangani `paidLocked` / `periodLocked`.
  */
 export function isModuleLocked(
 	modules: CourseModule[],
 	index: number,
 	isDone: (id: string) => boolean
 ): boolean {
-	void modules;
-	void index;
-	void isDone;
+	for (let i = 0; i < index; i++) {
+		const mats = modules[i].materials;
+		if (mats.length > 0 && !mats.every((m) => isDone(m.id))) return true;
+	}
 	return false;
 }
 
-/** Ambil semua materi dalam satu modul (flatten dari sub-modul). */
+/** Ambil semua materi dalam satu modul (langsung, tanpa sub-modul). */
 export function getModuleMaterials(module: CourseModule): Material[] {
-	if (module.subModules?.length) return module.subModules.flatMap((s) => s.materials);
 	return module.materials;
 }
 
+/** Semua materi satu kursus terurut (modul berurutan, lalu posisi materi). */
+export function getCourseFlatMaterials(course: Course): Material[] {
+	return course.modules.flatMap((m) => m.materials);
+}
+
 /**
- * K-07: sub-modul independen. Peserta yang memiliki akses kursus boleh
- * membuka sub-modul mana pun tanpa menyelesaikan sub-modul sebelumnya.
- * Fungsi dipertahankan agar pemanggil lama tidak rusak, selalu false.
- * Penguncian berurutan hanya di dalam sub-modul via `isMaterialLocked`
- * (dipanggil dengan array materi satu sub-modul).
+ * Kunci materi dalam konteks kursus utuh: materi di (moduleIndex,
+ * materialIndex) terkunci bila ada materi sebelumnya — di modul yang sama
+ * maupun modul sebelumnya — yang belum selesai.
  */
-export function isSubModuleLocked(
-	modules: CourseModule[],
+export function isMaterialLockedInCourse(
+	course: Course,
 	moduleIndex: number,
-	subIndex: number,
+	materialIndex: number,
 	isDone: (id: string) => boolean
 ): boolean {
-	void modules;
-	void moduleIndex;
-	void subIndex;
-	void isDone;
+	const flat = getCourseFlatMaterials(course);
+	let seen = 0;
+	for (let mi = 0; mi < course.modules.length; mi++) {
+		const mats = course.modules[mi].materials;
+		for (let ti = 0; ti < mats.length; ti++) {
+			if (mi === moduleIndex && ti === materialIndex) {
+				return isMaterialLocked(flat, seen, isDone);
+			}
+			seen++;
+		}
+	}
 	return false;
 }

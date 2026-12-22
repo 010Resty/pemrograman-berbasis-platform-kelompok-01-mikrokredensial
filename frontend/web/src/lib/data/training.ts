@@ -1,8 +1,8 @@
-import type { Course, CourseModule, Material, SubModule } from './courses';
+import type { Course, CourseModule, Material } from './courses';
 import { getModuleMaterials } from './courses';
 
 /** Level hierarki pelatihan — discriminated union untuk type-safe traversal. */
-export type TrainingLevel = 'pelatihan' | 'modul' | 'submodul' | 'materi';
+export type TrainingLevel = 'pelatihan' | 'modul' | 'materi';
 
 export interface TrainingNodeBase<L extends TrainingLevel> {
 	level: L;
@@ -12,42 +12,19 @@ export interface TrainingNodeBase<L extends TrainingLevel> {
 export type TrainingNode =
 	| (TrainingNodeBase<'pelatihan'> & { course: Course })
 	| (TrainingNodeBase<'modul'> & { course: Course; module: CourseModule; moduleIndex: number })
-	| (TrainingNodeBase<'submodul'> & {
-			course: Course;
-			module: CourseModule;
-			moduleIndex: number;
-			sub: SubModule;
-			subIndex: number;
-	  })
 	| (TrainingNodeBase<'materi'> & {
 			course: Course;
 			module: CourseModule;
 			moduleIndex: number;
-			sub: SubModule;
-			subIndex: number;
 			material: Material;
 			materialIndex: number;
 	  });
 
 export interface TrainingStats {
 	moduleCount: number;
-	subModuleCount: number;
 	materialCount: number;
 	byType: Record<Material['type'], number>;
 	estimatedLabel: string;
-}
-
-/** Fallback: modul lama tanpa subModules dibungkus jadi 1 sub-modul agar UI tetap hierarkis. */
-export function resolveSubModules(module: CourseModule): SubModule[] {
-	if (module.subModules?.length) return module.subModules;
-	return [
-		{
-			id: `${module.id}-sub1`,
-			title: 'Materi Pokok',
-			description: module.description,
-			materials: module.materials
-		}
-	];
 }
 
 export function flattenTrainingMaterials(course: Course): Material[] {
@@ -72,23 +49,13 @@ export function getTrainingStats(course: Course): TrainingStats {
 	}
 	return {
 		moduleCount: course.modules.length,
-		subModuleCount: course.modules.reduce((n, m) => n + resolveSubModules(m).length, 0),
 		materialCount: materials.length,
 		byType,
-		estimatedLabel: `${course.modules.length} modul · ${course.modules.reduce((n, m) => n + resolveSubModules(m).length, 0)} sub-modul · ${materials.length} materi`
+		estimatedLabel: `${course.modules.length} modul · ${materials.length} materi`
 	};
 }
 
 export type ProgressReader = (id: string) => boolean;
-
-export function subModuleProgress(
-	sub: SubModule,
-	isDone: ProgressReader
-): { done: number; total: number; percent: number } {
-	const done = sub.materials.filter((m) => isDone(m.id)).length;
-	const total = sub.materials.length;
-	return { done, total, percent: total === 0 ? 0 : Math.round((done / total) * 100) };
-}
 
 export function moduleProgress(
 	module: CourseModule,
@@ -110,107 +77,36 @@ export function courseProgress(
 	return { done, total, percent: total === 0 ? 0 : Math.round((done / total) * 100) };
 }
 
-/** Cari lokasi materi dalam hierarki (modul + sub-modul + index). */
+/** Cari lokasi materi dalam hierarki (modul + index materi). */
 export function locateMaterial(
 	course: Course,
 	materialId: string
 ): Extract<TrainingNode, { level: 'materi' }> | null {
 	for (let mi = 0; mi < course.modules.length; mi++) {
 		const module = course.modules[mi];
-		const subs = resolveSubModules(module);
-		for (let si = 0; si < subs.length; si++) {
-			const idx = subs[si].materials.findIndex((m) => m.id === materialId);
-			if (idx >= 0) {
-				return {
-					level: 'materi',
-					path: `/modules/${course.id}#${module.id}/${subs[si].id}/${materialId}`,
-					course,
-					module,
-					moduleIndex: mi,
-					sub: subs[si],
-					subIndex: si,
-					material: subs[si].materials[idx],
-					materialIndex: idx
-				};
-			}
-		}
-	}
-	return null;
-}
-
-/** Cari satu sub-modul beserta konteks modulnya. Dipakai halaman kumpulan materi. */
-export function locateSubModule(
-	course: Course,
-	moduleId: string,
-	subId: string
-): Extract<TrainingNode, { level: 'submodul' }> | null {
-	for (let mi = 0; mi < course.modules.length; mi++) {
-		const module = course.modules[mi];
-		if (module.id !== moduleId) continue;
-		const subs = resolveSubModules(module);
-		for (let si = 0; si < subs.length; si++) {
-			if (subs[si].id !== subId) continue;
+		const idx = module.materials.findIndex((m) => m.id === materialId);
+		if (idx >= 0) {
 			return {
-				level: 'submodul',
-				path: subModuleHref(course.id, module.id, subs[si].id),
+				level: 'materi',
+				path: `/modules/${course.id}#${module.id}/${materialId}`,
 				course,
 				module,
 				moduleIndex: mi,
-				sub: subs[si],
-				subIndex: si
+				material: module.materials[idx],
+				materialIndex: idx
 			};
 		}
-		return null;
 	}
 	return null;
 }
 
-/** URL kanonis halaman kumpulan materi sebuah sub-modul (route publik modules). */
-export function subModuleHref(courseId: number | string, moduleId: string, subId: string): string {
-	return `/modules/${courseId}/${moduleId}/${subId}`;
-}
-
-/** Sub-modul sebelum/sesudah dalam modul yang sama — untuk navigasi halaman materi. */
-export function adjacentSubs(
-	course: Course,
-	moduleId: string,
-	subId: string
-): {
-	prev: SubModule | null;
-	next: SubModule | null;
-	module: CourseModule | null;
+/** Seleksi node roadmap untuk drawer info (modul). */
+export type RoadmapSelection = {
+	kind: 'module';
+	module: CourseModule;
 	moduleIndex: number;
-} {
-	const moduleIndex = course.modules.findIndex((m) => m.id === moduleId);
-	if (moduleIndex < 0) return { prev: null, next: null, module: null, moduleIndex: -1 };
-	const module = course.modules[moduleIndex];
-	const subs = resolveSubModules(module);
-	const idx = subs.findIndex((s) => s.id === subId);
-	if (idx < 0) return { prev: null, next: null, module, moduleIndex };
-	return {
-		prev: idx > 0 ? subs[idx - 1] : null,
-		next: idx < subs.length - 1 ? subs[idx + 1] : null,
-		module,
-		moduleIndex
-	};
-}
-
-/** Seleksi node roadmap untuk drawer info (modul atau sub-modul). */
-export type RoadmapSelection =
-	| {
-			kind: 'module';
-			module: CourseModule;
-			moduleIndex: number;
-			subCount: number;
-			materialCount: number;
-	  }
-	| {
-			kind: 'sub';
-			module: CourseModule;
-			moduleIndex: number;
-			sub: SubModule;
-			subIndex: number;
-	  };
+	materialCount: number;
+};
 
 /** Ubah id node terpilih menjadi konteks info siap tampil. Null bila tak dikenal. */
 export function resolveRoadmapSelection(
@@ -221,39 +117,25 @@ export function resolveRoadmapSelection(
 	for (let mi = 0; mi < modules.length; mi++) {
 		const module = modules[mi];
 		if (module.id === id) {
-			const subs = resolveSubModules(module);
 			return {
 				kind: 'module',
 				module,
 				moduleIndex: mi,
-				subCount: subs.length,
-				materialCount: subs.reduce((n, s) => n + s.materials.length, 0)
+				materialCount: module.materials.length
 			};
-		}
-		const subs = resolveSubModules(module);
-		for (let si = 0; si < subs.length; si++) {
-			if (subs[si].id === id)
-				return { kind: 'sub', module, moduleIndex: mi, sub: subs[si], subIndex: si };
 		}
 	}
 	return null;
 }
 
-/** Breadcrumb label generik untuk setiap node: Pelatihan › Modul n › Sub-modul m › Materi. */
+/** Breadcrumb label generik untuk setiap node: Pelatihan › Modul n › Materi. */
 export function nodeBreadcrumb(node: TrainingNode): string[] {
 	if (node.level === 'pelatihan') return [node.course.title];
 	if (node.level === 'modul')
 		return [node.course.title, `Modul ${node.moduleIndex + 1}: ${node.module.title}`];
-	if (node.level === 'submodul')
-		return [
-			node.course.title,
-			`Modul ${node.moduleIndex + 1}: ${node.module.title}`,
-			`Sub-modul ${node.subIndex + 1}: ${node.sub.title}`
-		];
 	return [
 		node.course.title,
 		`Modul ${node.moduleIndex + 1}: ${node.module.title}`,
-		`Sub-modul ${node.subIndex + 1}: ${node.sub.title}`,
 		node.material.title
 	];
 }
@@ -263,7 +145,7 @@ export function nodeBreadcrumb(node: TrainingNode): string[] {
 export const ROADMAP_NODE_W = 200;
 export const ROADMAP_NODE_H = 56;
 
-/** Palet editorial per modul — sub-modul mewarisi hue induknya. */
+/** Palet editorial per modul. */
 export interface RoadmapHue {
 	from: string;
 	to: string;
@@ -344,7 +226,7 @@ export interface RoadmapFlowNode {
 	label: string;
 	x: number;
 	y: number;
-	kind: 'module' | 'sub';
+	kind: 'module';
 }
 
 export interface RoadmapCurve {
@@ -370,17 +252,10 @@ const ROADMAP_ELBOW_R = 14;
 /**
  * Hitung posisi node + garis canvas roadmap dari data modul.
  * Modul mengalir vertikal di sumbu tengah: Modul 1 → Modul 2 →
- * seterusnya LANGSUNG tanpa melalui sub-modul.
- * Sub-modul berada di SISI modulnya (genap kanan, ganjil kiri);
- * bila lebih dari satu, tersusun vertikal rapat ke bawah.
- * Tiap sub dijangkau garis putus-putus LANGSUNG dari modulnya
- * (siku melengkung), bukan dari sub pertama. Deterministik.
+ * seterusnya, dihubungkan garis siku melengkung. Deterministik.
  */
 export function computeRoadmapLayout(modules: CourseModule[]): RoadmapLayout {
-	const subsPerModule = modules.map((m) => resolveSubModules(m));
-	const hasLeft = subsPerModule.some((subs, i) => i % 2 === 1 && subs.length > 0);
-	const hasRight = subsPerModule.some((subs, i) => i % 2 === 0 && subs.length > 0);
-	const cx = ROADMAP_PAD + ROADMAP_NODE_W / 2 + (hasLeft ? ROADMAP_SIDE_GAP + ROADMAP_NODE_W : 0);
+	const cx = ROADMAP_PAD + ROADMAP_NODE_W / 2;
 	const nodes: RoadmapFlowNode[] = [];
 	const connections: Array<[string, string]> = [];
 	const curves: RoadmapCurve[] = [];
@@ -394,42 +269,23 @@ export function computeRoadmapLayout(modules: CourseModule[]): RoadmapLayout {
 			y: modCy - ROADMAP_NODE_H / 2,
 			kind: 'module'
 		});
-		if (i > 0) connections.push([modules[i - 1].id, m.id]);
-		const leftSide = i % 2 === 1;
-		const dir = leftSide ? -1 : 1;
-		const modEdge = cx + dir * (ROADMAP_NODE_W / 2);
-		const busX = modEdge + dir * (ROADMAP_SIDE_GAP / 2);
-		const r = ROADMAP_ELBOW_R;
-		let bottom = modCy + ROADMAP_NODE_H / 2;
-		subsPerModule[i].forEach((s, j) => {
-			const scy = modCy + j * ROADMAP_SUB_STEP;
-			// Satu kolom vertikal rapat di sisi modul (tanpa geser horizontal).
-			const x = leftSide
-				? busX - ROADMAP_SIDE_GAP / 2 - ROADMAP_NODE_W
-				: busX + ROADMAP_SIDE_GAP / 2;
-			nodes.push({ id: s.id, label: s.title, x, y: scy - ROADMAP_NODE_H / 2, kind: 'sub' });
-			if (j === 0) {
-				const nearX = leftSide ? x + ROADMAP_NODE_W : x;
-				const [x1, x2] = leftSide ? [nearX, modEdge] : [modEdge, nearX];
-				curves.push({ key: s.id, d: `M ${x1} ${modCy} H ${x2}` });
-			} else {
-				const subInner = leftSide ? x + ROADMAP_NODE_W : x;
-				curves.push({
-					key: s.id,
-					d: `M ${modEdge} ${modCy} H ${busX - dir * r} Q ${busX} ${modCy} ${busX} ${modCy + r} V ${scy - r} Q ${busX} ${scy} ${busX + dir * r} ${scy} H ${subInner}`
-				});
-			}
-			bottom = scy + ROADMAP_NODE_H / 2;
-		});
-		cursor = bottom + ROADMAP_MODULE_GAP + ROADMAP_NODE_H / 2;
+		if (i > 0) {
+			connections.push([modules[i - 1].id, m.id]);
+			const prevCy = modCy - ROADMAP_MODULE_GAP - ROADMAP_NODE_H;
+			const r = ROADMAP_ELBOW_R;
+			curves.push({
+				key: `m${i}`,
+				d: `M ${cx} ${prevCy + ROADMAP_NODE_H / 2} V ${modCy - ROADMAP_NODE_H / 2 - r} Q ${cx} ${modCy - ROADMAP_NODE_H / 2} ${cx + r} ${modCy - ROADMAP_NODE_H / 2} H ${cx + r}`
+			});
+		}
+		cursor = modCy + ROADMAP_NODE_H / 2 + ROADMAP_MODULE_GAP;
 	});
-	const rightEdge = cx + ROADMAP_NODE_W / 2 + (hasRight ? ROADMAP_SIDE_GAP + ROADMAP_NODE_W : 0);
 	return {
 		nodes,
 		connections,
 		curves,
-		w: rightEdge + ROADMAP_PAD,
-		h: modules.length > 0 ? cursor - ROADMAP_NODE_H / 2 - ROADMAP_MODULE_GAP + ROADMAP_PAD : 200
+		w: cx + ROADMAP_NODE_W / 2 + ROADMAP_PAD,
+		h: modules.length > 0 ? cursor - ROADMAP_MODULE_GAP + ROADMAP_PAD : 200
 	};
 }
 /* ---------- Navigasi belajar (materi pertama yang belum selesai) ---------- */

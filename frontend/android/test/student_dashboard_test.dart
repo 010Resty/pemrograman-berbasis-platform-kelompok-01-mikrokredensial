@@ -168,7 +168,7 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Semua\nKursus'));
+    await tester.tap(find.text('Learning\nPath'));
     await tester.pumpAndSettle();
     expect(opened, 1);
 

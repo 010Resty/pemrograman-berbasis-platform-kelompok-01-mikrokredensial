@@ -11,14 +11,7 @@ import {
   getModuleHandler,
   patchModuleHandler,
   deleteModuleHandler,
-  createSubModuleHandler,
-  listSubModulesHandler,
-  getSubModuleHandler,
-  patchSubModuleHandler,
-  deleteSubModuleHandler,
-  createMaterialHandler,
   createMaterialFlatHandler,
-  listMaterialsHandler,
   listMaterialsByModuleHandler,
   getMaterialHandler,
   patchMaterialHandler,
@@ -37,18 +30,10 @@ router.post("/courses/:courseId/modules", ...write, createModuleHandler);
 router.get("/modules/:mid", optionalAuthenticate, courseDetailLimiter(), getModuleHandler);
 router.patch("/modules/:mid", ...write, patchModuleHandler);
 router.delete("/modules/:mid", ...write, deleteModuleHandler);
-router.get("/modules/:mid/submodules", optionalAuthenticate, courseDetailLimiter(), listSubModulesHandler);
-router.get("/modules/:mid/materials", optionalAuthenticate, courseDetailLimiter(), listMaterialsByModuleHandler);
-// Flat (Tahap 8): materi langsung di bawah modul, subModuleId NULL.
-router.post("/modules/:mid/materials", ...write, createMaterialFlatHandler);
 
-// Sub-modul
-router.post("/modules/:mid/submodules", ...write, createSubModuleHandler);
-router.get("/submodules/:sid", optionalAuthenticate, courseDetailLimiter(), getSubModuleHandler);
-router.patch("/submodules/:sid", ...write, patchSubModuleHandler);
-router.delete("/submodules/:sid", ...write, deleteSubModuleHandler);
-router.get("/submodules/:sid/materials", optionalAuthenticate, courseDetailLimiter(), listMaterialsHandler);
-router.post("/submodules/:sid/materials", ...write, createMaterialHandler);
+// Materi langsung di bawah modul (Course -> Module -> Material).
+router.get("/modules/:mid/materials", optionalAuthenticate, courseDetailLimiter(), listMaterialsByModuleHandler);
+router.post("/modules/:mid/materials", ...write, createMaterialFlatHandler);
 
 // Materi
 router.get("/materials/:matId", optionalAuthenticate, courseDetailLimiter(), getMaterialHandler);

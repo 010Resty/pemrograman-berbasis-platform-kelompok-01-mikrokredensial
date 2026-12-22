@@ -148,20 +148,18 @@ Uji relevan: `publish-requests/__tests__/publish-requests.test.ts` (ajukan, dupl
 
 ---
 
-## 4. Kurikulum — `/api/v1/courses/:courseId/modules`, `/modules/*`, `/submodules/*`, `/materials/*`
+## 4. Kurikulum — `/api/v1/courses/:courseId/modules`, `/modules/*`, `/materials/*`
 
-Struktur (modul/submodul/daftar materi): publik untuk published/archived.
+Struktur (modul → materi): publik untuk published/archived. Konsep sub-modul dihapus (migrasi `0045_drop_submodules`); tidak ada lagi endpoint `/submodules/*`.
 Tulis: teacher/admin + `canManageCourse` (403 bila bukan pengelola).
 
 | Endpoint | Akses baca | Catatan |
 |---|---|---|
-| `GET /courses/:courseId/modules`, `GET /modules/:mid`, `GET /modules/:mid/submodules`, `GET /submodules/:sid`, list materi (`/modules/:mid/materials`, `/submodules/:sid/materials`) | publik | **Isi `content` materi = `null` bila peminta tanpa hak akses**; penuh bila berhak |
+| `GET /courses/:courseId/modules`, `GET /modules/:mid`, list materi (`/modules/:mid/materials`) | publik | **Isi `content` materi = `null` bila peminta tanpa hak akses**; penuh bila berhak |
 | `GET /materials/:matId` | butuh hak akses | draft-asing 404; tanpa akses: anon 401, terdaftar 403 `NO_ACCESS` |
 | `POST /courses/:courseId/modules` `{title 3–255, description ≤5000?, type materi\|tugas\|kuis, position 0–10000}` | tulis | 201 |
 | `PATCH/DELETE /modules/:mid` | tulis | hapus cascade |
-| `POST /modules/:mid/materials` `{title 3–255, type 7-nilai (materi/tugas/kuis/video/bacaan/audio/foto), duration ≤50?, content JSON Tiptap ≤1jt char, contentSchemaVersion 1–99?, passScore 0–100? default 70, position}` **(Tahap 8 flat: Course → Module → Material, `subModuleId` NULL; jalur utama baru)** | tulis | 201 `Materi dibuat (flat, tanpa sub-modul)`; 400 bila Tiptap tak valid |
-| `POST /modules/:mid/submodules`, `PATCH/DELETE /submodules/:sid` | tulis | **Deprecated** (`Deprecation: true`, `Sunset: Sun, 01 Mar 2027`; `Link: </api/v1/modules/:mid/materials>; rel="successor-version"` pada create). Hapus submodul ditolak bila masih ada materi → **409 `SUBMODULE_NOT_EMPTY` + `data.materialCount`** (pindahkan/hapus materi dulu via flat atau hapus satu-per-satu). Kosong → hapus seperti dulu |
-| `POST /submodules/:sid/materials` `{title 3–255, type 7-nilai (materi/tugas/kuis/video/bacaan/audio/foto), duration ≤50?, content JSON Tiptap ≤1jt char, contentSchemaVersion 1–99?, passScore 0–100? default 70, position}` | tulis | **Deprecated** (`Deprecation: true`); 201 seperti dulu; 400 bila Tiptap tak valid (node/mark whitelist, tolak `data:`/`javascript:`, kedalaman ≤50) |
+| `POST /modules/:mid/materials` `{title 3–255, type 7-nilai (materi/tugas/kuis/video/bacaan/audio/foto), duration ≤50?, content JSON Tiptap ≤1jt char, contentSchemaVersion 1–99?, passScore 0–100? default 70, position}` **(Course → Module → Material langsung)** | tulis | 201 `Materi dibuat`; 400 bila Tiptap tak valid |
 | `PATCH/DELETE /materials/:matId` | tulis | patch parsial non-kosong + opsional `expectedUpdatedAt` (409 `MATERIAL_CONFLICT` + `data.currentUpdatedAt` bila berubah sejak dibuka), `changeSignificance: ringan\|penting` + `changeReason` (dicatat di audit K-08) |
 | `GET /materials/:matId/changes?limit=` | teacher/admin pengelola | — | 200 riwayat resmi dari audit (`action, actorName, metadata{changed,significance,reason}, createdAt`; terbaru dulu, maks 100) |
 

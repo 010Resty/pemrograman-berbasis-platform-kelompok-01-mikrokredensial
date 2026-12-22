@@ -177,7 +177,7 @@
 		<ul class="space-y-2 border-t border-slate-100 pt-3 text-[13px] text-slate-600">
 			<li class="flex items-center gap-2.5">
 				<i class="fa-solid fa-layer-group w-4 text-center text-slate-400" aria-hidden="true"></i> Modul
-				→ sub-modul → materi bertahap
+				→ materi bertahap
 			</li>
 			<li class="flex items-center gap-2.5">
 				<i class="fa-solid fa-award w-4 text-center text-amber-500" aria-hidden="true"></i>

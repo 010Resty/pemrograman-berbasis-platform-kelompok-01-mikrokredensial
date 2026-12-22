@@ -1,6 +1,5 @@
 import type { Course, CourseModule } from './courses';
 import { getModuleMaterials } from './courses';
-import { resolveSubModules } from './training';
 
 /** Sertifikat tingkat modul — satu sertifikat per modul yang tuntas. */
 export interface ModuleCertificate {
@@ -12,7 +11,6 @@ export interface ModuleCertificate {
 	/** ID kredensial deterministik, mis. ATS-2026-C1-M1 */
 	credentialId: string;
 	materialCount: number;
-	subModuleCount: number;
 }
 
 /** Sertifikat tingkat pelatihan — terbit bila seluruh modul tuntas. */
@@ -46,7 +44,6 @@ export function getModuleCertificates(course: Course): ModuleCertificate[] {
 		moduleTitle: m.title,
 		credentialId: moduleCredentialId(course.id, i),
 		materialCount: getModuleMaterials(m).length,
-		subModuleCount: resolveSubModules(m).length
 	}));
 }
 

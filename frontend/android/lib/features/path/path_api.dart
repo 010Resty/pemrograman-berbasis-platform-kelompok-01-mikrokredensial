@@ -1,61 +1,75 @@
 import '../../core/api_client.dart';
+import 'path_models.dart';
 
-Map<String, Object?> _asMap(Object? json) =>
-    (json as Map?)?.cast<String, Object?>() ?? <String, Object?>{};
+export 'path_models.dart' show PathSummary;
 
-List<Object?> _asList(Object? json) {
-  if (json is List) return json.cast<Object?>();
-  final m = (json as Map?)?.cast<String, Object?>();
-  final v = m?['paths'] ?? m?['data'] ?? m;
-  if (v is List) return v.cast<Object?>();
-  return <Object?>[];
-}
-
-class PathSummary {
-  final int id;
-  final String slug;
-  final String title;
-  final String status;
-  final int priceNominal;
-  final String priceLabel;
-  PathSummary({required this.id, required this.slug, required this.title, required this.status, this.priceNominal = 0, this.priceLabel = 'GRATIS'});
-  factory PathSummary.fromJson(Object? j) {
-    final m = _asMap(j);
-    int asInt(Object? v) => v is int ? v : int.tryParse('$v') ?? 0;
-    return PathSummary(
-      id: (m['id'] as num).toInt(),
-      slug: '${m['slug'] ?? ''}',
-      title: '${m['title'] ?? ''}',
-      status: '${m['status'] ?? ''}',
-      priceNominal: asInt(m['priceNominal']),
-      priceLabel: '${m['priceLabel'] ?? (asInt(m['priceNominal']) == 0 ? 'GRATIS' : '')}',
-    );
-  }
-}
-
+/// API Learning Path untuk peserta (cermin web `lib/api/learning-paths.ts`
+/// bagian peserta). Model bertipe di `path_models.dart`.
 class PathApi {
   PathApi(this._api);
+
   final ApiClient _api;
 
   Future<List<PathSummary>> list() async {
-    final data = await _api.get<List<Object?>>('/learning-paths', _asList);
+    final data = await _api.get<List<Object?>>(
+      '/learning-paths',
+      (json) => _listOf(json, const ['paths', 'data']),
+    );
     return data.map(PathSummary.fromJson).toList();
   }
 
-  Future<Map<String, Object?>> detail(int id) async {
-    return _api.get<Map<String, Object?>>('/learning-paths/$id', _asMap);
+  Future<PathDetailData> detail(int id) {
+    return _api.get<PathDetailData>(
+      '/learning-paths/$id',
+      PathDetailData.fromJson,
+    );
+  }
+
+  /// Enrollment Path milik sendiri (GET /me/path-enrollments).
+  Future<List<MyPathEnrollment>> myEnrollments() async {
+    final data = await _api.get<List<Object?>>(
+      '/me/path-enrollments',
+      (json) => _listOf(json, const ['enrollments', 'paths', 'data']),
+    );
+    return data.map(MyPathEnrollment.fromJson).toList();
   }
 
   Future<Map<String, Object?>> enroll(int id) async {
-    return _api.post<Map<String, Object?>>('/paths/$id/enroll', body: <String, Object?>{}, fromData: _asMap);
+    return _api.post<Map<String, Object?>>(
+      '/paths/$id/enroll',
+      body: <String, Object?>{},
+      fromData: (json) =>
+          (json as Map?)?.cast<String, Object?>() ?? <String, Object?>{},
+    );
   }
 
-  Future<Map<String, Object?>> access(int id) async {
-    return _api.get<Map<String, Object?>>('/paths/$id/access', _asMap);
+  Future<PathAccess> access(int id) {
+    return _api.get<PathAccess>('/paths/$id/access', PathAccess.fromJson);
   }
 
-  Future<Map<String, Object?>> progress(int id) async {
-    return _api.get<Map<String, Object?>>('/paths/$id/progress', _asMap);
+  Future<PathProgressData> progress(int id) {
+    return _api.get<PathProgressData>(
+      '/paths/$id/progress',
+      PathProgressData.fromJson,
+    );
+  }
+
+  /// Akses course dalam enrollment Path: available (DAG terbuka) +
+  /// eligible sertifikat per-course.
+  Future<({bool available, bool eligible})> courseAccess(
+      int pathId, int enrollmentId, int courseId) async {
+    final data = await _api.get<Map<String, Object?>>(
+      '/paths/$pathId/enrollments/$enrollmentId/courses/$courseId/access',
+      (json) =>
+          (json as Map?)?.cast<String, Object?>() ?? <String, Object?>{},
+    );
+    final completion = data['completion'] is Map
+        ? (data['completion'] as Map).cast<String, Object?>()
+        : const <String, Object?>{};
+    return (
+      available: data['available'] == true,
+      eligible: completion['eligible'] == true,
+    );
   }
 
   Future<void> selectBranch(int pathId, int enrollmentId, int optionId) async {
@@ -74,11 +88,41 @@ class PathApi {
     );
   }
 
-  Future<Map<String, Object?>> claimCertificate(int pathId, int enrollmentId, int courseId) async {
+  /// Id opsi cabang yang sedang dipilih peserta.
+  Future<Set<int>> selections(int pathId, int enrollmentId) async {
+    final data = await _api.get<List<Object?>>(
+      '/paths/$pathId/enrollments/$enrollmentId/branches/selections',
+      (json) => _listOf(json, const ['selections', 'data']),
+    );
+    return data
+        .map((e) => (e as Map?)?.cast<String, Object?>())
+        .where((m) => m != null)
+        .map((m) {
+          final v = m!['optionId'];
+          return v is int ? v : int.tryParse('$v') ?? 0;
+        })
+        .where((id) => id > 0)
+        .toSet();
+  }
+
+  Future<Map<String, Object?>> claimCertificate(
+      int pathId, int enrollmentId, int courseId) async {
     return _api.post<Map<String, Object?>>(
       '/paths/$pathId/enrollments/$enrollmentId/courses/$courseId/certificate',
       body: <String, Object?>{},
-      fromData: _asMap,
+      fromData: (json) =>
+          (json as Map?)?.cast<String, Object?>() ?? <String, Object?>{},
     );
+  }
+
+  static List<Object?> _listOf(Object? json, List<String> keys) {
+    if (json is List) return json.cast<Object?>();
+    final m = (json as Map?)?.cast<String, Object?>();
+    if (m == null) return const [];
+    for (final k in keys) {
+      final v = m[k];
+      if (v is List) return v.cast<Object?>();
+    }
+    return const [];
   }
 }

@@ -8,7 +8,6 @@ import {
   files,
   materials,
   modules,
-  subModules,
   submissions,
   users,
 } from "../../db/schema";
@@ -494,33 +493,18 @@ export const getInstructorReviewQueue = async (
   }
 
   const modIds = modRows.map((m) => m.id);
-  const [subRows, matRows] = await Promise.all([
-    db
-      .select({
-        id: subModules.id,
-        moduleId: subModules.moduleId,
-        title: subModules.title,
-        position: subModules.position,
-      })
-      .from(subModules)
-      .where(inArray(subModules.moduleId, modIds))
-      .orderBy(asc(subModules.position), asc(subModules.id)),
-    db
-      .select({
-        id: materials.id,
-        moduleId: materials.moduleId,
-        subModuleId: materials.subModuleId,
-        title: materials.title,
-        type: materials.type,
-        duration: materials.duration,
-        position: materials.position,
-      })
-      .from(materials)
-      .where(inArray(materials.moduleId, modIds))
-      .orderBy(asc(materials.position), asc(materials.id)),
-  ]);
-
-  // Modul tanpa sub-modul tetap jalan: materi subModuleId NULL ikut modulnya.
+  const matRows = await db
+    .select({
+      id: materials.id,
+      moduleId: materials.moduleId,
+      title: materials.title,
+      type: materials.type,
+      duration: materials.duration,
+      position: materials.position,
+    })
+    .from(materials)
+    .where(inArray(materials.moduleId, modIds))
+    .orderBy(asc(materials.position), asc(materials.id));
   const tasksByCourse = new Map<number, QueueTaskItem[]>();
   const taskMats = matRows.filter((m) => m.type === "tugas");
   const modById = new Map(modRows.map((m) => [m.id, m]));

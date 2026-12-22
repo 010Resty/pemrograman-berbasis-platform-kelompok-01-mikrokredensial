@@ -23,7 +23,9 @@ berarah: lanjutan biasa, cabang pilihan, dan titik gabung). Halaman publik
 ke semua course di dalamnya (prasyarat DAG tetap berlaku), dan course juga bisa
 dibeli satuan. Kedalaman kesulitan ditentukan posisi course di Path (paling awal
 = pemula, makin dalam makin lanjut) — kolom `level` kursus sudah dihapus dari
-database (migrasi `0044`). Sertifikat terbit **per course yang tuntas** (K-05),
+database (migrasi `0044`), dan konsep sub-modul juga dihapus (`0045`):
+hierarki hanya modul → materi dengan kunci belajar sekuensial penuh
+(K-07 revisi 2026-12-22). Sertifikat terbit **per course yang tuntas** (K-05),
 bukan per modul. Instruktur mengajukan penerbitan kursus draft; admin
 menyetujui/menolak dari halaman Publikasi Kursus setelah memeriksa pratinjau isi
 kursus tanpa kunci.
@@ -74,8 +76,10 @@ ke browser. Rate-limit default in-memory; `RATE_LIMIT_STORE=db` memakai store My
   rotasi + login UNIRA backend-to-backend). Tidak ada akun demo di bundle;
   pendaftaran publik selalu peran student (K-01).
 - Backend: 22 modul, 105 endpoint di kontrak bersama `frontend/shared/`,
-  **360/360 tes hijau** (`npm test`), migrasi s.d. `0044` (termasuk store
-  rate-limit MySQL `0043` dan penghapusan kolom `courses.level` `0044`).
+  **360/360 tes hijau** (`npm test`), migrasi s.d. `0045` (termasuk store
+  rate-limit MySQL `0043`, penghapusan kolom `courses.level` `0044`, dan
+  penghapusan sub-modul `0045` — hierarki kini modul → materi dengan kunci
+  sekuensial penuh K-07 revisi).
   Kecuali transport DOKU, semua logika bisnis inti nyata (transaksional + Zod + audit).
 - Learning Path (Graf) sudah end-to-end di web dan Android peserta; model Tahap
   (staged) tidak lagi dipakai UI (endpoint backend-nya dormant). Di database dev

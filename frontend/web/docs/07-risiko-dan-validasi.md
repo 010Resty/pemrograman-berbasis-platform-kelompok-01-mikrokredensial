@@ -26,4 +26,4 @@
 - Refresh/navigasi → progres bertahan (persist server + re-sync).
 - Ubah ringan → tanpa ulang; ubah penting → 409 + ulang terdampak saja + riwayat tercatat.
 - K-04 Berikutnya = selesai materi biasa, tidak meluluskan kuis/tugas. Uji: alur peserta.
-- K-07 mulai modul mana saja (server tanpa kunci antar-modul; aplikasi kunci dalam sub-modul).
+- K-07 sekuensial penuh (revisi 2026-12-22): aplikasi mengunci materi dan modul berikutnya sampai sebelumnya selesai; sub-modul dihapus (migrasi `0045`).

@@ -750,7 +750,7 @@
 					<ol class="space-y-3 text-sm text-slate-600">
 						<li class="flex gap-2.5">
 							<span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-100 text-[11px] font-bold text-blue-700">1</span>
-							Mulai dari modul mana pun — modul independen (materi dalam satu sub-modul tetap berurutan).
+							Belajar berurutan dari modul pertama — selesaikan materi dan modul sebelumnya untuk membuka berikutnya.
 						</li>
 						<li class="flex gap-2.5">
 							<span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-100 text-[11px] font-bold text-blue-700">2</span>

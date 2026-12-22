@@ -9,13 +9,14 @@
 	import {
 		fetchCourseDetail,
 		fetchCourseTree,
+		toCourseView,
 		type BackendCourse,
 		type CourseAccessState
 	} from '$lib/api/courses';
 import { fileUrl } from '$lib/api/courses';
 import { buildSrcSet } from '$lib/api/responsive';
 	import type { CourseModule } from '$lib/data/courses';
-	import { getModuleMaterials, isMaterialLocked } from '$lib/data/courses';
+	import { getModuleMaterials, isMaterialLockedInCourse } from '$lib/data/courses';
 	import { fetchMyProgressIds } from '$lib/api/progress';
 	import { apiRequest } from '$lib/api/backend';
 	import { getAccessToken } from '$lib/stores/auth.svelte';
@@ -26,7 +27,7 @@ import { buildSrcSet } from '$lib/api/responsive';
 	/**
 	 * Pratinjau publik satu pelatihan dari backend.
 	 * - Info + harga + periode + pengampu: GET /courses/:id (draft → 404 = tidak ditemukan).
-	 * - Struktur kurikulum: endpoint modul/sub/materi publik (isi materi gated, hanya judul yang dipakai).
+	 * - Struktur kurikulum: endpoint modul/materi publik (isi materi gated, hanya judul yang dipakai).
 	 * - Rating/ulasan/jumlah peserta tidak ada endpointnya → tidak ditampilkan.
 	 * - Sertifikat: tanpa ID palsu; penerbitan per modul mengikuti syarat (K-05, gate otomatis belum ada).
 	 * - Aksi publik hanya mengarah ke login; tanpa simulasi beli/daftar.
@@ -44,6 +45,8 @@ import { buildSrcSet } from '$lib/api/responsive';
 	// svelte-ignore state_referenced_locally -- seed SSR: snapshot awal, update via fetch browser
 	let detail = $state<BackendCourse | null>(data.detail);
 	let tree = $state<CourseModule[]>([]);
+	/** Bentuk Course UI (untuk helper kunci global) dari detail + tree server. */
+	const courseView = $derived(detail ? { ...toCourseView(detail), modules: tree } : null);
 	let access = $state<CourseAccessState | null>(null);
 	let doneIds = $state(new SvelteSet<string>());
 	let loggedIn = $state(false);
@@ -126,7 +129,6 @@ import { buildSrcSet } from '$lib/api/responsive';
 		else pathOpen.add(id);
 	}
 	const moduleCount = $derived(tree.length);
-	const subCount = $derived(tree.reduce((n, m) => n + (m.subModules?.length ?? 0), 0));
 	const materialCount = $derived(tree.reduce((n, m) => n + m.materials.length, 0));
 
 	/** Progres belajar (hanya terisi bila masuk; anonim melihat struktur saja). */
@@ -136,8 +138,8 @@ import { buildSrcSet } from '$lib/api/responsive';
 		allPathMats.length === 0 ? 0 : Math.round((donePathCount / allPathMats.length) * 100)
 	);
 
-	/** Daftar materi per sub-modul hanya untuk yang punya akses (terdaftar/pengelola).
-	 * Publik tanpa akses hanya melihat struktur sampai tingkat sub-modul. */
+	/** Daftar materi hanya untuk yang punya akses (terdaftar/pengelola).
+	 * Publik tanpa akses hanya melihat struktur modul (materi terkunci). */
 	const canSeeMaterials = $derived(access !== null && (access.hasAccess || access.isManager));
 
 	function periodLabel(): string {
@@ -163,13 +165,13 @@ import { buildSrcSet } from '$lib/api/responsive';
 		detail
 			? tree.length > 0
 				? truncate160(
-						`Ikuti ${detail.title} (${detail.category ?? 'mikrokredensial'}): ${moduleCount} modul, ${subCount} sub-modul, ${materialCount} materi. ${detail.priceLabel} — daftar dan raih sertifikat.`
+						`Ikuti ${detail.title} (${detail.category ?? 'mikrokredensial'}): ${moduleCount} modul, ${materialCount} materi. ${detail.priceLabel} — daftar dan raih sertifikat.`
 					)
 				: truncate160(
 						detail.description ||
-							`${detail.title} — ${detail.priceLabel}. Pratinjau struktur modul, sub-modul, materi, periode, dan pengampu kursus.`
+							`${detail.title} — ${detail.priceLabel}. Pratinjau struktur modul, materi, periode, dan pengampu kursus.`
 					)
-			: 'Pratinjau pelatihan ARISTOTELES: struktur modul, sub-modul, materi, harga, periode, dan pengampu kursus.'
+			: 'Pratinjau pelatihan ARISTOTELES: struktur modul, materi, harga, periode, dan pengampu kursus.'
 	);
 	const detailJsonLd = $derived([
 		{
@@ -315,10 +317,10 @@ import { buildSrcSet } from '$lib/api/responsive';
 						<span class="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-white" aria-hidden="true">
 							<i class="fa-solid fa-route" aria-hidden="true"></i>
 						</span>
-						Alur Belajar ({moduleCount} Modul · {subCount} Sub-modul · {materialCount} Materi)
+						Alur Belajar ({moduleCount} Modul · {materialCount} Materi)
 					</h2>
 					<div class="mt-2 flex flex-wrap items-center justify-between gap-2">
-						<p class="text-xs text-slate-500">Buka tiap modul untuk melihat sub-modul dan materinya.</p>
+						<p class="text-xs text-slate-500">Buka tiap modul untuk melihat materinya.</p>
 						{#if loggedIn}
 							<p class="text-xs font-bold text-slate-600 tabular-nums" role="status">{donePathCount}/{allPathMats.length} materi · {coursePercent}%</p>
 						{/if}
@@ -359,21 +361,10 @@ import { buildSrcSet } from '$lib/api/responsive';
 									</button>
 									{#if modOpen}
 										<ol id={`pv-mod-${mod.id}`} class="space-y-3 border-t border-slate-100 bg-slate-50/50 px-4 py-3">
-											{#each mod.subModules ?? [] as sub, si (sub.id)}
-												{@const subMats = sub.materials}
-												<li>
-													{#if !String(sub.id).endsWith('-direct')}
-														<p class="mb-1 flex items-center gap-1.5 text-[11px] font-bold tracking-wide text-slate-500 uppercase">
-															<i class="fa-solid fa-folder-open" aria-hidden="true"></i>
-															Sub-modul {mi + 1}.{si + 1} · {sub.title}
-															<span class="font-semibold normal-case">({sub.materials.length} materi)</span>
-														</p>
-													{/if}
-													<ol class="space-y-1">
-														{#each sub.materials as mat, matIdx (mat.id)}
-															{@const locked = !canSeeMaterials || isMaterialLocked(subMats, matIdx, (id) => doneIds.has(id))}
+											{#each mod.materials as mat, matIdx (mat.id)}
+															{@const locked = !canSeeMaterials || (courseView ? isMaterialLockedInCourse(courseView, mi, matIdx, (id) => doneIds.has(id)) : true)}
 															{@const matDone = doneIds.has(mat.id)}
-															<li class={`flex items-center gap-2.5 rounded-xl border bg-white px-3 py-2 ${locked ? 'border-slate-100' : 'border-slate-200'}`}>
+<li class={`flex items-center gap-2.5 rounded-xl border bg-white px-3 py-2 ${locked ? 'border-slate-100' : 'border-slate-200'}`}>
 																<span class={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[10px] font-extrabold ${matDone ? 'bg-emerald-100 text-emerald-700' : locked ? 'bg-slate-100 text-slate-400' : 'bg-blue-100 text-blue-700'}`} aria-hidden="true">
 																	{#if matDone}
 																		<i class="fa-solid fa-check"></i>
@@ -393,9 +384,6 @@ import { buildSrcSet } from '$lib/api/responsive';
 																</span>
 															</li>
 														{/each}
-													</ol>
-												</li>
-											{/each}
 										</ol>
 									{/if}
 								</div>
@@ -470,7 +458,7 @@ import { buildSrcSet } from '$lib/api/responsive';
 					<ul class="space-y-2 border-t border-slate-100 pt-3 text-[13px] text-slate-600">
 						<li class="flex items-center gap-2.5">
 							<i class="fa-solid fa-layer-group w-4 text-center text-slate-400" aria-hidden="true"></i> Modul
-							→ sub-modul → materi bertahap
+							→ materi bertahap
 						</li>
 						<li class="flex items-center gap-2.5">
 							<i class="fa-solid fa-award w-4 text-center text-amber-500" aria-hidden="true"></i>

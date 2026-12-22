@@ -17,7 +17,7 @@ backend/
 │   │   ├── rate-limit.config.ts      # konfigurasi limiter dari env
 │   │   └── rate-limit.store.ts       # store in-memory (default) / MySQL opsional (RATE_LIMIT_STORE=db)
 │   ├── db/
-│   │   ├── schema.ts           # 51 tabel Drizzle + indeks (termasuk kursus tanpa kolom level — dihapus migrasi 0044)
+│   │   ├── schema.ts           # 50 tabel Drizzle + indeks (tanpa kolom level kursus — 0044; tanpa sub-modul — 0045)
 │   │   ├── index.ts            # Pool MySQL + DATABASE_URL/DB_HOST… fallback
 │   │   ├── migrate.ts          # Runner migrasi (drizzle-orm migrator)
 │   │   └── seed.ts             # Data demo dev (JANGAN di production; abort bila users terisi)
@@ -48,7 +48,7 @@ backend/
 │       ├── promos/             # promo diskon/kurasi/patungan + usulan instruktur
 │       ├── patungan/           # grup iuran patungan (lunas-semua baru grant)
 │       └── revenues/           # bagi hasil instruktur (snapshot per bayar) + payout
-├── drizzle/                    # Migrasi 0000–0044 + meta/_journal.json (0042 publish requests, 0043 rate-limit store, 0044 drop courses.level)
+├── drizzle/                    # Migrasi 0000–0045 + meta/_journal.json (0042 publish requests, 0043 rate-limit store, 0044 drop courses.level, 0045 drop submodules)
 ├── docs/
 │   └── API_CONTRACT.md         # Kontrak endpoint dari kode aktual
 ├── uploads/                    # Byte berkas (nama UUID); metadata di tabel files

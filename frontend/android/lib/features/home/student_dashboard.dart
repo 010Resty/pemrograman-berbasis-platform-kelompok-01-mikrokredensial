@@ -7,17 +7,21 @@ import '../../core/offline_cache.dart';
 import '../../shared_ui.dart';
 import '../../theme/app_tokens.dart';
 import '../../widgets/activity_tile.dart';
+import '../../widgets/app_progress_bar.dart';
 import '../../widgets/course_card.dart';
+import '../../widgets/metric_tile.dart';
 import '../../widgets/section_header.dart';
 import '../activity/activity_feed.dart';
 import '../activity/activity_page.dart';
 import '../catalog/catalog_api.dart';
 import '../catalog/catalog_detail_page.dart';
+import '../catalog/course_detail_page.dart';
 import '../catalog/course_progress.dart';
 import '../catalog/kursusku_page.dart';
 import '../certificate/certificates_page.dart';
 import '../learning/enrollment_api.dart';
 import '../learning/progress_api.dart';
+import '../path/path_api.dart';
 import '../path/path_catalog_page.dart';
 import '../payment/payment_history_page.dart';
 import '../promo/promo_page.dart';
@@ -33,7 +37,7 @@ class StudentDashboard extends StatefulWidget {
   final ApiClient api;
   final AppUser user;
 
-  /// Pindah ke tab bawah (indeks): 1=Jelajahi, 2=Kursus Saya,
+  /// Pindah ke tab bawah (indeks): 1=Path, 2=Kursus Saya,
   /// 3=Aktivitas, 4=Profil. Null = buka sebagai halaman baru.
   final ValueChanged<int>? onOpenTab;
 
@@ -47,6 +51,15 @@ class _StudentDashboardState extends State<StudentDashboard> {
   int _certCount = 0;
   CourseProgress? _continueProgress;
   MyEnrollment? _continueCourse;
+
+  /// Lanjutan dari Learning Path (diprioritaskan atas course mandiri):
+  /// course berikutnya yang terbuka dan belum selesai dalam Path.
+  int? _continuePathId;
+  int? _continuePathEnrollmentId;
+  int? _continuePathCourseId;
+  String? _continuePathCourseTitle;
+  double _continuePathPercent = 0;
+  String? _continuePathProgressLabel;
   List<PublicCourse> _recommended = [];
   List<ActivityItem> _recent = [];
   bool _loading = true;
@@ -94,6 +107,56 @@ class _StudentDashboardState extends State<StudentDashboard> {
         first = enrollments.first;
         cont = await loadCourseProgress(widget.api, first.courseId);
       }
+      // Lanjutan Path: course terbuka pertama yang belum selesai dari
+      // Path aktif pertama — diprioritaskan pada kartu lanjut belajar.
+      int? pPathId, pEid, pCourseId;
+      String? pTitle, pLabel;
+      var pPct = 0.0;
+      try {
+        final pApi = PathApi(widget.api);
+        final mine = await pApi.myEnrollments();
+        for (final e in mine.where((x) => x.isActive)) {
+          try {
+            final acc = await pApi.access(e.pathId);
+            final eid = acc.enrollmentId ?? e.id;
+            final prog = await pApi.progress(e.pathId);
+            final doneIds = prog.progresses
+                .where((p) => p.completed)
+                .map((p) => p.courseId)
+                .toSet();
+            int? next;
+            for (final cid in acc.unlockedCourseIds) {
+              if (!doneIds.contains(cid)) {
+                next = cid;
+                break;
+              }
+            }
+            if (next == null) continue;
+            pPathId = e.pathId;
+            pEid = eid;
+            pCourseId = next;
+            pPct = prog.percent;
+            pLabel = '${prog.completed}/${prog.total} course selesai';
+            PublicCourse? match;
+            for (final c in reco) {
+              if (c.id == next) match = c;
+            }
+            pTitle = match?.title;
+            if (pTitle == null) {
+              try {
+                pTitle = (await CatalogApi(widget.api).detail(next)).title;
+              } catch (_) {
+                pTitle = 'Course #$next';
+              }
+            }
+            break;
+          } catch (_) {
+            // Path ini dilewati; coba Path aktif berikutnya.
+          }
+        }
+      } catch (_) {
+        // Tanpa Path aktif: kartu lanjut memakai course mandiri.
+      }
       try {
         if (!mounted) return;
         setState(() {
@@ -106,6 +169,12 @@ class _StudentDashboardState extends State<StudentDashboard> {
           _recommended = reco.take(5).toList();
           _continueCourse = first;
           _continueProgress = cont;
+          _continuePathId = pPathId;
+          _continuePathEnrollmentId = pEid;
+          _continuePathCourseId = pCourseId;
+          _continuePathCourseTitle = pTitle;
+          _continuePathPercent = pPct;
+          _continuePathProgressLabel = pLabel;
           _offline = false;
         });
       } finally {
@@ -194,7 +263,7 @@ class _StudentDashboardState extends State<StudentDashboard> {
           const SizedBox(height: AppSpacing.md),
           _heroCard(),
           const SizedBox(height: AppSpacing.lg),
-          if (_continueCourse != null) ...[
+          if (_continuePathCourseId != null || _continueCourse != null) ...[
             SectionHeader(
               title: 'Lanjutkan Belajar',
               icon: Icons.play_circle_outlined,
@@ -220,8 +289,7 @@ class _StudentDashboardState extends State<StudentDashboard> {
             icon: Icons.workspace_premium_outlined,
             iconColor: AppColors.warning,
             actionLabel: 'Lihat Semua',
-            onAction: () =>
-                _openTabOrPush(1, CatalogPage(api: widget.api)),
+            onAction: () => _push(CatalogPage(api: widget.api)),
           ),
           const SizedBox(height: AppSpacing.sm),
           _recommendedSection(),
@@ -397,14 +465,20 @@ class _StudentDashboardState extends State<StudentDashboard> {
                 const SizedBox(height: AppSpacing.md),
                 Row(
                   children: [
-                    _mini('${_active.length}', 'Kursus Aktif',
-                        AppColors.primary),
+                    MetricTile(
+                        value: '${_active.length}',
+                        label: 'Kursus Aktif',
+                        color: AppColors.primary),
                     const SizedBox(width: AppSpacing.sm),
-                    _mini('${_summary?.completedMaterials ?? 0}',
-                        'Modul Selesai', AppColors.primaryContainer),
+                    MetricTile(
+                        value: '${_summary?.completedMaterials ?? 0}',
+                        label: 'Modul Selesai',
+                        color: AppColors.primaryContainer),
                     const SizedBox(width: AppSpacing.sm),
-                    _mini('$_certCount', 'Sertifikat Resmi',
-                        AppColors.primaryContainer),
+                    MetricTile(
+                        value: '$_certCount',
+                        label: 'Sertifikat Resmi',
+                        color: AppColors.primaryContainer),
                   ],
                 ),
               ],
@@ -415,40 +489,36 @@ class _StudentDashboardState extends State<StudentDashboard> {
     );
   }
 
-  Widget _mini(String value, String label, Color color) {
-    return Expanded(
-      child: Container(
-        padding:
-            const EdgeInsets.symmetric(vertical: AppSpacing.md),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          border: Border.all(color: AppColors.divider),
-          borderRadius: BorderRadius.circular(AppRadius.sm),
-        ),
-        child: Column(
-          children: [
-            Text(value,
-                style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: color)),
-            const SizedBox(height: AppSpacing.xs),
-            Text(label,
-                textAlign: TextAlign.center, style: AppText.small),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _continueCard() {
-    final e = _continueCourse!;
-    final p = _continueProgress;
-    final pct = p == null ? 0.0 : p.percent;
-    final info = p == null
-        ? 'Lanjutkan dari progres terakhir.'
-        : '${p.doneCount}/${p.totalMaterials} materi selesai'
-            '${p.firstPendingModule != null ? ' · ${p.firstPendingModule}' : ''}';
+    // Prioritas: node Path berikutnya yang terbuka, lalu course mandiri.
+    final pathCourseId = _continuePathCourseId;
+    final String title;
+    final String info;
+    final double pct;
+    final VoidCallback open;
+    if (pathCourseId != null) {
+      title = _continuePathCourseTitle ?? 'Course #$pathCourseId';
+      info =
+          '${_continuePathProgressLabel ?? ''} · dari Learning Path';
+      pct = _continuePathPercent;
+      open = () => _push(CourseDetailPage(
+            api: widget.api,
+            courseId: pathCourseId,
+            pathId: _continuePathId,
+            pathEnrollmentId: _continuePathEnrollmentId,
+          ));
+    } else {
+      final e = _continueCourse!;
+      final p = _continueProgress;
+      title = e.title;
+      pct = p == null ? 0.0 : p.percent;
+      info = p == null
+          ? 'Lanjutkan dari progres terakhir.'
+          : '${p.doneCount}/${p.totalMaterials} materi selesai'
+              '${p.firstPendingModule != null ? ' · ${p.firstPendingModule}' : ''}';
+      open = () => _push(CatalogDetailPage(
+          api: widget.api, courseId: e.courseId));
+    }
     return Card(
       margin: EdgeInsets.zero,
       elevation: 0,
@@ -461,7 +531,7 @@ class _StudentDashboardState extends State<StudentDashboard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(e.title,
+            Text(title,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: AppText.section),
@@ -481,23 +551,12 @@ class _StudentDashboardState extends State<StudentDashboard> {
                         color: AppColors.primary)),
               ],
             ),
-            const SizedBox(height: AppSpacing.xs),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(AppRadius.pill),
-              child: LinearProgressIndicator(
-                value: pct.clamp(0.0, 1.0),
-                minHeight: 8,
-                backgroundColor: AppColors.primarySoft,
-                valueColor: const AlwaysStoppedAnimation<Color>(
-                    AppColors.primaryContainer),
-              ),
-            ),
+            AppProgressBar(value: pct),
             const SizedBox(height: AppSpacing.md),
             SizedBox(
               width: double.infinity,
               child: FilledButton.icon(
-                onPressed: () => _push(CatalogDetailPage(
-                    api: widget.api, courseId: e.courseId)),
+                onPressed: open,
                 icon: const Icon(Icons.play_arrow, size: 18),
                 label: const Text('Lanjut Belajar'),
                 style: FilledButton.styleFrom(
@@ -518,10 +577,11 @@ class _StudentDashboardState extends State<StudentDashboard> {
     final tiles = [
       _Shortcut(Icons.library_books_outlined, 'Semua\nKursus',
           AppColors.primarySoft, AppColors.primaryContainer,
-          () => _openTabOrPush(1, CatalogPage(api: widget.api))),
+          () => _push(CatalogPage(api: widget.api))),
       _Shortcut(Icons.route_outlined, 'Learning\nPath',
           AppColors.warningSoft, AppColors.warning,
-          () => _push(PathCatalogPage(api: widget.api))),
+          () => _openTabOrPush(
+              1, PathCatalogPage(api: widget.api, showAppBar: true))),
       _Shortcut(Icons.school_outlined, 'Kursus\nSaya',
           AppColors.infoSoft, AppColors.info,
           () => _openTabOrPush(2, KursuskuPage(api: widget.api))),

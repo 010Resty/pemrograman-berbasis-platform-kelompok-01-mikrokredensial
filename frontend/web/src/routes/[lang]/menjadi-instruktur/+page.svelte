@@ -83,7 +83,7 @@
 	];
 
 	const keunggulanPlatform = [
-		'Penyusunan materi yang terorganisasi per modul dan sub-modul.',
+		'Penyusunan materi yang terorganisasi per modul.',
 		'Materi dalam format yang didukung aplikasi: teks, foto, audio, dan video.',
 		'Kuis dengan ambang nilai dan tugas untuk mendukung evaluasi pembelajaran.',
 		'Penilaian hasil peserta dan pemantauan pengumpulan tugas.',
@@ -105,7 +105,7 @@
 		},
 		{
 			q: 'Jenis materi apa yang dapat dimasukkan ke dalam kursus?',
-			a: 'Materi teks, foto, audio, dan video, serta evaluasi berupa kuis dan tugas. Setiap materi disusun dalam struktur modul dan sub-modul.'
+			a: 'Materi teks, foto, audio, dan video, serta evaluasi berupa kuis dan tugas. Setiap materi disusun dalam struktur modul.'
 		},
 		{
 			q: 'Kapan kursus dapat dipublikasikan?',

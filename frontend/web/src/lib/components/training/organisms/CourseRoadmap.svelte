@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { CourseModule } from '$lib/data/courses';
-	import { isModuleLocked, isSubModuleLocked } from '$lib/data/courses';
+	import { isModuleLocked } from '$lib/data/courses';
 	import { doneMaterials } from '$lib/stores/progress.svelte';
 	import {
 		ROADMAP_DONE_HUE,
@@ -9,11 +9,8 @@
 		computeRoadmapLayout,
 		firstUnfinishedInModule,
 		firstUnfinishedInModules,
-		firstUnfinishedMaterial,
 		moduleProgress,
-		resolveSubModules,
 		roadmapHue,
-		subModuleProgress,
 		type RoadmapSelection
 	} from '$lib/data/training';
 	import InfoDrawer from './InfoDrawer.svelte';
@@ -21,8 +18,9 @@
 	import '../roadmap.css';
 
 	/**
-	 * Aurora roadmap terotentikasi: hue cerah per tahap + status
-	 * belajar (selesai emerald / terkunci slate / berjalan hue asli).
+	 * Aurora roadmap terotentikasi: hue cerah per modul + status belajar
+	 * (selesai emerald / terkunci slate / berjalan hue asli). Modul terkunci
+	 * bila modul sebelumnya belum tuntas (kunci sekuensial modul+materi).
 	 * Mode `preview`: semua terbuka tanpa progres.
 	 */
 	type NodeStatus = 'todo' | 'done' | 'locked';
@@ -44,25 +42,15 @@
 
 	const selection = $derived.by((): RoadmapSelection | null => {
 		if (!selectedNode) return null;
-		// Cari via node unik lintas jenis (kind + id): id modul dan sub-modul
-		// server berbagi ruang angka yang sama sehingga id mentah bisa kembar.
-		const n = nodeMap.get(selectedNode);
-		if (!n) return null;
-		const module = modules[n.mi];
-		if (!module) return null;
-		if (n.kind === 'module') {
-			const subs = resolveSubModules(module);
-			return {
-				kind: 'module',
-				module,
-				moduleIndex: n.mi,
-				subCount: subs.length,
-				materialCount: subs.reduce((t, s) => t + s.materials.length, 0)
-			};
-		}
-		const sub = resolveSubModules(module)[n.si];
-		if (!sub) return null;
-		return { kind: 'sub', module, moduleIndex: n.mi, sub, subIndex: n.si };
+		const mi = modules.findIndex((m) => m.id === selectedNode);
+		if (mi < 0) return null;
+		const module = modules[mi];
+		return {
+			kind: 'module',
+			module,
+			moduleIndex: mi,
+			materialCount: module.materials.length
+		};
 	});
 
 	function openNode(id: string) {
@@ -83,79 +71,60 @@
 
 	const layout = $derived.by(() => {
 		const moduleOf = new Map<string, number>();
-		const subMeta = new Map<string, { mi: number; si: number }>();
-		modules.forEach((m, mi) => {
-			moduleOf.set(m.id, mi);
-			resolveSubModules(m).forEach((s, si) => subMeta.set(s.id, { mi, si }));
-		});
+		modules.forEach((m, mi) => moduleOf.set(m.id, mi));
 		const nodes = geometry.nodes.map((n) => {
-			// Kunci unik lintas jenis: id modul dan sub-modul server berbagi
-			// ruang angka yang sama (keduanya autoincrement) sehingga id mentah
-			// bisa kembar ("12" modul vs "12" sub). Key gabungan mencegah
-			// each_key_duplicate + salah rujuk di nodeMap/status/drawer.
-			const key = `${n.kind}-${n.id}`;
-			const mi = n.kind === 'module' ? (moduleOf.get(n.id) ?? 0) : (subMeta.get(n.id)?.mi ?? 0);
-			const si = n.kind === 'module' ? 0 : (subMeta.get(n.id)?.si ?? 0);
-			return { ...n, key, mi, si, badge: n.kind === 'module' ? `M${mi + 1}` : `${mi + 1}.${si + 1}` };
+			const mi = moduleOf.get(n.id) ?? 0;
+			return { ...n, mi, badge: `M${mi + 1}` };
 		});
 		const curveColor = new Map<string, string>();
 		for (const c of geometry.curves) {
-			curveColor.set(c.key, roadmapHue(subMeta.get(c.key)?.mi ?? 0).from);
+			// Key kurva "m{i}" = transisi menuju modul ke-i.
+			const idx = Number(c.key.replace(/^m/, ''));
+			curveColor.set(c.key, roadmapHue(Number.isFinite(idx) ? idx : 0).from);
 		}
 		return { ...geometry, nodes, curveColor };
 	});
-	const nodeMap = $derived(new Map(layout.nodes.map((n) => [n.key, n] as const)));
+	const nodeMap = $derived(new Map(layout.nodes.map((n) => [n.id, n] as const)));
 
 	const statusById = $derived.by(() => {
 		const map = new Map<string, NodeStatus>();
 		for (const n of layout.nodes) {
 			if (preview) {
-				map.set(n.key, 'todo');
+				map.set(n.id, 'todo');
 				continue;
 			}
 			const module = modules[n.mi];
 			if (!module) continue;
-			const locked =
-				n.kind === 'module'
-					? isModuleLocked(modules, n.mi, isDone)
-					: isSubModuleLocked(modules, n.mi, n.si, isDone);
-			if (locked) {
-				map.set(n.key, 'locked');
+			if (isModuleLocked(modules, n.mi, isDone)) {
+				map.set(n.id, 'locked');
 				continue;
 			}
-			if (n.kind === 'module') {
-				const percent = moduleProgress(module, isDone).percent;
-				map.set(n.key, percent === 100 ? 'done' : 'todo');
-				continue;
-			}
-			const sub = resolveSubModules(module)[n.si];
-			if (!sub) continue;
-			const percent = subModuleProgress(sub, isDone).percent;
-			map.set(n.key, percent === 100 ? 'done' : 'todo');
+			const percent = moduleProgress(module, isDone).percent;
+			map.set(n.id, percent === 100 ? 'done' : 'todo');
 		}
 		return map;
 	});
 
 	const currentId = $derived(
-		preview ? null : (layout.nodes.find((n) => statusById.get(n.key) === 'todo')?.key ?? null)
+		preview ? null : (layout.nodes.find((n) => statusById.get(n.id) === 'todo')?.id ?? null)
 	);
 
+	const totalMaterials = $derived(modules.reduce((n, m) => n + m.materials.length, 0));
+
 	const overall = $derived.by(() => {
-		if (preview) return { done: 0, total: 0, percent: 0 };
-		let total = 0;
+		if (preview) return { done: 0, total: totalMaterials, percent: 0 };
 		let done = 0;
 		for (const m of modules) {
-			for (const s of resolveSubModules(m)) {
-				for (const mat of s.materials) {
-					total += 1;
-					if (isDone(mat.id)) done += 1;
-				}
+			for (const mat of m.materials) {
+				if (isDone(mat.id)) done += 1;
 			}
 		}
-		return { done, total, percent: total === 0 ? 0 : Math.round((done / total) * 100) };
+		return {
+			done,
+			total: totalMaterials,
+			percent: totalMaterials === 0 ? 0 : Math.round((done / totalMaterials) * 100)
+		};
 	});
-
-	const totalSubs = $derived(modules.reduce((n, m) => n + resolveSubModules(m).length, 0));
 
 	function hueFor(mi: number, status: NodeStatus) {
 		return status === 'done' ? ROADMAP_DONE_HUE : roadmapHue(mi);
@@ -176,23 +145,12 @@
 </script>
 
 {#snippet drawerActions(sel: RoadmapSelection)}
-	{@const locked =
-		!preview &&
-		(sel.kind === 'module'
-			? isModuleLocked(modules, sel.moduleIndex, isDone)
-			: isSubModuleLocked(modules, sel.moduleIndex, sel.subIndex, isDone))}
-	{@const prog =
+	{@const locked = !preview && isModuleLocked(modules, sel.moduleIndex, isDone)}
+	{@const prog = preview || locked ? null : moduleProgress(sel.module, isDone)}
+	{@const nextMat =
 		preview || locked
 			? null
-			: sel.kind === 'module'
-				? moduleProgress(sel.module, isDone)
-				: subModuleProgress(sel.sub, isDone)}
-	{@const nextInScope =
-		preview || locked
-			? null
-			: sel.kind === 'module'
-				? (firstUnfinishedInModule(sel.module, isDone) ?? sel.module.materials[0])
-				: (firstUnfinishedMaterial(sel.sub.materials, isDone) ?? sel.sub.materials[0])}
+			: (firstUnfinishedInModule(sel.module, isDone) ?? sel.module.materials[0])}
 	{@const fallback = !preview && locked ? firstUnfinishedInModules(modules, isDone) : null}
 	{#if preview}
 		<a
@@ -207,7 +165,7 @@
 			class="flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-semibold text-amber-800"
 		>
 			<i class="fa-solid fa-lock mt-0.5 shrink-0" aria-hidden="true"></i>
-			<span>Selesaikan sub-modul dan materi sebelumnya dalam modul ini untuk membuka bagian ini.</span>
+			<span>Selesaikan modul dan materi sebelumnya untuk membuka modul ini.</span>
 		</p>
 		{#if fallback}
 			<a
@@ -226,9 +184,9 @@
 				tone={prog.percent === 100 ? 'emerald' : 'blue'}
 			/>
 		{/if}
-		{#if nextInScope}
+		{#if nextMat}
 			<a
-				href={materialHref(sel.module.id, nextInScope.id)}
+				href={materialHref(sel.module.id, nextMat.id)}
 				class="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-navy px-4 py-3 text-sm font-bold text-white shadow-lg shadow-navy/25 transition-all duration-200 ease-smooth hover:bg-slate-800 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-navy"
 			>
 				<i class="fa-solid fa-play" aria-hidden="true"></i>
@@ -298,7 +256,7 @@
 						></div>
 					</div>
 					<p class="mt-1.5 text-center text-[11px] font-bold text-white">
-						{modules.length} modul · {totalSubs} sub
+						{modules.length} modul · {totalMaterials} materi
 					</p>
 				</div>
 			</div>
@@ -311,15 +269,6 @@
 				>
 					<span class="h-2.5 w-2.5 rounded-full bg-primary" aria-hidden="true"></span>
 					Modul
-				</li>
-				<li
-					class="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-white ring-1 ring-white/40 backdrop-blur"
-				>
-					<span
-						class="h-2.5 w-2.5 rounded-full border-2 border-white bg-transparent"
-						aria-hidden="true"
-					></span>
-					Sub-modul
 				</li>
 				<li
 					class="inline-flex items-center gap-1.5 rounded-full bg-success px-2.5 py-1 text-white shadow"
@@ -365,8 +314,8 @@
 							</linearGradient>
 						</defs>
 						{#each layout.connections as connection (connection[0] + '>' + connection[1])}
-							{@const from = nodeMap.get(`module-${connection[0]}`)}
-							{@const to = nodeMap.get(`module-${connection[1]}`)}
+							{@const from = nodeMap.get(connection[0])}
+							{@const to = nodeMap.get(connection[1])}
 							{#if from && to}
 								{@const x1 = from.x + ROADMAP_NODE_W / 2}
 								{@const y1 = from.y + ROADMAP_NODE_H / 2}
@@ -386,7 +335,6 @@
 									stroke-linecap="round"
 									opacity="0.9"
 								/>
-								<!-- Garis utama antar modul: selalu solid, gradien di atas warna dasar -->
 								<line
 									{x1}
 									{y1}
@@ -424,9 +372,9 @@
 						{/each}
 					</svg>
 					<ul class="absolute inset-0 m-0 list-none p-0">
-						{#each layout.nodes as node, ni (node.key)}
-							{@const status = nodeStatus(node.key)}
-							{@const isCurrent = currentId === node.key}
+						{#each layout.nodes as node, ni (node.id)}
+							{@const status = nodeStatus(node.id)}
+							{@const isCurrent = currentId === node.id}
 							{@const hue = hueFor(node.mi, status)}
 							<li
 								class="roadmap-node-enter absolute"
@@ -435,17 +383,16 @@
 							>
 								<button
 									type="button"
-									id={`user-node-${node.key}`}
+									id={`user-node-${node.id}`}
 									class="roadmap-node"
-									class:module={node.kind === 'module'}
-									class:sub={node.kind === 'sub'}
+									class:module={true}
 									class:locked={status === 'locked'}
 									class:is-done={status === 'done'}
 									class:current={isCurrent}
-									class:selected={selectedNode === node.key}
+									class:selected={selectedNode === node.id}
 									style="--g1:{hue.from};--g2:{hue.to};--soft:{hue.soft};--ink:{hue.ink};--ring:{hue.ring};--shadow:{hue.shadow}"
-									onclick={() => openNode(node.key)}
-									aria-pressed={selectedNode === node.key}
+									onclick={() => openNode(node.id)}
+									aria-pressed={selectedNode === node.id}
 									aria-label={ariaLabelFor(node.label, status, isCurrent)}
 									title={node.label}
 								>

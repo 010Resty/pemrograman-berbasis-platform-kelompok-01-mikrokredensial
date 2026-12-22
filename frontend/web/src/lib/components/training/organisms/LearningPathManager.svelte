@@ -1,25 +1,22 @@
 <script lang="ts">
 	import { SvelteSet } from 'svelte/reactivity';
-	import type { CourseModule, SubModule } from '$lib/data/courses';
-	import { resolveSubModules } from '$lib/data/training';
+	import type { CourseModule } from '$lib/data/courses';
 	import { isServerId } from '$lib/api/courses';
 	import WarningModal from '$lib/components/WarningModal.svelte';
 
 	/**
-	 * LearningPathManager — kelola daftar modul (nama + deskripsi).
-	 * Sub-modul TIDAK disunting di sini; gunakan halaman kelola sub-modul
-	 * masing-masing modul. `subModules` hanya dibaca untuk hitungan.
+	 * LearningPathManager — kelola daftar modul (nama + deskripsi + urutan).
+	 * Materi disunting di halaman kelola materi masing-masing modul.
 	 */
 	let {
 		modules = $bindable([]),
 		onnotice = () => {},
 		moduleHref,
-		persist,
-		withDefaultSub = true
+		persist
 	}: {
 		modules: CourseModule[];
 		onnotice?: (msg: string) => void;
-		/** Bila diisi, judul modul menjadi tautan ke halaman kelola sub-modulnya. */
+		/** Bila diisi, judul modul menjadi tautan ke halaman kelola materinya. */
 		moduleHref?: (mod: CourseModule, index: number) => string;
 		/**
 		 * Jembatan persistensi server (opsional). Bila diisi, tiap aksi
@@ -36,14 +33,11 @@
 			remove?: (id: string) => Promise<void>;
 			move?: (orderedIds: string[]) => Promise<void>;
 		};
-		/** Buat sub-modul awal otomatis (dimatikan untuk kursus server — sub dibuat eksplisit). */
-		withDefaultSub?: boolean;
 	} = $props();
 
 	const uid = (prefix: string) =>
 		`${prefix}-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e4)}`;
 
-	const subsOf = (mod: CourseModule): SubModule[] => resolveSubModules(mod);
 
 	/** Patch mana yang sedang dibuka panel suntingnya (nama + deskripsi modul). */
 	let openPatches = new SvelteSet<string>();
@@ -144,7 +138,6 @@
 		const draftTitle = `Modul Baru ${modules.length + 1}`;
 		const draftDesc = 'Deskripsi singkat modul baru — klik untuk sunting.';
 		let id = uid('mod');
-		let subId: string | null = null;
 		if (persist?.create) {
 			try {
 				const serverId = await persist.create({
@@ -161,18 +154,12 @@
 				announce(e instanceof Error ? e.message : 'Gagal menyimpan modul baru ke server.');
 				return;
 			}
-		} else {
-			subId = uid('sub');
 		}
 		const next: CourseModule = {
 			id,
 			title: draftTitle,
 			description: draftDesc,
-			materials: [],
-			subModules:
-				withDefaultSub && subId
-					? [{ id: subId, title: 'Sub-modul 1', description: '', materials: [] }]
-					: []
+			materials: []
 		};
 		if (atIndex === undefined || atIndex < 0 || atIndex > modules.length) {
 			modules = [...modules, next];
@@ -204,12 +191,11 @@
 	}
 
 	function askDeleteModule(mod: CourseModule, mi: number) {
-		const subs = subsOf(mod);
-		const mats = subs.reduce((n, s) => n + s.materials.length, 0);
+		const mats = mod.materials.length;
 		pendingDelete = {
 			moduleId: mod.id,
 			title: `Hapus Modul ${mi + 1}?`,
-			message: `“${mod.title || '(belum berjudul)'}” beserta ${subs.length} sub-modul dan ${mats} materi di dalamnya akan dihapus dari draf. Tindakan ini tidak bisa dibatalkan.`
+			message: `“${mod.title || '(belum berjudul)'}” beserta ${mats} materi di dalamnya akan dihapus dari draf. Tindakan ini tidak bisa dibatalkan.`
 		};
 		showDelete = true;
 	}
@@ -253,8 +239,7 @@
 		removeModule(target.moduleId);
 	}
 
-	const totalSubs = $derived(modules.reduce((n, m) => n + subsOf(m).length, 0));
-	const totalMats = $derived(modules.reduce((n, m) => n + subsOf(m).reduce((a, s) => a + s.materials.length, 0), 0));
+	const totalMats = $derived(modules.reduce((n, m) => n + m.materials.length, 0));
 
 	/** Konteks pemilik menu global: modul yang menunya terbuka (menu dirender sekali di luar kartu). */
 	const menuModule = $derived(menuFor ? modules.find((m) => m.id === menuFor) : undefined);
@@ -285,12 +270,12 @@
 				<h2 class="mt-1 text-lg font-extrabold text-slate-900">Jalur Modul</h2>
 				<p class="mt-1 max-w-xl text-xs leading-relaxed text-slate-500">
 					Susun urutan <strong class="text-slate-700">modul</strong> dan sunting nama serta
-					deskripsinya. Klik judul modul untuk mengatur sub-modulnya.
+					deskripsinya. Klik Kelola untuk mengatur materi di dalamnya.
 				</p>
 			</div>
 			<div class="flex shrink-0 flex-wrap items-center gap-2">
 				<span class="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1.5 text-[11px] font-bold text-blue-700 ring-1 ring-blue-100">
-					{modules.length} modul · {totalSubs} sub · {totalMats} materi
+					{modules.length} modul · {totalMats} materi
 				</span>
 			</div>
 		</div>
@@ -304,7 +289,7 @@
 				</p>
 				<p class="mt-3 text-sm font-bold text-slate-900">Jalur masih kosong</p>
 				<p class="mx-auto mt-1 max-w-sm text-xs text-slate-500">
-					Mulai dengan satu modul — setiap modul otomatis membawa satu sub-modul pertama.
+					Mulai dengan satu modul pertama.
 				</p>
 				<button
 					type="button"
@@ -316,7 +301,7 @@
 				</button>
 			</div>
 		{:else}
-			<ol aria-label="Jalur belajar: daftar modul dan sub-modul" class="relative space-y-3">
+			<ol aria-label="Jalur belajar: daftar modul" class="relative space-y-3">
 				<!-- Node mulai -->
 				<li class="relative flex items-center gap-3 pl-1" aria-hidden="true">
 					<span class="flex h-9 w-9 items-center justify-center rounded-full bg-blue-100 text-blue-600">
@@ -326,9 +311,8 @@
 				</li>
 
 				{#each modules as mod, mi (mod.id)}
-					{@const subs = subsOf(mod)}
 					{@const open = openPatches.has(mod.id)}
-					{@const matCount = subs.reduce((n, s) => n + s.materials.length, 0)}
+					{@const matCount = mod.materials.length}
 					<li>
 						<!-- PATCH MODUL -->
 						<article
@@ -347,16 +331,16 @@
 										Modul {mi + 1}: {mod.title || '(belum berjudul)'}
 									</span>
 										<p class="mt-1 text-[11px] font-semibold text-slate-500">
-											{subs.length} sub-modul · {matCount} materi
+											{matCount} materi
 										</p>
 									</div>
 									{#if moduleHref}
 										<a
 											href={moduleHref(mod, mi)}
-											aria-label={`Buka halaman kelola sub-modul Modul ${mi + 1}`}
+											aria-label={`Buka halaman kelola materi Modul ${mi + 1}`}
 											class="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-[11px] font-bold text-white transition-all hover:bg-blue-700 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-blue-600"
 										>
-											<i class="fa-solid fa-puzzle-piece" aria-hidden="true"></i>
+											<i class="fa-solid fa-list-check" aria-hidden="true"></i>
 											Kelola
 											<i class="fa-solid fa-arrow-right text-[10px] opacity-70" aria-hidden="true"></i>
 										</a>
@@ -430,7 +414,7 @@
 									</div>
 
 									<p class="rounded-xl bg-slate-50 px-3.5 py-3 text-xs font-semibold text-slate-500">
-										{subs.length} sub-modul · {matCount} materi
+										{matCount} materi
 									</p>
 								</div>
 								{/if}
@@ -457,7 +441,7 @@
 						<i class="fa-solid fa-check text-xs" aria-hidden="true"></i>
 					</span>
 					<span class="text-[11px] font-extrabold tracking-widest text-slate-400 uppercase">
-						Selesai · {modules.length} modul · {totalSubs} sub
+						Selesai · {modules.length} modul
 					</span>
 				</li>
 			</ol>

@@ -6,8 +6,8 @@ import '../activity/activity_page.dart';
 import '../admin/admin_dashboard_page.dart';
 import '../admin/admin_pages.dart';
 import '../admin/admin_reports_page.dart';
-import '../catalog/catalog_page.dart';
 import '../catalog/kursusku_page.dart';
+import '../path/path_catalog_page.dart';
 import '../instructor/inst_certificates_page.dart';
 import '../instructor/instructor_courses_page.dart';
 import '../instructor/review_queue_page.dart';
@@ -16,8 +16,10 @@ import 'role_home.dart';
 import 'student_dashboard.dart';
 import 'student_top_bar.dart';
 
-/// Beranda peserta: 5 tab ala mockup (Beranda, Jelajahi, Kursus Saya,
-/// Aktivitas, Profil). Header TopAppBar + bell/dot + avatar.
+/// Beranda peserta: 5 tab (Beranda, Path, Kursus Saya, Aktivitas, Profil).
+/// Tab Path menggantikan Jelajahi/semua kursus satuan — katalog satuan
+/// tetap dapat dibuka dari dalam tab Path. Header TopAppBar + bell/dot +
+/// avatar.
 class StudentHome extends StatelessWidget {
   const StudentHome(
       {super.key,
@@ -52,9 +54,9 @@ class StudentHome extends StatelessWidget {
             page: StudentDashboard(
                 api: api, user: user, onOpenTab: goToTab)),
         BottomNavTab(
-            label: 'Jelajahi',
-            icon: Icons.explore,
-            page: CatalogPage(api: api, showAppBar: false)),
+            label: 'Path',
+            icon: Icons.route_outlined,
+            page: PathCatalogPage(api: api, showAppBar: false)),
         BottomNavTab(
             label: 'Kursus Saya',
             icon: Icons.menu_book,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'app_progress_bar.dart';
 import '../theme/app_tokens.dart';
 
 /// Kartu kursus bersama (katalog, rekomendasi, promo, kursusku).
@@ -9,7 +10,7 @@ class CourseCard extends StatelessWidget {
     super.key,
     required this.title,
     this.categoryLabel,
-    this.levelLabel,
+    this.badgeLabel,
     this.imageUrl,
     this.priceLabel,
     this.isFree = false,
@@ -23,7 +24,9 @@ class CourseCard extends StatelessWidget {
 
   final String title;
   final String? categoryLabel;
-  final String? levelLabel;
+
+  /// Badge status opsional (mis. "Selesai" pada Kursus Saya).
+  final String? badgeLabel;
   final String? imageUrl;
   final String? priceLabel;
   final bool isFree;
@@ -62,19 +65,19 @@ class CourseCard extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        if (categoryLabel != null || levelLabel != null)
+                        if (categoryLabel != null || badgeLabel != null)
                           Wrap(
                             spacing: 8,
                             runSpacing: 4,
                             children: [
                               if (categoryLabel != null)
                                 _chip(categoryLabel!, primary),
-                              if (levelLabel != null)
-                                _chip(levelLabel!, AppColors.muted,
+                              if (badgeLabel != null)
+                                _chip(badgeLabel!, AppColors.muted,
                                     filled: false),
                             ],
                           ),
-                        if (categoryLabel != null || levelLabel != null)
+                        if (categoryLabel != null || badgeLabel != null)
                           const SizedBox(height: AppSpacing.xs),
                         Text(title,
                             maxLines: 2,
@@ -113,29 +116,10 @@ class CourseCard extends StatelessWidget {
               ),
               if (progress != null) ...[
                 const SizedBox(height: AppSpacing.sm),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(progressLabel ?? 'Progres',
-                        style: const TextStyle(
-                            fontSize: 12, color: AppColors.muted)),
-                    Text('${(progress! * 100).round()}%',
-                        style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: primary)),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(AppRadius.pill),
-                  child: LinearProgressIndicator(
-                    value: progress!.clamp(0.0, 1.0),
-                    minHeight: 8,
-                    backgroundColor: AppColors.primarySoft,
-                    valueColor:
-                        const AlwaysStoppedAnimation<Color>(primary),
-                  ),
+                AppProgressBar(
+                  value: progress!,
+                  label: progressLabel ?? 'Progres',
+                  showPercent: true,
                 ),
               ],
               if (onCta != null) ...[

@@ -5,6 +5,7 @@ import '../../core/offline_cache.dart';
 import '../../shared_ui.dart';
 import '../../theme/app_tokens.dart';
 import '../../widgets/course_card.dart';
+import '../../widgets/metric_tile.dart';
 import '../learning/enrollment_api.dart';
 import '../learning/progress_api.dart';
 import 'course_detail_page.dart';
@@ -234,47 +235,27 @@ class _KursuskuPageState extends State<KursuskuPage> {
                 const SizedBox(height: AppSpacing.md),
                 Row(
                   children: [
-                    _mini('${_items.length}', 'Kursus Aktif',
-                        AppColors.primary),
+                    MetricTile(
+                        value: '${_items.length}',
+                        label: 'Kursus Aktif',
+                        color: AppColors.primary),
                     const SizedBox(width: AppSpacing.sm),
-                    _mini(
-                        '${s?.completedMaterials ?? 0}/${s?.totalMaterials ?? 0}',
-                        'Modul Selesai',
-                        AppColors.primaryContainer),
+                    MetricTile(
+                        value:
+                            '${s?.completedMaterials ?? 0}/${s?.totalMaterials ?? 0}',
+                        label: 'Modul Selesai',
+                        color: AppColors.primaryContainer),
                     const SizedBox(width: AppSpacing.sm),
-                    _mini('${(pct * 100).round()}%', 'Progres',
-                        AppColors.primaryContainer),
+                    MetricTile(
+                        value: '${(pct * 100).round()}%',
+                        label: 'Progres',
+                        color: AppColors.primaryContainer),
                   ],
                 ),
               ],
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _mini(String value, String label, Color color) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          border: Border.all(color: AppColors.divider),
-          borderRadius: BorderRadius.circular(AppRadius.sm),
-        ),
-        child: Column(
-          children: [
-            Text(value,
-                style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: color)),
-            const SizedBox(height: AppSpacing.xs),
-            Text(label,
-                textAlign: TextAlign.center, style: AppText.small),
-          ],
-        ),
       ),
     );
   }
@@ -332,7 +313,7 @@ class _KursuskuPageState extends State<KursuskuPage> {
                 : 'Progres: ${p.doneCount}/${p.totalMaterials} materi';
         return CourseCard(
           title: e.title,
-          levelLabel: e.status == 'completed' ? 'Selesai' : null,
+          badgeLabel: e.status == 'completed' ? 'Selesai' : null,
           progress: pct,
           progressLabel: doneLabel,
           ctaLabel: 'Lanjut Belajar',

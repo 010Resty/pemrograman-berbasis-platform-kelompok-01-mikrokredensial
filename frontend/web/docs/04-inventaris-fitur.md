@@ -7,7 +7,7 @@
 - **Auth end-to-end**: register OTP (selalu student) → verifikasi → sesi; login tab peran + label bahasa; lupa/reset 2 langkah; undangan → aktivasi teacher; guard server (`GET /auth/me`); logout cabut sesi + bersih cache.
 - **Bell notifikasi**: hook terpadu (`badge-poll.ts`) visibility + fokus + event + interval 60 dtk (jeda saat hidden); cache GET 45–60 dtk + invalidasi per mutasi; cap `9+` konsisten.
 - **Katalog publik**: SSR + cache 60 dtk, peringkat real (`GET /courses/rankings`), promo + patungan publik, verifikasi sertifikat publik.
-- **Belajar peserta**: 6 tipe materi via `MaterialRenderer`; kuis (skor/terbaik/riwayat server); tugas (proxy 502-jujur, status server, revisi tanpa batas); progres persisten + auto-issue sertifikat; K-04/K-07 sesuai (kunci hanya dalam sub-modul).
+- **Belajar peserta**: 6 tipe materi via `MaterialRenderer`; kuis (skor/terbaik/riwayat server); tugas (proxy 502-jujur, status server, revisi tanpa batas); progres persisten + auto-issue sertifikat; K-04/K-07 sesuai (kunci sekuensial modul+materi, revisi 2026-12-22).
 - **Pembayaran DOKU**: antrean → QR PNG + countdown → polling 5 dtk (jeda saat hidden) + banner offline + auto-refresh sekali → webhook grant; kwitansi HTML; salin nominal.
 - **Voucher**: kelola admin + tukar atomik + validasi tanpa hangus + statistik 1-query + detail/riwayat; error backend ditampilkan + retry.
 - **Sertifikat**: daftar + kartu + unduh PDF + QR/verify publik + badge status; instruktur: ringkasan, tab eligibility/riwayat per kursus + paginasi, kelayakan per kursus/peserta, cabut beralasan.
@@ -45,5 +45,5 @@
 - K-04 materi biasa selesai via Berikutnya — `markDone` + progres server; tidak meluluskan kuis/tugas.
 - K-05 gate sertifikat otomatis — satu sertifikat terbit otomatis per kursus yang tuntas (agregat seluruh modul bermateri); daftar backend + unduh PDF + verifikasi publik + QR; cabut beralasan + 409 terbit ulang.
 - K-06 rubrik + riwayat tugas backend — kumpul ulang tanpa batas; rata-rata 3 kriteria dihitung server; riwayat + status menempel; keputusan eksplisit di UI.
-- K-07 modul independen — server tidak kunci antar-modul; aplikasi kunci hanya dalam sub-modul sama.
+- K-07 sekuensial penuh (revisi 2026-12-22) — sub-modul dihapus (migrasi `0045`); aplikasi mengunci materi/modul berikutnya sampai sebelumnya selesai.
 - K-08 versi materi + pengulangan selektif — `expectedUpdatedAt` + 409 + audit + `GET /materials/:id/changes`; progres tidak terhapus; editor tampilkan riwayat.

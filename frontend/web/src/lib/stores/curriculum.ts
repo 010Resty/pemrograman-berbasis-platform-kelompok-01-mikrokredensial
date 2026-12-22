@@ -2,18 +2,16 @@ import {
 	getCourseById,
 	normalizeMaterialType,
 	type CourseModule,
-	type SubModule,
 	type Material
 } from '$lib/data/courses';
 
 /**
  * Draf kurikulum sisi klien, dipakai bersama oleh halaman kelola:
  * - /instruktur/kursusku/[courseId] (modul)
- * - /instruktur/kursusku/[courseId]/[moduleId] (sub-modul)
- * - /instruktur/kursusku/[courseId]/[moduleId]/[subId] (materi)
+ * - /instruktur/kursusku/[courseId]/[moduleId] (materi)
  *
  * Disimpan di memori + localStorage agar navigasi drill-down
- * (modul → sub-modul → materi) tidak menghilangkan suntingan.
+ * (modul → materi) tidak menghilangkan suntingan.
  */
 
 const mem: Record<string, CourseModule[]> = {};
@@ -59,11 +57,8 @@ function flatIndex(modules: CourseModule[]): Map<string, string> {
 	const out = new Map<string, string>();
 	for (const m of modules ?? []) {
 		out.set(`mod:${m.id}`, m.title ?? '');
-		for (const s of m.subModules ?? []) {
-			out.set(`sub:${s.id}`, s.title ?? '');
-			for (const t of s.materials ?? []) {
-				out.set(`mat:${t.id}`, `${t.type ?? ''}|${t.title ?? ''}`);
-			}
+		for (const t of m.materials ?? []) {
+			out.set(`mat:${t.id}`, `${t.type ?? ''}|${t.title ?? ''}`);
 		}
 	}
 	return out;
@@ -135,35 +130,25 @@ function storageKey(courseId: number): string {
 	return `kurikulum-draft-${courseId}`;
 }
 
-/** Normalisasi draf: selaraskan flat materials + tipe materi.
- * Sub-modul default HANYA dibuat bila field subModules belum ada sama sekali
- * (draf lama); array kosong yang disengaja (mis. modul server baru) dibiarkan
- * kosong agar tidak muncul sub hantu. */
+/** Normalisasi draf: selaraskan materials + tipe materi.
+ * Draf lama yang masih berbentuk subModules di-flatten apa adanya
+ * (urutan sub lalu materi dipertahankan, field subModules dibuang). */
 export function normalizeModule(mod: CourseModule): CourseModule {
-	const hasSubs = Array.isArray(mod.subModules);
-	const subs =
-		hasSubs && (mod.subModules as SubModule[]).length > 0
-			? (mod.subModules as SubModule[]).map((s) => ({
-					...s,
-					materials: (s.materials ?? []).map((m: Material) => ({
-						...m,
-						type: normalizeMaterialType(String(m.type))
-					}))
-				}))
-			: hasSubs
-				? []
-				: [
-						{
-							id: `${mod.id}-sub1`,
-							title: 'Sub-modul 1',
-							description: mod.description,
-							materials: (mod.materials ?? []).map((m: Material) => ({
-								...m,
-								type: normalizeMaterialType(String(m.type))
-							}))
-						}
-					];
-	return { ...mod, subModules: subs, materials: subs.flatMap((s) => s.materials) };
+	const legacy = (mod as { subModules?: unknown }).subModules;
+	const source: Material[] =
+		Array.isArray(legacy) && legacy.length > 0
+			? (legacy as Array<{ materials?: Material[] }>).flatMap((s) => s.materials ?? [])
+			: (mod.materials ?? []);
+	const { subModules: _droppedLegacy, ...rest } = mod as CourseModule & {
+		subModules?: unknown;
+	};
+	return {
+		...rest,
+		materials: source.map((m: Material) => ({
+			...m,
+			type: normalizeMaterialType(String(m.type))
+		}))
+	};
 }
 
 export function curriculumUid(prefix: string): string {
@@ -283,10 +268,9 @@ export function saveCurriculumDraft(courseId: number, modules: CourseModule[]): 
 	});
 }
 
-/** Sinkronkan flat `materials` modul dari sub-modulnya. */
+/** Normalisasi satu modul draf (materials adalah sumber kebenaran). */
 export function withSyncedFlat(mod: CourseModule): CourseModule {
-	const subs = mod.subModules ?? [];
-	return { ...mod, subModules: subs, materials: subs.flatMap((s) => s.materials) };
+	return normalizeModule(mod);
 }
 
 /** Tandai klasifikasi K-08 satu entri (diputus instruktur pemilik kursus). */

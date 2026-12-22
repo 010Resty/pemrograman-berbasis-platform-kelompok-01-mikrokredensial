@@ -6,7 +6,7 @@
 	import {
 		getCourseById,
 		getModuleMaterials,
-		isMaterialLocked,
+		isMaterialLockedInCourse,
 		normalizeMaterialType,
 		type Course,
 		type CourseModule,
@@ -31,9 +31,7 @@
 		courseProgress,
 		firstUnfinishedInCourse,
 		getTrainingStats,
-		moduleProgress,
-		resolveSubModules,
-		subModuleProgress
+		moduleProgress
 	} from '$lib/data/training';
 	import { doneMaterials, syncServerProgress } from '$lib/stores/progress.svelte';
 	import { latestFor } from '$lib/stores/submissions.svelte';
@@ -265,13 +263,12 @@
 	);
 
 	let openModules = new SvelteSet<string>();
-	let openSubs = new SvelteSet<string>();
 
 	let query = $state('');
 	let typeFilter = $state<'all' | MaterialType>('all');
 	let hideDone = $state(false);
 
-	// Buka otomatis modul & sub-modul pertama yang belum selesai.
+	// Buka otomatis modul pertama yang belum selesai.
 	// Dilewati saat materi terkunci (belum bayar / batch belum mulai).
 	// Progres dihidrasi dari backend di load(); store lokal hanya menampung
 	// tandai sesi ini (mis. dari halaman materi) tanpa menghapus progres user.
@@ -281,17 +278,10 @@
 		const isDone = (id: string) => untrack(() => doneMaterials.has(id));
 		const first = untrack(() => firstUnfinishedInCourse(c, isDone));
 		openModules.clear();
-		openSubs.clear();
 		if (first) {
 			openModules.add(first.module.id);
-			const subs = resolveSubModules(first.module);
-			const sub = subs.find((s) => s.materials.some((m) => m.id === first.material.id));
-			if (sub) openSubs.add(sub.id);
-			else if (subs[0]) openSubs.add(subs[0].id);
 		} else if (c.modules[0]) {
 			openModules.add(c.modules[0].id);
-			const s0 = resolveSubModules(c.modules[0])[0];
-			if (s0) openSubs.add(s0.id);
 		}
 	});
 
@@ -301,63 +291,40 @@
 	const resume = $derived(
 		course ? firstUnfinishedInCourse(course, (id) => doneMaterials.has(id)) : null
 	);
-	const resumeSub = $derived.by(() => {
-		if (!resume || !course) return null;
-		const subs = resolveSubModules(resume.module);
-		return subs.find((s) => s.materials.some((m) => m.id === resume.material.id)) ?? null;
-	});
-
 	const q = $derived(query.trim().toLowerCase());
 
 	// Struktur tampil dengan filter pencarian / tipe / sembunyikan selesai.
-	// Index asli (moduleIndex/subIndex) dipertahankan untuk locking yang benar.
+	// Index asli (moduleIndex) dipertahankan untuk locking yang benar.
 	const view = $derived.by(() => {
 		if (!course) return [];
 		return course.modules
 			.map((mod, moduleIndex) => {
-				const subs = resolveSubModules(mod);
-				const mappedSubs = subs
-					.map((sub, subIndex) => {
-						let mats = sub.materials;
-						if (q) {
-							mats = mats.filter(
-								(m) =>
-									m.title.toLowerCase().includes(q) ||
-									sub.title.toLowerCase().includes(q) ||
-									mod.title.toLowerCase().includes(q)
-							);
-						}
-						if (typeFilter !== 'all') {
-							mats = mats.filter((m) => normalizeMaterialType(String(m.type)) === typeFilter);
-						}
-						if (hideDone) {
-							mats = mats.filter((m) => !doneMaterials.has(m.id));
-						}
-						return { sub, subIndex, mats };
-					})
-					.filter((s) => {
-						if (q) {
-							return (
-								s.mats.length > 0 ||
-								s.sub.title.toLowerCase().includes(q) ||
-								s.sub.description.toLowerCase().includes(q)
-							);
-						}
-						// Tanpa pencarian: tampilkan sub walau kosong karena hideDone,
-						// tapi tandai kosong agar bisa tampil pesan.
-						if (hideDone || typeFilter !== 'all') return s.mats.length > 0;
-						return true;
-					});
-				// Saat mencari, modul tanpa sub cocok disembunyikan
-				if (q && mappedSubs.length === 0) {
-					const modMatch =
-						mod.title.toLowerCase().includes(q) || mod.description.toLowerCase().includes(q);
-					if (!modMatch) return null;
+				let mats = mod.materials;
+				if (q) {
+					mats = mats.filter(
+						(m) =>
+							m.title.toLowerCase().includes(q) || mod.title.toLowerCase().includes(q)
+					);
 				}
-				if ((hideDone || typeFilter !== 'all') && !q && mappedSubs.length === 0) return null;
-				return { mod, moduleIndex, subs: mappedSubs };
+				if (typeFilter !== 'all') {
+					mats = mats.filter((m) => normalizeMaterialType(String(m.type)) === typeFilter);
+				}
+				if (hideDone) {
+					mats = mats.filter((m) => !doneMaterials.has(m.id));
+				}
+				return { mod, moduleIndex, mats };
 			})
-			.filter((x) => x !== null);
+			.filter((x) => {
+				if (q) {
+					return (
+						x.mats.length > 0 ||
+						x.mod.title.toLowerCase().includes(q) ||
+						x.mod.description.toLowerCase().includes(q)
+					);
+				}
+				if (hideDone || typeFilter !== 'all') return x.mats.length > 0;
+				return true;
+			});
 	});
 
 	const searching = $derived(q.length > 0 || typeFilter !== 'all' || hideDone);
@@ -367,22 +334,15 @@
 		else openModules.add(id);
 	}
 
-	function toggleSub(id: string) {
-		if (openSubs.has(id)) openSubs.delete(id);
-		else openSubs.add(id);
-	}
-
 	function expandAll() {
 		if (!course) return;
 		for (const m of course.modules) {
 			openModules.add(m.id);
-			for (const s of resolveSubModules(m)) openSubs.add(s.id);
 		}
 	}
 
 	function collapseAll() {
 		openModules.clear();
-		openSubs.clear();
 	}
 
 	function typeIcon(type: string) {
@@ -488,7 +448,7 @@
 			<div class="space-y-2 p-6 text-left text-sm text-slate-600">
 				<p class="flex items-center gap-2.5">
 					<i class="fa-solid fa-circle-check text-emerald-500" aria-hidden="true"></i>
-					{stats?.moduleCount} modul · {stats?.subModuleCount} sub-modul · {stats?.materialCount} materi
+					{stats?.moduleCount} modul · {stats?.materialCount} materi
 				</p>
 				<p class="flex items-center gap-2.5">
 					<i class="fa-solid fa-circle-check text-emerald-500" aria-hidden="true"></i> Sertifikat kelulusan
@@ -542,7 +502,7 @@
 			<div class="space-y-2 p-6 text-left text-sm text-slate-600">
 				<p class="flex items-center gap-2.5">
 					<i class="fa-solid fa-circle-check text-emerald-500" aria-hidden="true"></i>
-					{stats?.moduleCount} modul · {stats?.subModuleCount} sub-modul · {stats?.materialCount} materi
+					{stats?.moduleCount} modul · {stats?.materialCount} materi
 					menunggumu
 				</p>
 				<p class="flex items-center gap-2.5">
@@ -612,7 +572,7 @@
 					<h1 class="text-xl leading-snug font-extrabold text-white sm:text-2xl">{course.title}</h1>
 					<p class="mt-1 text-xs text-slate-200 sm:text-sm">Oleh {course.instructor} · {course.duration}</p>
 					<p class="mt-1 text-[11px] font-semibold tracking-wide text-blue-200 uppercase">
-						Ikuti · {stats.moduleCount} modul · {stats.subModuleCount} sub-modul · {stats.materialCount} materi
+						Ikuti · {stats.moduleCount} modul · {stats.materialCount} materi
 					</p>
 				</div>
 			</div>
@@ -656,11 +616,6 @@
 							Lanjutkan Belajar
 							<span class="sr-only">: {resume.material.title} di {resume.module.title}</span>
 						</a>
-						{#if resumeSub}
-							<p class="mt-1.5 truncate text-[11px] text-slate-500">
-								Sub-modul: {resumeSub.title}
-							</p>
-						{/if}
 					{/if}
 				</div>
 			</div>
@@ -670,7 +625,7 @@
 		<div class="mb-4 rounded-2xl border border-slate-200/70 bg-white p-4 sm:p-5">
 			<div class="flex flex-col gap-3 lg:flex-row lg:items-center">
 				<div class="relative flex-1">
-					<label for="cari-materi" class="sr-only">Cari modul, sub-modul, atau materi</label>
+					<label for="cari-materi" class="sr-only">Cari modul atau materi</label>
 					<input
 						id="cari-materi"
 						type="search"
@@ -720,10 +675,7 @@
 			<p class="mt-2 text-[11px] text-slate-500" role="status" aria-live="polite">
 				Menampilkan {view.length} modul
 				{#if searching}
-					· hasil filter: {view.reduce(
-						(n, v) => n + v.subs.reduce((m, s) => m + s.mats.length, 0),
-						0
-					)} materi cocok
+					· hasil filter: {view.reduce((n, v) => n + v.mats.length, 0)} materi cocok
 				{:else}
 					· {prog.done}/{prog.total} materi selesai
 				{/if}
@@ -733,7 +685,7 @@
 		<!-- Daftar hierarki -->
 		<div class="mb-4">
 			<h2 class="text-lg font-bold text-slate-900">
-				Kurikulum ({stats.moduleCount} Modul · {stats.subModuleCount} Sub-modul)
+				Kurikulum ({stats.moduleCount} Modul)
 			</h2>
 			<p class="text-xs text-slate-500">Ikuti modul berurutan — {prog.done}/{prog.total} materi selesai ({prog.percent}%).</p>
 			{#if mode === 'server' && courseCert}
@@ -789,7 +741,7 @@
 			</div>
 		{:else}
 			<div class="space-y-4">
-				{#each view as { mod, moduleIndex, subs } (mod.id)}
+				{#each view as { mod, moduleIndex, mats } (mod.id)}
 					{@const mProg = moduleProgress(mod, (id) => doneMaterials.has(id))}
 					{@const modOpen = searching ? true : openModules.has(mod.id)}
 					{@const srvModDone = mode === 'server' ? courseCert?.modules.find((m) => m.moduleId === Number(mod.id))?.eligible : undefined}
@@ -838,8 +790,6 @@
 											: 'text-slate-500'}"
 									>
 										<span>{mProg.done}/{mProg.total} materi</span>
-										<span aria-hidden="true">·</span>
-										<span>{subs.length} sub-modul</span>
 										<span aria-hidden="true">·</span>
 										<span>{mProg.percent}%</span>
 									</span>
@@ -959,83 +909,25 @@
 									{/if}
 								</div>
 								<div class="space-y-2.5">
-									{#each subs as { sub, subIndex, mats } (sub.id)}
-										{@const sProg = subModuleProgress(sub, (id) => doneMaterials.has(id))}
-										{@const subOpen = searching ? true : openSubs.has(sub.id)}
-										{@const subComplete = sProg.done === sProg.total && sProg.total > 0}
-										<div class="overflow-hidden rounded-xl border border-slate-200 bg-white">
-												<button
-													type="button"
-													onclick={() => toggleSub(sub.id)}
-													aria-expanded={subOpen}
-													aria-controls={`sub-panel-${sub.id}`}
-													class="flex w-full items-center gap-3 p-3 text-left transition-colors hover:bg-violet-50/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-violet-600 sm:px-4"
-												>
-													<span
-														class={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[11px] font-extrabold ${subComplete ? 'bg-emerald-600 text-white' : 'bg-violet-100 text-violet-700'}`}
-														aria-hidden="true"
-													>
-														{#if subComplete}
-															<i class="fa-solid fa-check text-[10px]"></i>
-														{:else}
-															{subIndex + 1}
-														{/if}
-													</span>
-													<span class="min-w-0 flex-1">
-														<span class="block truncate text-[13px] font-bold text-slate-900">
-															{moduleIndex + 1}.{subIndex + 1} · {sub.title}
-														</span>
-														<span class="block truncate text-[11px] text-slate-500"
-															>{sub.description}</span
-														>
-														<span
-															class="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px] font-semibold {subComplete
-																? 'text-emerald-600'
-																: 'text-violet-600'}"
-														>
-															<span>{sProg.done}/{sProg.total} materi</span>
-															<span aria-hidden="true" class="text-slate-300">·</span>
-															<span class="text-slate-500">{sProg.percent}%</span>
-														</span>
-													</span>
-													<span
-														class="hidden h-1.5 w-16 overflow-hidden rounded-full bg-slate-100 sm:block"
-														role="progressbar"
-														aria-valuenow={sProg.percent}
-														aria-valuemin={0}
-														aria-valuemax={100}
-														aria-label={`Progres sub-modul ${sub.title}`}
-													>
-														<span
-															class={`block h-full rounded-full ${subComplete ? 'bg-emerald-500' : 'bg-violet-500'}`}
-															style="width: {sProg.percent}%"
-														></span>
-													</span>
-													<i
-														class={`fa-solid fa-chevron-down text-xs text-violet-400 transition-transform duration-300 ${subOpen ? 'rotate-180' : ''}`}
-														aria-hidden="true"
-													></i>
-												</button>
-
-											{#if subOpen}
-												<div id={`sub-panel-${sub.id}`} class="border-t border-violet-100/70">
-													<p class="px-4 pt-2 text-[11px] text-slate-400" aria-hidden="true">
-														Modul {moduleIndex + 1} · Sub-modul {subIndex + 1} · {mats.length} materi
-													</p>
-													{#if mats.length === 0}
-														<p class="px-4 py-3 text-xs text-slate-500">
-															Tidak ada materi cocok di sub-modul ini.
-														</p>
-													{:else}
-														<ol class="divide-y divide-slate-100">
-															{#each mats as mat (mat.id)}
-																{@const done = doneMaterials.has(mat.id)}
-																{@const subIdx = sub.materials.findIndex((m) => m.id === mat.id)}
-																{@const locked =
-																	!searching &&
-																	subIdx >= 0 &&
-																	isMaterialLocked(sub.materials, subIdx, (id) => doneMaterials.has(id))}
-																<li>
+								{#if mats.length === 0}
+									<p class="px-4 py-3 text-xs text-slate-500">
+										Tidak ada materi cocok di modul ini.
+									</p>
+								{:else}
+									<ol class="divide-y divide-slate-100">
+										{#each mats as mat (mat.id)}
+											{@const done = doneMaterials.has(mat.id)}
+											{@const matIdx = mod.materials.findIndex((m) => m.id === mat.id)}
+											{@const locked =
+												!searching &&
+												matIdx >= 0 &&
+												isMaterialLockedInCourse(
+													course,
+													moduleIndex,
+													matIdx,
+													(id) => doneMaterials.has(id)
+												)}
+											<li>
 																	<div
 																		class={`flex items-center gap-3 px-4 py-2.5 transition-colors sm:px-5 ${done ? 'bg-emerald-50/40' : locked ? 'bg-slate-50/60' : 'hover:bg-slate-50/70'}`}
 																	>
@@ -1072,7 +964,7 @@
 																					>
 																					<span class="mt-0.5 block text-[11px] text-slate-400"
 																						>{typeLabel(mat.type)} · {mat.duration} · {moduleIndex +
-																							1}.{subIndex + 1}</span
+																							1}.{matIdx + 1}</span
 																					>
 																				</span>
 																				<span
@@ -1086,7 +978,7 @@
 																			<a
 																				href={`/user/kursusku/${course.id}/${mod.id}/${mat.id}`}
 																				class="flex min-w-0 flex-1 items-center gap-3 rounded-lg py-1 focus-visible:outline-2 focus-visible:outline-blue-600"
-																				aria-label={`Buka materi ${typeLabel(mat.type)}: ${mat.title} (Modul ${moduleIndex + 1}.${subIndex + 1})`}
+																				aria-label={`Buka materi ${typeLabel(mat.type)}: ${mat.title} (Modul ${moduleIndex + 1}.${matIdx + 1})`}
 																			>
 																				<span
 																					class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100"
@@ -1103,7 +995,7 @@
 																					>
 																					<span class="mt-0.5 block text-[11px] text-slate-500"
 																						>{typeLabel(mat.type)} · {mat.duration} · {moduleIndex +
-																							1}.{subIndex + 1}</span
+																							1}.{matIdx + 1}</span
 																					>
 																				</span>
 																				<span
@@ -1122,14 +1014,10 @@
 																		{/if}
 																	</div>
 																</li>
-															{/each}
-														</ol>
-													{/if}
-												</div>
-											{/if}
-										</div>
-									{/each}
-								</div>
+										{/each}
+									</ol>
+								{/if}
+														</div>
 							</div>
 						{/if}
 					</section>
@@ -1142,7 +1030,7 @@
 			<div class="mb-3">
 				<h2 id="roadmap-preview-heading" class="text-lg font-bold text-slate-900">Pratinjau Alur Belajar</h2>
 				<p class="text-xs text-slate-500">
-					Jalur Modul → Sub-modul dengan progresmu. Klik node untuk info.
+					Jalur Modul dengan progresmu. Klik node untuk info.
 					{#if stats} ({stats.estimatedLabel}){/if}
 				</p>
 			</div>
@@ -1155,7 +1043,7 @@
 		>
 			<div>
 				<p class="text-sm font-bold text-slate-900">
-					Selesaikan semua {stats.moduleCount} modul · {stats.subModuleCount} sub-modul untuk membuka
+					Selesaikan semua {stats.moduleCount} modul untuk membuka
 					sertifikat
 				</p>
 				<p class="text-xs text-slate-500">

@@ -7,8 +7,19 @@ export interface MaterialDoc {
 	updatedAt: string;
 }
 
-function docKey(courseId: number, moduleId: string, subId: string, materialId: string): string {
-	return `materi-dokumen-${courseId}-${moduleId}-${subId}-${materialId}`;
+function docKey(courseId: number, moduleId: string, materialId: string): string {
+	return `materi-dokumen-${courseId}-${moduleId}-${materialId}`;
+}
+
+/** Fallback kunci lama (masih bersegmen subId) agar draf lokal tidak hilang. */
+function legacyDocKey(courseId: number, moduleId: string, materialId: string): string | null {
+	const prefix = `materi-dokumen-${courseId}-${moduleId}-`;
+	const suffix = `-${materialId}`;
+	for (let i = 0; i < localStorage.length; i++) {
+		const k = localStorage.key(i);
+		if (k && k.startsWith(prefix) && k.endsWith(suffix) && k.length > prefix.length + suffix.length) return k;
+	}
+	return null;
 }
 
 function storageAvailable(): boolean {
@@ -19,12 +30,16 @@ function storageAvailable(): boolean {
 export function loadMaterialDoc(
 	courseId: number,
 	moduleId: string,
-	subId: string,
 	materialId: string
 ): MaterialDoc | null {
 	if (!storageAvailable()) return null;
 	try {
-		const raw = localStorage.getItem(docKey(courseId, moduleId, subId, materialId));
+		const raw =
+			localStorage.getItem(docKey(courseId, moduleId, materialId)) ??
+			(() => {
+				const legacy = legacyDocKey(courseId, moduleId, materialId);
+				return legacy ? localStorage.getItem(legacy) : null;
+			})();
 		if (!raw) return null;
 		const parsed = JSON.parse(raw) as MaterialDoc;
 		if (!parsed || typeof parsed !== 'object') return null;
@@ -41,13 +56,12 @@ export function loadMaterialDoc(
 export function saveMaterialDoc(
 	courseId: number,
 	moduleId: string,
-	subId: string,
 	materialId: string,
 	doc: MaterialDoc
 ): boolean {
 	if (!storageAvailable()) return false;
 	try {
-		localStorage.setItem(docKey(courseId, moduleId, subId, materialId), JSON.stringify(doc));
+		localStorage.setItem(docKey(courseId, moduleId, materialId), JSON.stringify(doc));
 		return true;
 	} catch {
 		return false;
@@ -58,12 +72,13 @@ export function saveMaterialDoc(
 export function clearMaterialDoc(
 	courseId: number,
 	moduleId: string,
-	subId: string,
 	materialId: string
 ): void {
 	if (!storageAvailable()) return;
 	try {
-		localStorage.removeItem(docKey(courseId, moduleId, subId, materialId));
+		localStorage.removeItem(docKey(courseId, moduleId, materialId));
+		const legacy = legacyDocKey(courseId, moduleId, materialId);
+		if (legacy) localStorage.removeItem(legacy);
 	} catch {
 		// Abaikan.
 	}
@@ -88,10 +103,9 @@ export function countDocWords(content: JSONContent | null | undefined): number {
 export function getMaterialDocMeta(
 	courseId: number,
 	moduleId: string,
-	subId: string,
 	materialId: string
 ): { exists: boolean; words: number; updatedAt: string } {
-	const doc = loadMaterialDoc(courseId, moduleId, subId, materialId);
+	const doc = loadMaterialDoc(courseId, moduleId, materialId);
 	if (!doc?.content) return { exists: false, words: 0, updatedAt: '' };
 	return { exists: true, words: countDocWords(doc.content), updatedAt: doc.updatedAt };
 }

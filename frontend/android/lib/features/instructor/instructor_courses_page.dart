@@ -135,18 +135,16 @@ class _InstructorCoursesPageState extends State<InstructorCoursesPage> {
                                       ),
                                       title: Text(m.title),
                                       children: [
-                                        for (final s in m.subModules)
-                                          for (final mat in s.materials)
-                                            ListTile(
-                                              dense: true,
-                                              title: Text(
-                                                  '${s.title} · ${mat.title}',
-                                                  maxLines: 2,
-                                                  overflow:
-                                                      TextOverflow.ellipsis),
-                                              subtitle: Text(mat.type,
-                                                  style: AppText.small),
-                                            ),
+                                        for (final mat in m.materials)
+                                          ListTile(
+                                            dense: true,
+                                            title: Text(mat.title,
+                                                maxLines: 2,
+                                                overflow:
+                                                    TextOverflow.ellipsis),
+                                            subtitle: Text(mat.type,
+                                                style: AppText.small),
+                                          ),
                                       ],
                                     ),
                               ],

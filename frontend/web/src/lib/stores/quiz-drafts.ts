@@ -19,8 +19,19 @@ export function normalizePassScore(value: unknown): number {
 	return Math.min(100, Math.max(0, Math.round(n)));
 }
 
-function quizKey(courseId: number, moduleId: string, subId: string, materialId: string): string {
-	return `materi-kuis-${courseId}-${moduleId}-${subId}-${materialId}`;
+function quizKey(courseId: number, moduleId: string, materialId: string): string {
+	return `materi-kuis-${courseId}-${moduleId}-${materialId}`;
+}
+
+/** Fallback kunci lama (masih bersegmen subId) agar draf lokal tidak hilang. */
+function legacyQuizKey(courseId: number, moduleId: string, materialId: string): string | null {
+	const prefix = `materi-kuis-${courseId}-${moduleId}-`;
+	const suffix = `-${materialId}`;
+	for (let i = 0; i < localStorage.length; i++) {
+		const k = localStorage.key(i);
+		if (k && k.startsWith(prefix) && k.endsWith(suffix) && k.length > prefix.length + suffix.length) return k;
+	}
+	return null;
 }
 
 function storageAvailable(): boolean {
@@ -46,12 +57,16 @@ function pickServerFile(v: unknown): string | undefined {
 export function loadQuizDraft(
 	courseId: number,
 	moduleId: string,
-	subId: string,
 	materialId: string
 ): QuizDraft | null {
 	if (!storageAvailable()) return null;
 	try {
-		const raw = localStorage.getItem(quizKey(courseId, moduleId, subId, materialId));
+		const raw =
+			localStorage.getItem(quizKey(courseId, moduleId, materialId)) ??
+			(() => {
+				const legacy = legacyQuizKey(courseId, moduleId, materialId);
+				return legacy ? localStorage.getItem(legacy) : null;
+			})();
 		if (!raw) return null;
 		const parsed = JSON.parse(raw) as QuizDraft;
 		if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.questions)) return null;
@@ -91,13 +106,12 @@ const passScoreIndex = new Map<string, number>();
 export function saveQuizDraft(
 	courseId: number,
 	moduleId: string,
-	subId: string,
 	materialId: string,
 	draft: QuizDraft
 ): boolean {
 	if (!storageAvailable()) return false;
 	try {
-		localStorage.setItem(quizKey(courseId, moduleId, subId, materialId), JSON.stringify(draft));
+		localStorage.setItem(quizKey(courseId, moduleId, materialId), JSON.stringify(draft));
 		passScoreIndex.set(materialId, normalizePassScore(draft.passScore));
 		return true;
 	} catch {
@@ -109,13 +123,14 @@ export function saveQuizDraft(
 export function clearQuizDraft(
 	courseId: number,
 	moduleId: string,
-	subId: string,
 	materialId: string
 ): void {
 	if (!storageAvailable()) return;
 	passScoreIndex.delete(materialId);
 	try {
-		localStorage.removeItem(quizKey(courseId, moduleId, subId, materialId));
+		localStorage.removeItem(quizKey(courseId, moduleId, materialId));
+		const legacy = legacyQuizKey(courseId, moduleId, materialId);
+		if (legacy) localStorage.removeItem(legacy);
 	} catch {
 		// Abaikan.
 	}

@@ -716,8 +716,8 @@ export const id = {
 			'Daftar sekali ke Path terpilih, lalu lanjut dari portal peserta'
 		],
 		stepPoints1: [
-			'Materi per modul dan sub-modul: teks, foto, audio, dan video',
-			'Setelah punya akses, modul mana pun bisa dimulai; kunci urutan hanya dalam sub-modul yang sama',
+			'Materi per modul: teks, foto, audio, dan video',
+			'Setelah punya akses, belajar berurutan: selesaikan materi dan modul sebelumnya untuk membuka berikutnya',
 			'Materi biasa tuntas lewat tombol Berikutnya; progres tersimpan otomatis'
 		],
 		stepPoints2: [

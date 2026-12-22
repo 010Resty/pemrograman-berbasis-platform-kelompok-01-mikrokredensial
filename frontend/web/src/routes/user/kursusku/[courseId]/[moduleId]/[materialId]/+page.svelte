@@ -8,12 +8,13 @@
 	import { sanitizeTiptapHtml } from '$lib/security/sanitize';
 	import { createEditorExtensions, toEmbedUrl } from '$lib/tiptap/extensions';
 	import {
+		getCourseFlatMaterials,
 		getModuleMaterials,
-		isMaterialLocked,
+		isMaterialLockedInCourse,
+		isModuleLocked,
 		type Course,
 		type CourseModule
 	} from '$lib/data/courses';
-	import { resolveSubModules } from '$lib/data/training';
 	import {
 		fetchCourseDetail,
 		fetchCourseTree,
@@ -245,57 +246,42 @@
 		deadline: '-'
 	});
 
-	// Flatten materi modul (urut antar sub-modul) — sumber kebenaran urutan belajar.
-	const flat = $derived(module ? getModuleMaterials(module) : []);
-	const matIndex = $derived(flat.findIndex((m) => m.id === page.params.materialId));
-	const material = $derived(matIndex >= 0 ? flat[matIndex] : undefined);
+	// Materi modul saat ini + flattened seluruh kursus (modul berurutan).
+	const flatModule = $derived(module ? getModuleMaterials(module) : []);
+	const matIndexInModule = $derived(
+		flatModule.findIndex((m) => m.id === page.params.materialId)
+	);
+	const courseFlat = $derived(course ? getCourseFlatMaterials(course) : []);
+	const globalIndex = $derived(courseFlat.findIndex((m) => m.id === page.params.materialId));
+	const material = $derived(globalIndex >= 0 ? courseFlat[globalIndex] : undefined);
 
-	const subs = $derived(module ? resolveSubModules(module) : []);
-	const currentSubInfo = $derived.by(() => {
-		if (!module) return { sub: null as null | (typeof subs)[number], subIndex: -1 };
-		for (let i = 0; i < subs.length; i++) {
-			if (subs[i].materials.some((m) => m.id === page.params.materialId)) {
-				return { sub: subs[i], subIndex: i };
+	function flatEntry(index: number) {
+		let seen = 0;
+		for (const mod of course?.modules ?? []) {
+			for (const mat of mod.materials) {
+				if (seen === index) return { module: mod, material: mat };
+				seen++;
 			}
 		}
-		return { sub: null as null | (typeof subs)[number], subIndex: -1 };
-	});
-
-	const prev = $derived(matIndex > 0 ? flat[matIndex - 1] : undefined);
-	const next = $derived(
-		matIndex >= 0 && matIndex < flat.length - 1 ? flat[matIndex + 1] : undefined
+		return undefined;
+	}
+	const prevLoc = $derived(globalIndex > 0 ? flatEntry(globalIndex - 1) : undefined);
+	const nextLoc = $derived(
+		globalIndex >= 0 && globalIndex < courseFlat.length - 1
+			? flatEntry(globalIndex + 1)
+			: undefined
 	);
+	const prev = $derived(prevLoc?.material);
+	const next = $derived(nextLoc?.material);
 
-	/** K-07: modul independen — tidak ada kunci antar-modul di sini. */
-	const moduleLocked = $derived(false);
-
-	/** K-07: materi dalam sub-modul saat ini (kunci hanya di dalamnya). */
-	const subMats = $derived(currentSubInfo.sub?.materials ?? []);
-	const subIdx = $derived(subMats.findIndex((m) => m.id === page.params.materialId));
-
-	/** Materi saat ini terkunci bila modul/sub terkunci atau ada materi sebelumnya yang belum selesai */
-	/** K-07: terkunci hanya bila ada materi sebelumnya DALAM sub-modul sama yang belum selesai. */
+	/** Kunci sekuensial modul+materi: terkunci bila ada materi sebelumnya
+	 * (di modul sama maupun sebelumnya) yang belum selesai. */
 	const locked = $derived(
-		matIndex < 0 || subIdx < 0
+		!course || matIndexInModule < 0
 			? false
-			: moduleLocked || isMaterialLocked(subMats, subIdx, (id) => doneIds.has(id))
+			: isMaterialLockedInCourse(course, moduleIndex, matIndexInModule, (id) => doneIds.has(id))
 	);
-
-	/** Materi berikutnya terkunci? (untuk tombol navigasi) */
-	/** Materi berikutnya dalam sub-modulnya (untuk status tombol navigasi). */
-	const nextSubMats = $derived.by(() => {
-		if (!next || !module) return [];
-		const found = resolveSubModules(module).find((s) =>
-			s.materials.some((m) => m.id === next.id)
-		);
-		return found ? found.materials : [];
-	});
-	const nextSubIdx = $derived(next ? nextSubMats.findIndex((m) => m.id === next.id) : -1);
-	const nextLocked = $derived(
-		!next || nextSubIdx < 0
-			? false
-			: isMaterialLocked(nextSubMats, nextSubIdx, (id) => doneIds.has(id))
-	);
+	const nextLocked = $derived(next ? (material ? !doneIds.has(material.id) : false) : false);
 
 	/** Modul setelah modul saat ini (untuk tombol lanjut di akhir modul) */
 	const nextModule = $derived(
@@ -305,12 +291,14 @@
 	);
 	const nextModuleFirst = $derived(nextModule ? getModuleMaterials(nextModule)[0] : undefined);
 
-	/** Materi pertama yang belum selesai dalam modul ini */
-	const firstUnfinished = $derived(flat.find((m) => !doneIds.has(m.id)));
+	/** Materi pertama yang belum selesai dalam kursus (untuk CTA banner terkunci). */
+	const firstUnfinished = $derived(courseFlat.find((m) => !doneIds.has(m.id)));
+	const firstUnfinishedLoc = $derived(
+		firstUnfinished ? flatEntry(courseFlat.findIndex((m) => m.id === firstUnfinished.id)) : undefined
+	);
 
-	// Sidebar hierarki: modul terbuka + sub terbuka mengikuti posisi saat ini
+	// Sidebar hierarki: modul terbuka mengikuti posisi saat ini
 	let sidebarOpenModules = new SvelteSet<string>();
-	let sidebarOpenSubs = new SvelteSet<string>();
 	/** Dropdown modul pada seksi Alur Belajar (terbuka mengikuti posisi saat ini). */
 	let pathOpenModules = new SvelteSet<string>();
 	function togglePathModule(id: string): void {
@@ -323,17 +311,6 @@
 		if (mid && !sidebarOpenModules.has(mid)) {
 			// Jangan hapus pilihan user lain; pastikan modul aktif terbuka
 			sidebarOpenModules.add(mid);
-		}
-		if (course && mid && matId) {
-			const mod = course.modules.find((m) => m.id === mid);
-			if (mod) {
-				for (const s of resolveSubModules(mod)) {
-					if (s.materials.some((m) => m.id === matId)) {
-						sidebarOpenSubs.add(s.id);
-						break;
-					}
-				}
-			}
 		}
 		if (mid && !pathOpenModules.has(mid)) pathOpenModules.add(mid);
 	});
@@ -393,16 +370,8 @@
 		else sidebarOpenModules.add(id);
 	}
 
-	function toggleSidebarSub(id: string) {
-		if (sidebarOpenSubs.has(id)) sidebarOpenSubs.delete(id);
-		else sidebarOpenSubs.add(id);
-	}
-
 	const totalMats = $derived(
 		course?.modules.reduce((n, m) => n + getModuleMaterials(m).length, 0) ?? 0
-	);
-	const totalSubs = $derived(
-		course?.modules.reduce((n, m) => n + resolveSubModules(m).length, 0) ?? 0
 	);
 
 	/** Progres belajar seluruh kursus (untuk kartu Alur Belajar). */
@@ -616,11 +585,8 @@
 					<p class="truncate text-sm font-bold text-slate-900">{course.title}</p>
 					<p class="truncate text-[11px] text-slate-500">
 						Modul {(moduleIndex ?? 0) + 1}
-						{#if currentSubInfo.sub}
-							· Sub-modul {(moduleIndex ?? 0) + 1}.{currentSubInfo.subIndex + 1}
-							{currentSubInfo.sub.title}
-						{/if}
-						· Materi {matIndex + 1} dari {flat.length} (modul ini)
+						
+						· Materi {matIndexInModule + 1} dari {flatModule.length} (modul ini)
 					</p>
 				</div>
 				<a
@@ -657,12 +623,7 @@
 				>
 					Modul {(moduleIndex ?? 0) + 1}: {module.title}
 				</a>
-				{#if currentSubInfo.sub}
-					<i class="fa-solid fa-chevron-right text-[10px] text-slate-300" aria-hidden="true"></i>
-					<span class="max-w-40 truncate rounded font-medium text-slate-600">
-						Sub-modul {(moduleIndex ?? 0) + 1}.{currentSubInfo.subIndex + 1}
-					</span>
-				{/if}
+				
 				<i class="fa-solid fa-chevron-right text-[10px] text-slate-300" aria-hidden="true"></i>
 				<span aria-current="page" class="max-w-48 truncate font-medium text-slate-700"
 					>{material.title}</span
@@ -710,21 +671,12 @@
 								<i class={`fa-solid fa-chevron-down text-xs text-slate-400 transition-transform ${modOpen ? 'rotate-180' : ''}`} aria-hidden="true"></i>
 							</button>
 							{#if modOpen}
-								<ol id={`lp-mod-${mod.id}`} class="space-y-3 px-4 pb-4 sm:px-6 sm:pl-14">
-									{#each resolveSubModules(mod) as sub, si (sub.id)}
-										<li>
-											{#if !String(sub.id).endsWith('-direct')}
-												<p class="mb-1 flex items-center gap-1.5 text-[11px] font-bold tracking-wide text-slate-500 uppercase">
-													<i class="fa-solid fa-folder-open" aria-hidden="true"></i>
-													Sub-modul {mi + 1}.{si + 1} · {sub.title}
-												</p>
-											{/if}
-											<ol class="space-y-1">
-												{#each sub.materials as mat, sIdx (mat.id)}
-													{@const isCurrent = mat.id === material?.id}
-													{@const matDone = doneIds.has(mat.id)}
-													{@const matLocked = isMaterialLocked(sub.materials, sIdx, (id) => doneIds.has(id))}
-													<li>
+								<ol id={`lp-mod-${mod.id}`} class="space-y-1 px-4 pb-4 sm:px-6 sm:pl-14">
+									{#each mod.materials as mat, sIdx (mat.id)}
+										{@const isCurrent = mat.id === material?.id}
+										{@const matDone = doneIds.has(mat.id)}
+										{@const matLocked = isMaterialLockedInCourse(course, mi, sIdx, (id) => doneIds.has(id))}
+<li>
 														{#if matLocked && !isCurrent}
 															<span class="flex cursor-not-allowed items-center gap-2.5 rounded-xl border border-slate-100 bg-slate-50/60 px-3 py-2 opacity-70" title="Selesaikan materi sebelumnya untuk membuka" aria-label={`Terkunci: ${mat.title}`}>
 																<span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-200 text-[10px] text-slate-400" aria-hidden="true">
@@ -756,9 +708,6 @@
 															</a>
 														{/if}
 													</li>
-												{/each}
-											</ol>
-										</li>
 									{/each}
 								</ol>
 							{/if}
@@ -773,7 +722,7 @@
 			>
 				<aside
 					id="modul-nav"
-					aria-label="Daftar modul, sub-modul, dan materi kursus"
+					aria-label="Daftar modul dan materi kursus"
 					class={`relative overflow-hidden rounded-2xl ${modulesCollapsed ? 'border-transparent bg-transparent' : 'border border-slate-200/70 bg-white'} lg:sticky lg:top-[72px] lg:block lg:max-h-[calc(100vh-6rem)]`}
 				>
 					<!-- Satu kotak panah saat sidebar diciutkan -->
@@ -803,7 +752,7 @@
 							<div class="min-w-0">
 								<p class="mt-1 line-clamp-2 text-sm font-bold text-slate-900">{course.title}</p>
 								<p class="mt-0.5 text-[11px] text-slate-500">
-									{course.modules.length} modul · {totalSubs} sub-modul · {totalMats} materi
+									{course.modules.length} modul · {totalMats} materi
 								</p>
 							</div>
 							<button
@@ -820,14 +769,13 @@
 						</div>
 						<div class={`${showModules ? 'block' : 'hidden'} lg:block`}>
 							<nav
-								aria-label="Modul, sub-modul, dan materi"
+								aria-label="Modul dan materi"
 								class="max-h-[60vh] overflow-y-auto p-2 lg:max-h-none lg:overflow-visible"
 							>
 								{#each course.modules as mod, mi (mod.id)}
 									{@const isCurrentModule = mod.id === module.id}
-									{@const modLocked = false}
+									{@const modLocked = isModuleLocked(course.modules, mi, (id) => doneIds.has(id))}
 									{@const modFlat = getModuleMaterials(mod)}
-									{@const modSubs = resolveSubModules(mod)}
 									{@const modOpen = sidebarOpenModules.has(mod.id)}
 									<section aria-label={`Modul ${mi + 1}: ${mod.title}`} class="mb-1">
 										<button
@@ -850,48 +798,14 @@
 										</button>
 										{#if modOpen}
 											<div class="space-y-1.5 px-1 pt-1 pb-2">
-												{#each modSubs as sub, si (sub.id)}
-													{@const isCurrentSub =
-														isCurrentModule && sub.id === currentSubInfo.sub?.id}
-													{@const sOpen = sidebarOpenSubs.has(sub.id)}
-													<div
-														class={`overflow-hidden rounded-xl border ${isCurrentSub ? 'border-blue-200 bg-blue-50/40' : 'border-slate-100 bg-slate-50/50'}`}
-													>
-														<button
-															type="button"
-															onclick={() => toggleSidebarSub(sub.id)}
-															aria-expanded={sOpen}
-															class="flex w-full items-center gap-2 px-2.5 py-2 text-left focus-visible:outline-2 focus-visible:outline-blue-600"
-														>
-																<span
-																	class={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[10px] font-extrabold ${isCurrentSub ? 'bg-blue-600 text-white' : 'bg-violet-100 text-violet-700'}`}
-																	aria-hidden="true"
-																>
-																	{si + 1}
-																</span>
-															<span
-																class="min-w-0 flex-1 truncate text-[12px] font-bold {isCurrentSub
-																	? 'text-blue-800'
-																	: 'text-slate-600'}"
-															>
-																{mi + 1}.{si + 1}
-																{sub.title}
-															</span>
-															<span class="shrink-0 text-[10px] font-bold text-slate-400"
-																>{sub.materials.length}</span
-															>
-														</button>
-														{#if sOpen}
-															<ol
-																class="space-y-0.5 border-t border-slate-100 bg-white px-1.5 py-1.5"
-															>
-																{#each sub.materials as mat, sIdx (mat.id)}
-																	{@const isCurrent = mat.id === material.id}
-																	{@const matDone = doneIds.has(mat.id)}
-																	{@const lockedItem =
-																		modLocked ||
-																		isMaterialLocked(sub.materials, sIdx, (id) => doneIds.has(id))}
-																	<li>
+												<ol class="space-y-0.5 border-t border-slate-100 bg-white px-1.5 py-1.5">
+											{#each modFlat as mat, ti (mat.id)}
+												{@const isCurrent = mat.id === material.id}
+												{@const matDone = doneIds.has(mat.id)}
+												{@const lockedItem =
+													modLocked ||
+													isMaterialLockedInCourse(course, mi, ti, (id) => doneIds.has(id))}
+<li>
 																		{#if lockedItem && !isCurrent}
 																			<span
 																				class="flex cursor-not-allowed items-center gap-2 rounded-lg px-2 py-1.5 opacity-60"
@@ -934,7 +848,7 @@
 																					{:else if matDone}
 																						<i class="fa-solid fa-check text-[8px]"></i>
 																					{:else}
-																						{sIdx + 1}
+																						{ti + 1}
 																					{/if}
 																				</span>
 																				<span class="min-w-0 flex-1 truncate text-[13px]"
@@ -943,11 +857,8 @@
 																			</a>
 																		{/if}
 																	</li>
-																{/each}
-															</ol>
-														{/if}
-													</div>
-												{/each}
+											{/each}
+										</ol>
 											</div>
 										{/if}
 									</section>
@@ -976,10 +887,8 @@
 								class="inline-flex items-center gap-1.5 rounded-full bg-violet-100 px-3 py-1 text-[11px] font-semibold text-violet-700"
 							>
 								Modul {moduleIndex + 1}
-								{#if currentSubInfo.sub}
-									· Sub {moduleIndex + 1}.{currentSubInfo.subIndex + 1}
-								{/if}
-								· Materi {matIndex + 1}/{flat.length}
+								
+								· Materi {matIndexInModule + 1}/{flatModule.length}
 							</span>
 						</div>
 						<h1 class="mt-3 text-xl leading-snug font-extrabold text-slate-900 sm:text-2xl">
@@ -987,10 +896,7 @@
 						</h1>
 						<p class="mt-1 text-xs text-slate-500 sm:text-sm">
 							{course.title} · Modul {(moduleIndex ?? 0) + 1}: {module.title}
-							{#if currentSubInfo.sub}
-								· Sub-modul {(moduleIndex ?? 0) + 1}.{currentSubInfo.subIndex + 1}: {currentSubInfo
-									.sub.title}
-							{/if}
+							
 						</p>
 					</header>
 
@@ -1008,22 +914,16 @@
 								</span>
 								<h2 class="text-lg font-extrabold text-slate-900">Materi Terkunci</h2>
 								<p class="mx-auto mt-1 max-w-md text-sm text-slate-500">
-										Selesaikan materi sebelumnya dalam
-										{#if currentSubInfo.sub}
-											sub-modul <strong class="text-slate-700">“{currentSubInfo.sub.title}”</strong>
-										{:else}
-											modul ini
-										{/if}
-										untuk membuka
+										Selesaikan materi sebelumnya untuk membuka
 										<strong class="text-slate-700">“{material.title}”</strong>.
 									</p>
-									{#if firstUnfinished}
+									{#if firstUnfinishedLoc}
 										<a
-											href={`/user/kursusku/${course.id}/${module.id}/${firstUnfinished.id}`}
+											href={`/user/kursusku/${course.id}/${firstUnfinishedLoc.module.id}/${firstUnfinishedLoc.material.id}`}
 											class="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-bold text-white shadow-lg shadow-blue-600/25 transition-colors hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600"
 										>
 											<i class="fa-solid fa-play" aria-hidden="true"></i>
-											Kerjakan: {firstUnfinished.title}
+											Kerjakan: {firstUnfinishedLoc.material.title}
 										</a>
 									{/if}
 							</div>
@@ -1059,7 +959,7 @@
 					<nav aria-label="Navigasi materi" class="mt-5 grid grid-cols-2 gap-3">
 						{#if prev}
 							<a
-								href={`/user/kursusku/${course.id}/${module.id}/${prev.id}`}
+								href={`/user/kursusku/${course.id}/${prevLoc?.module.id}/${prev.id}`}
 								class="group flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 transition-shadow hover:shadow-md focus-visible:outline-2 focus-visible:outline-blue-600"
 							>
 								<i
@@ -1078,7 +978,7 @@
 						{/if}
 						{#if next}
 							<a
-								href={`/user/kursusku/${course.id}/${module.id}/${next.id}`}
+								href={`/user/kursusku/${course.id}/${nextLoc?.module.id}/${next.id}`}
 								onclick={() => void serverMarkDone(material.id)}
 								class="group flex items-center justify-end gap-3 rounded-2xl bg-blue-600 p-4 text-right text-white shadow-lg shadow-blue-600/25 transition-colors hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600"
 								aria-label={nextLocked

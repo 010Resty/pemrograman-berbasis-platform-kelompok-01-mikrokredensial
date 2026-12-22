@@ -82,8 +82,8 @@ export const TENTANG_STEPS: TentangStep[] = [
 		title: 'Belajar materi',
 		desc: 'Pelajari materi kursus demi kursus mengikuti roadmap; di titik cabang, pilih jalurmu.',
 		points: [
-			'Materi per modul dan sub-modul: teks, foto, audio, dan video',
-			'Setelah punya akses, modul mana pun bisa dimulai; kunci urutan hanya dalam sub-modul yang sama',
+			'Materi per modul: teks, foto, audio, dan video',
+			'Setelah punya akses, belajar berurutan: selesaikan materi dan modul sebelumnya untuk membuka berikutnya',
 			'Materi biasa tuntas lewat tombol Berikutnya; progres tersimpan otomatis'
 		]
 	},
@@ -127,7 +127,7 @@ export const TENTANG_ROLES: TentangRole[] = [
 		title: 'Instruktur',
 		desc: 'Kelola kurikulum, susun kuis dan tugas, nilai pengumpulan, dan pantau kelulusan peserta.',
 		points: [
-			'Susun modul, sub-modul, dan materi',
+			'Susun modul dan materi',
 			'Atur kuis berambang dan tugas berubrik',
 			'Pantau kelulusan peserta per modul'
 		],

@@ -52,7 +52,6 @@
 
 	const courseId = $derived(Number(page.params.courseId));
 	const moduleId = $derived(page.params.moduleId ?? '');
-	const subId = $derived(page.params.subId ?? '');
 	const materialId = $derived(page.params.materialId ?? '');
 	const serverMode = $derived(
 		page.url.searchParams.get('src') === 'server' || isServerKelola(courseId)
@@ -163,9 +162,9 @@
 
 	/** Buang draf lokal lalu mulai dari keadaan server. */
 	function discardLocalDraft(): void {
-		if (kind === 'kuis') clearQuizDraft(courseId, moduleId, subId, materialId);
-		else if (kind === 'tugas') clearTaskDraft(courseId, moduleId, subId, materialId);
-		else clearMaterialDoc(courseId, moduleId, subId, materialId);
+		if (kind === 'kuis') clearQuizDraft(courseId, moduleId, materialId);
+		else if (kind === 'tugas') clearTaskDraft(courseId, moduleId, materialId);
+		else clearMaterialDoc(courseId, moduleId, materialId);
 		staleDismissed = true;
 		latestQuiz = null;
 		latestTask = null;
@@ -238,10 +237,10 @@
 	let taskCount = $state(0);
 	let storedTask = $state<TaskDraft | null>(null);
 
-	const backHref = $derived(`/instruktur/kursusku/${courseId}/${moduleId}/${subId}`);
+	const backHref = $derived(`/instruktur/kursusku/${courseId}/${moduleId}`);
 
-	const initKey = $derived(`${courseId}::${moduleId}::${subId}::${materialId}`);
-	const docKey = $derived(`${courseId}/${moduleId}/${subId}/${materialId}`);
+	const initKey = $derived(`${courseId}::${moduleId}::${materialId}`);
+	const docKey = $derived(`${courseId}/${moduleId}/${materialId}`);
 
 	/* Muat draf kurikulum bersama (judul/tipe/durasi materi). */
 	$effect(() => {
@@ -253,10 +252,10 @@
 		latestWords = 0;
 		latestQuiz = null;
 		quizCount = 0;
-		storedQuiz = loadQuizDraft(courseId, moduleId, subId, materialId);
+		storedQuiz = loadQuizDraft(courseId, moduleId, materialId);
 		latestTask = null;
 		taskCount = 0;
-		storedTask = loadTaskDraft(courseId, moduleId, subId, materialId);
+		storedTask = loadTaskDraft(courseId, moduleId, materialId);
 		dirty = false;
 		lastSavedLabel = '';
 		initializedFor = initKey;
@@ -270,10 +269,8 @@
 
 	const moduleIndex = $derived(editableModules.findIndex((m) => m.id === moduleId));
 	const mod = $derived(moduleIndex >= 0 ? editableModules[moduleIndex] : undefined);
-	const subIndex = $derived((mod?.subModules ?? []).findIndex((s) => s.id === subId));
-	const sub = $derived(subIndex >= 0 ? mod?.subModules?.[subIndex] : undefined);
-	const matIndex = $derived((sub?.materials ?? []).findIndex((m) => m.id === materialId));
-	const material = $derived(matIndex >= 0 ? sub?.materials[matIndex] : undefined);
+	const matIndex = $derived((mod?.materials ?? []).findIndex((m) => m.id === materialId));
+	const material = $derived(matIndex >= 0 ? mod?.materials[matIndex] : undefined);
 	/** Model 3-tipe: materi (audio/video/teks) · tugas (3 bagian) · kuis. */
 	const kind = $derived(
 		material ? normalizeMaterialType(String(material.type)) : ('materi' as const)
@@ -281,11 +278,11 @@
 	const kindLabel = $derived(kind === 'kuis' ? 'Kuis' : kind === 'tugas' ? 'Tugas' : 'Materi');
 
 	/* Dokumen tersimpan (SSR-aman: null di server, isi draf di klien). */
-	const storedDoc = $derived(loadMaterialDoc(courseId, moduleId, subId, materialId));
+	const storedDoc = $derived(loadMaterialDoc(courseId, moduleId, materialId));
 	const initialContent = $derived(storedDoc?.content ?? null);
 	const previewJson = $derived(latestJson ?? storedDoc?.content ?? null);
 	const previewTitle = $derived(
-		(matIndex >= 0 ? editableModules[moduleIndex].subModules![subIndex].materials[matIndex].title : '') ||
+		(matIndex >= 0 ? editableModules[moduleIndex].materials[matIndex].title : '') ||
 			storedDoc?.title ||
 			''
 	);
@@ -572,11 +569,11 @@
 
 	async function handleSave() {
 		saveError = '';
-		if (moduleIndex < 0 || subIndex < 0 || matIndex < 0) return;
+		if (moduleIndex < 0 || matIndex < 0) return;
 		// Penjaga tulis K-08: tolak diam-diam bila server berubah sejak dibuka.
 		if (!(await ensureFreshBase())) return;
 		const title =
-			editableModules[moduleIndex].subModules![subIndex].materials[matIndex].title.trim();
+			editableModules[moduleIndex].materials[matIndex].title.trim();
 		if (!title) {
 			saveError = 'Isi judul materi terlebih dahulu sebelum menyimpan draf.';
 			return;
@@ -601,7 +598,7 @@
 				saveError = err;
 				return;
 			}
-			const okTask = saveTaskDraft(courseId, moduleId, subId, materialId, draft);
+			const okTask = saveTaskDraft(courseId, moduleId, materialId, draft);
 			if (!okTask) {
 				saveError = 'Draf tugas gagal tersimpan: penyimpanan lokal penuh.';
 				return;
@@ -639,7 +636,7 @@
 				saveError = err;
 				return;
 			}
-			const ok = saveQuizDraft(courseId, moduleId, subId, materialId, draft);
+			const ok = saveQuizDraft(courseId, moduleId, materialId, draft);
 			if (!ok) {
 				saveError = 'Draf kuis gagal tersimpan: penyimpanan lokal penuh.';
 				return;
@@ -682,7 +679,7 @@
 			return;
 		}
 		const content = latestJson ?? storedDoc?.content ?? null;
-		const ok = saveMaterialDoc(courseId, moduleId, subId, materialId, {
+		const ok = saveMaterialDoc(courseId, moduleId, materialId, {
 			title,
 			content,
 			updatedAt
@@ -756,27 +753,15 @@
 				<i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Kembali ke daftar modul
 			</a>
 		</div>
-	{:else if !sub}
-		<div class="mx-auto max-w-lg rounded-2xl border border-slate-200 bg-white p-10 text-center">
-			<i class="fa-solid fa-puzzle-piece mb-3 text-3xl text-slate-300" aria-hidden="true"></i>
-			<h1 class="text-xl font-bold text-slate-900">Sub-modul tidak ditemukan</h1>
-			<p class="mt-1 text-sm text-slate-500">Sub-modul “{subId}” tidak ada di Modul {moduleIndex + 1}.</p>
-			<a
-				href={`/instruktur/kursusku/${courseId}/${moduleId}`}
-				class="mt-5 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600"
-			>
-				<i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Kembali ke sub-modul
-			</a>
-		</div>
 	{:else if !material}
 		<div class="mx-auto max-w-lg rounded-2xl border border-slate-200 bg-white p-10 text-center">
 			<i class="fa-solid fa-book-open mb-3 text-3xl text-slate-300" aria-hidden="true"></i>
 			<h1 class="text-xl font-bold text-slate-900">Materi tidak ditemukan</h1>
 			<p class="mt-1 text-sm text-slate-500">
-				Materi “{materialId}” tidak ada di Sub-modul {moduleIndex + 1}.{subIndex + 1}.
+				Materi “{materialId}” tidak ada di Modul {moduleIndex + 1}.
 			</p>
 			<a
-				href={`/instruktur/kursusku/${courseId}/${moduleId}/${subId}`}
+				href={`/instruktur/kursusku/${courseId}/${moduleId}`}
 				class="mt-5 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600"
 			>
 				<i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Kembali ke daftar materi
@@ -805,12 +790,7 @@
 				Modul {moduleIndex + 1}
 			</a>
 			<i class="fa-solid fa-chevron-right text-[10px] text-slate-300" aria-hidden="true"></i>
-			<a
-				href={`/instruktur/kursusku/${courseId}/${moduleId}/${subId}`}
-				class="rounded font-semibold text-blue-600 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600"
-			>
-				Sub-modul {moduleIndex + 1}.{subIndex + 1}
-			</a>
+
 			<i class="fa-solid fa-chevron-right text-[10px] text-slate-300" aria-hidden="true"></i>
 			<span aria-current="page" class="truncate font-medium text-slate-700">
 				Editor: {material.title || '(belum berjudul)'}
@@ -843,7 +823,7 @@
 						Editor {kindLabel}
 					</p>
 					<h1 id="editor-heading" class="mt-2.5 text-xl font-extrabold text-white sm:text-2xl">
-						Modul {moduleIndex + 1} · Sub-modul {moduleIndex + 1}.{subIndex + 1}
+						Modul {moduleIndex + 1}
 					</h1>
 					<p class="mt-1 flex flex-wrap gap-1.5 text-[11px] font-bold">
 						<span class="rounded-full bg-white/15 px-2.5 py-0.5 text-white backdrop-blur">
@@ -874,7 +854,7 @@
 					<input
 						id="material-title"
 						type="text"
-						bind:value={editableModules[moduleIndex].subModules![subIndex].materials[matIndex].title}
+						bind:value={editableModules[moduleIndex].materials[matIndex].title}
 						oninput={touchModule}
 						placeholder="cth. Pengenalan HTML5"
 						class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-bold text-slate-900 placeholder:font-normal placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 focus:outline-none"

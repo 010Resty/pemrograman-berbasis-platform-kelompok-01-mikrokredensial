@@ -427,7 +427,7 @@
 							<a
 								href={resolve(`/instruktur/kursusku/${course.id}?src=server#kurikulum`)}
 								aria-label={`Kelola materi kursus ${course.title}: buka bagian kurikulum`}
-								title="Buka bagian kurikulum — susun modul, sub-modul, dan materi"
+								title="Buka bagian kurikulum — susun modul dan materi"
 								class="flex min-h-11 flex-1 items-center gap-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-2.5 text-white shadow-lg shadow-blue-600/25 transition-all duration-200 ease-smooth hover:from-blue-700 hover:to-indigo-700 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-blue-600"
 							>
 								<span

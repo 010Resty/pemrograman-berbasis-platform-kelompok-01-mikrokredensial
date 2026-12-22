@@ -9,7 +9,7 @@
 | `/` | `src/routes/+page.svelte` (+ `+page.server.ts` redirect) | Redirect 307 ke `/id` (cookie bahasa) |
 | `/[lang]/` | `src/routes/[lang]/+page.svelte` (+ SSR `+page.server.ts`, cache 60 dtk) | Landing, `PublicHeader`, SeoHead |
 | `/[lang]/pelatihan` | `.../pelatihan/+page.svelte` (+ SSR roadmap awal) | Roadmap Learning Path terbit (urutan kursus + cabang, cari lokal; bukan katalog kursus satuan) |
-| `/[lang]/modules/[courseId]` (+`[moduleId]`, +`[moduleId]/[subId]`) | `.../modules/...` (detail SSR + cache) | `TrainingHero`, learning path, kunci sekuensial dalam sub-modul |
+| `/[lang]/modules/[courseId]` | `.../modules/...` (detail SSR + cache) | `TrainingHero`, learning path, kunci sekuensial modul+materi |
 | `/[lang]/peringkat` | `.../peringkat/+page.svelte` | Peringkat publik real (`GET /courses/rankings`) |
 | `/[lang]/promo`, `/[lang]/promo/[slug]`, `/[lang]/promo/diskon\|kurasi\|patungan` | `.../promo/*` | Indeks kampanye aktif + detail (harga server, CTA) |
 | `/[lang]/patungan/setup/[courseId]`, `/[lang]/patungan/saya`, `/[lang]/patungan/[groupId]` | `.../patungan/*` | Buat/kelola grup patungan (hanya kursus promo patungan aktif) |
@@ -22,7 +22,7 @@
 
 - Shell: `src/routes/user/+layout.svelte` — guard student (verifikasi server), bell notifikasi (`useBadgePolling` + cache 45 dtk), `Sidebar.svelte` (Promo = grup collapsible 3 jenis).
 - `user/+page.svelte` — dashboard dari backend.
-- `user/kursusku/+page.svelte` — enrollment server; `user/kursusku/[courseId]/+page.svelte` — akses + progres server, kunci hanya dalam sub-modul.
+- `user/kursusku/+page.svelte` — enrollment server; `user/kursusku/[courseId]/+page.svelte` — akses + progres server, kunci sekuensial modul+materi (K-07 revisi).
 - `user/kursusku/[courseId]/[moduleId]/[materialId]/+page.svelte` — `MaterialRenderer` 6 tipe; kuis via `QuizMaterial` (skor server); tugas via `AssignmentMaterial` (status server).
 - `.../hasil/+page.svelte` — ringkasan hasil (terbaik + riwayat server).
 - `user/paths/` (+`[pathId]`; katalog roadmap Learning Path peserta — halaman `semua-kursus` sudah dihapus), `user/promo/*`, `user/pembayaran/` (riwayat + `StatusBadge`), `user/pembayaran/[courseId]` (QRIS DOKU: polling 5 dtk + countdown + banner offline + auto-refresh QR), `user/sertifikat/` (badge + unduh PDF), `user/profile/`.
@@ -32,7 +32,7 @@ Alur peserta: Kursusku → detail kursus → materi via `MaterialRenderer` → k
 ## Instruktur [Terverifikasi]
 
 - Shell: `src/routes/instruktur/+layout.svelte` — guard teacher, bell (`useBadgePolling`).
-- `kursusku/` — daftar kelola (read-only info kursus; buat/hapus milik admin); `kursusku/[courseId]/…/[materialId]/+page.svelte` — drill-down + `QuizBuilder` / `TaskBriefBuilder` / `MaterialEditor` (dinamis via `AsyncMaterialEditor`), `WarningModal` bila kotor. Jalur utama baru flat `POST /modules/:mid/materials`; jalur sub-modul Deprecated (`Sunset 01 Mar 2027`, hapus sub non-kosong → 409 `SUBMODULE_NOT_EMPTY`).
+- `kursusku/` — daftar kelola (read-only info kursus; buat/hapus milik admin); `kursusku/[courseId]/…/[materialId]/+page.svelte` — drill-down + `QuizBuilder` / `TaskBriefBuilder` / `MaterialEditor` (dinamis via `AsyncMaterialEditor`), `WarningModal` bila kotor. Materi dibuat langsung di modul (`POST /modules/:mid/materials`); konsep sub-modul dihapus (migrasi `0045`).
 - `penilaian/` + `penilaian/[courseId]/` (agregat 1 request `review-queue?courseId=` + paginasi klien) + `penilaian/[courseId]/[materialId]/` (rubrik 3 kriteria + placeholder keputusan wajib + unduh per-baris + `StatusBadge`).
 - `pendapatan/`, `sertifikat/` (ringkasan, tab eligibility/riwayat + paginasi), `promo/` (usulkan kursus ke kampanye), `profile/`.
 
@@ -52,4 +52,4 @@ Alur peserta: Kursusku → detail kursus → materi via `MaterialRenderer` → k
 ## Gap vs keputusan
 
 - K-04 [Keputusan pengguna] materi biasa selesai via Berikutnya — tercermin via `markDone` navigasi [Terverifikasi].
-- K-07 [Keputusan pengguna] modul independen — tercermin: kunci hanya dalam sub-modul (`isMaterialLocked`) [Terverifikasi].
+- K-07 [Keputusan pengguna 2026-12-22] sekuensial penuh — tercermin: kunci modul+materi (`isMaterialLockedInCourse`/`isModuleLocked`) [Terverifikasi].

@@ -17,7 +17,6 @@ import {
   courses,
   courseInstructors,
   modules,
-  subModules,
   materials,
   enrollments,
   quizAttempts,
@@ -536,32 +535,10 @@ async function ensureDemoModule(courseId: number, m: DemoModule): Promise<number
   return lastInsertId(h);
 }
 
-async function ensureDemoSub(moduleId: number, s: DemoSub): Promise<number> {
-  const rows = await db
-    .select({ id: subModules.id })
-    .from(subModules)
-    .where(and(eq(subModules.moduleId, moduleId), eq(subModules.position, s.position)))
-    .limit(1);
-  if (rows[0]) {
-    await db
-      .update(subModules)
-      .set({ title: s.title, description: s.description })
-      .where(eq(subModules.id, rows[0].id));
-    return rows[0].id;
-  }
-  const [h] = await db.insert(subModules).values({
-    moduleId,
-    title: s.title,
-    description: s.description,
-    position: s.position,
-  });
-  return lastInsertId(h);
-}
-
 async function ensureDemoMaterial(
   moduleId: number,
-  subId: number,
-  mat: DemoMaterial
+  mat: DemoMaterial,
+  flatPosition: number
 ): Promise<number> {
   const rows = await db
     .select({ id: materials.id })
@@ -569,8 +546,7 @@ async function ensureDemoMaterial(
     .where(
       and(
         eq(materials.moduleId, moduleId),
-        eq(materials.subModuleId, subId),
-        eq(materials.position, mat.position)
+        eq(materials.position, flatPosition)
       )
     )
     .limit(1);
@@ -588,8 +564,7 @@ async function ensureDemoMaterial(
   }
   const [h] = await db.insert(materials).values({
     moduleId,
-    subModuleId: subId,
-    position: mat.position,
+    position: flatPosition,
     ...values,
   });
   return lastInsertId(h);
@@ -644,7 +619,7 @@ async function seedDemoCourse(): Promise<void> {
       id: DEMO_COURSE_ID,
       title: DEMO_COURSE_TITLE,
       description:
-        "Kursus contoh untuk uji coba: 3 modul, 6 sub-modul, 10 materi (video, bacaan, audio, foto, kuis, tugas). Gratis dan langsung terbuka agar semua alur belajar bisa dicoba.",
+        "Kursus contoh untuk uji coba: 3 modul, 10 materi (video, bacaan, audio, foto, kuis, tugas). Gratis dan langsung terbuka agar semua alur belajar bisa dicoba.",
       category: "Pengembangan Web",
       duration: "3 Minggu",
       image:
@@ -686,10 +661,12 @@ async function seedDemoCourse(): Promise<void> {
   let quizMaterialId = 0;
   for (const m of DEMO_MODULES) {
     const moduleId = await ensureDemoModule(courseId, m);
+    // Data demo masih dikelompokkan per sub di definisi, tetapi disimpan
+    // flat: posisi materi dinomori ulang berurutan dalam modul.
+    let flatPos = 0;
     for (const s of m.subs) {
-      const subId = await ensureDemoSub(moduleId, s);
       for (const mat of s.materials) {
-        const matId = await ensureDemoMaterial(moduleId, subId, mat);
+        const matId = await ensureDemoMaterial(moduleId, mat, flatPos++);
         if (mat.type === "kuis") quizMaterialId = matId;
       }
     }

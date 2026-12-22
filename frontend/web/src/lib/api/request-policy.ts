@@ -191,7 +191,7 @@ export type CourseMutationKind =
 	| 'create-course'
 	| 'update-course'
 	| 'delete-course'
-	| 'structure-change' // tambah/ubah/hapus/pindah modul, sub-modul, materi
+	| 'structure-change' // tambah/ubah/hapus/pindah modul, materi
 	| 'title-change' // judul/tipe/durasi materi berubah
 	| 'quiz-content'; // soal/passScore saja — tidak tersimpan di tree
 

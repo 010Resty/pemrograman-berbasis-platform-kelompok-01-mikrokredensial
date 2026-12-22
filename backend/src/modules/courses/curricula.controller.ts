@@ -3,8 +3,6 @@ import { AuthenticatedRequest } from "../../middlewares/auth.middleware";
 import {
   moduleInputSchema,
   modulePatchSchema,
-  subModuleInputSchema,
-  subModulePatchSchema,
   materialInputSchema,
   materialPatchSchema,
   createModule,
@@ -12,19 +10,12 @@ import {
   getModule,
   patchModule,
   deleteModule,
-  createSubModule,
-  listSubModules,
-  getSubModule,
-  patchSubModule,
-  deleteSubModule,
   createMaterial,
-  listMaterialsBySub,
   listMaterialsByModule,
   getMaterial,
   patchMaterial,
   deleteMaterial,
   getCourseOfModule,
-  getCourseOfSubModule,
   getCourseOfMaterial,
   canReadCourseTree,
   listMaterialChanges,
@@ -180,135 +171,7 @@ export const deleteModuleHandler = async (req: AuthenticatedRequest, res: Respon
   } catch (e) { next(e); }
 };
 
-// ---------- Sub-modules ----------
-export const createSubModuleHandler = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-  try {
-    res.setHeader("Deprecation", "true");
-    res.setHeader("Sunset", "Sun, 01 Mar 2027 00:00:00 GMT");
-    res.setHeader("Link", '</api/v1/modules/:mid/materials>; rel="successor-version"');
-    const mid = Number(req.params.mid);
-    if (!Number.isInteger(mid) || mid <= 0) return fail(res, "not-found");
-    const courseId = await getCourseOfModule(mid);
-    const actorId = await guardWrite(req, res, courseId);
-    if (actorId === null) return;
-    if (!(await getModule(mid))) return fail(res, "not-found");
-    const parsed = subModuleInputSchema.safeParse(req.body);
-    if (!parsed.success) {
-      res.status(400).json({ status: "error", message: "Data sub-modul tidak valid", errors: toFieldErrors(parsed.error.issues), data: null });
-      return;
-    }
-    const sub = await createSubModule(mid, parsed.data, actorId);
-    res.status(201).json({ status: "success", message: "Sub-modul dibuat", data: sub });
-  } catch (e) { next(e); }
-};
-
-export const listSubModulesHandler = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-  try {
-    res.setHeader("Deprecation", "true");
-    res.setHeader("Sunset", "Sun, 01 Mar 2027 00:00:00 GMT");
-    res.setHeader("Link", '</api/v1/modules/:mid/materials>; rel="successor-version"');
-    const mid = Number(req.params.mid);
-    if (!Number.isInteger(mid) || mid <= 0) return fail(res, "not-found");
-    const courseId = await getCourseOfModule(mid);
-    if (!(await guardRead(req, res, courseId))) return;
-    res.status(200).json({ status: "success", message: "Daftar sub-modul", data: await listSubModules(mid) });
-  } catch (e) { next(e); }
-};
-
-export const getSubModuleHandler = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-  try {
-    res.setHeader("Deprecation", "true");
-    res.setHeader("Sunset", "Sun, 01 Mar 2027 00:00:00 GMT");
-    res.setHeader("Link", '</api/v1/modules/:mid/materials>; rel="successor-version"');
-    const sid = Number(req.params.sid);
-    if (!Number.isInteger(sid) || sid <= 0) return fail(res, "not-found");
-    const courseId = await getCourseOfSubModule(sid);
-    if (!(await guardRead(req, res, courseId))) return;
-    const sub = await getSubModule(sid);
-    if (!sub) return fail(res, "not-found");
-    res.status(200).json({ status: "success", message: "Detail sub-modul", data: sub });
-  } catch (e) { next(e); }
-};
-
-export const patchSubModuleHandler = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-  try {
-    res.setHeader("Deprecation", "true");
-    res.setHeader("Sunset", "Sun, 01 Mar 2027 00:00:00 GMT");
-    res.setHeader("Link", '</api/v1/modules/:mid/materials>; rel="successor-version"');
-    const sid = Number(req.params.sid);
-    if (!Number.isInteger(sid) || sid <= 0) return fail(res, "not-found");
-    const courseId = await getCourseOfSubModule(sid);
-    const actorId = await guardWrite(req, res, courseId);
-    if (actorId === null) return;
-    const parsed = subModulePatchSchema.safeParse(req.body);
-    if (!parsed.success) {
-      res.status(400).json({ status: "error", message: "Data sub-modul tidak valid", errors: toFieldErrors(parsed.error.issues), data: null });
-      return;
-    }
-    res.status(200).json({ status: "success", message: "Sub-modul diubah", data: await patchSubModule(sid, parsed.data, actorId) });
-  } catch (e) { next(e); }
-};
-
-export const deleteSubModuleHandler = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-  try {
-    res.setHeader("Deprecation", "true");
-    res.setHeader("Sunset", "Sun, 01 Mar 2027 00:00:00 GMT");
-    res.setHeader("Link", '</api/v1/modules/:mid/materials>; rel="successor-version"');
-    const sid = Number(req.params.sid);
-    if (!Number.isInteger(sid) || sid <= 0) return fail(res, "not-found");
-    const courseId = await getCourseOfSubModule(sid);
-    const actorId = await guardWrite(req, res, courseId);
-    if (actorId === null) return;
-    // Pengaman Tahap 8: tolak hapus bila masih ada materi (hapus materi satu per satu,
-    // lalu buat ulang via flat POST /modules/:mid/materials bila masih dibutuhkan).
-    // Mencegah hapus permanen N materi + cascade progres/kuis/submission.
-    const kids = await listMaterialsBySub(sid);
-    if (kids.length > 0) {
-      res.status(409).json({
-        status: "error",
-        message: `Sub-modul masih memuat ${kids.length} materi. Hapus materi satu per satu dulu sebelum hapus sub-modul (jalur baru: POST /modules/:mid/materials, tanpa sub-modul).`,
-        code: "SUBMODULE_NOT_EMPTY",
-        data: { materialCount: kids.length },
-      });
-      return;
-    }
-    await deleteSubModule(sid, actorId);
-    res.status(200).json({ status: "success", message: "Sub-modul dihapus", data: null });
-  } catch (e) { next(e); }
-};
-
-// ---------- Materials ----------
-export const createMaterialHandler = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-  try {
-    res.setHeader("Deprecation", "true");
-    res.setHeader("Sunset", "Sun, 01 Mar 2027 00:00:00 GMT");
-    res.setHeader("Link", '</api/v1/modules/:mid/materials>; rel="successor-version"');
-    const sid = Number(req.params.sid);
-    if (!Number.isInteger(sid) || sid <= 0) return fail(res, "not-found");
-    const courseId = await getCourseOfSubModule(sid);
-    const actorId = await guardWrite(req, res, courseId);
-    if (actorId === null) return;
-    const sub = await getSubModule(sid);
-    if (!sub) return fail(res, "not-found");
-    const parsed = materialInputSchema.safeParse(req.body);
-    if (!parsed.success) {
-      res.status(400).json({ status: "error", message: "Data materi tidak valid", errors: toFieldErrors(parsed.error.issues), data: null });
-      return;
-    }
-    try {
-      const mat = await createMaterial(sid, sub.moduleId, parsed.data, actorId);
-      res.status(201).json({ status: "success", message: "Materi dibuat", data: mat });
-    } catch (err) {
-      if (err instanceof TiptapValidationError) {
-        res.status(400).json({ status: "error", message: err.message, data: null });
-        return;
-      }
-      throw err;
-    }
-  } catch (e) { next(e); }
-};
-
-// ---------- Materials flat (Tahap 8: Course → Module → Material, tanpa sub) ----------
+// ---------- Materials (Course → Module → Material) ----------
 export const createMaterialFlatHandler = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
   try {
     const mid = Number(req.params.mid);
@@ -323,8 +186,8 @@ export const createMaterialFlatHandler = async (req: AuthenticatedRequest, res: 
       return;
     }
     try {
-      const mat = await createMaterial(null, mid, parsed.data, actorId);
-      res.status(201).json({ status: "success", message: "Materi dibuat (flat, tanpa sub-modul)", data: mat });
+      const mat = await createMaterial(mid, parsed.data, actorId);
+      res.status(201).json({ status: "success", message: "Materi dibuat", data: mat });
     } catch (err) {
       if (err instanceof TiptapValidationError) {
         res.status(400).json({ status: "error", message: err.message, data: null });
@@ -332,22 +195,6 @@ export const createMaterialFlatHandler = async (req: AuthenticatedRequest, res: 
       }
       throw err;
     }
-  } catch (e) { next(e); }
-};
-
-export const listMaterialsHandler = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-  try {
-    const sid = Number(req.params.sid);
-    if (!Number.isInteger(sid) || sid <= 0) return fail(res, "not-found");
-    const courseId = await getCourseOfSubModule(sid);
-    if (!(await guardRead(req, res, courseId))) return;
-    const rows = await listMaterialsBySub(sid);
-    // Katalog boleh melihat struktur; isi hanya untuk pemegang akses.
-    const data =
-      courseId !== null && (await checkLearningAccess(req, courseId))
-        ? rows
-        : rows.map(stripMaterialContent);
-    res.status(200).json({ status: "success", message: "Daftar materi", data });
   } catch (e) { next(e); }
 };
 

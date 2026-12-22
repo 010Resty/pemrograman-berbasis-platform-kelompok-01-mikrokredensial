@@ -35,18 +35,9 @@ export interface BackendModule {
 	position: number;
 }
 
-export interface BackendSubModule {
-	id: number;
-	moduleId: number;
-	title: string;
-	description: string | null;
-	position: number;
-}
-
 export interface BackendMaterial {
 	id: number;
 	moduleId: number;
-	subModuleId: number | null;
 	title: string;
 	type: string;
 	duration: string | null;
@@ -243,44 +234,7 @@ export async function deleteModule(id: number): Promise<void> {
 	await req(`/modules/${id}`, { method: 'DELETE' });
 }
 
-export async function fetchSubModules(moduleId: number): Promise<BackendSubModule[]> {
-	const data = await req<{ subModules?: BackendSubModule[] } | BackendSubModule[]>(
-		`/modules/${moduleId}/submodules`
-	);
-	return Array.isArray(data)
-		? data
-		: ((data as { subModules?: BackendSubModule[] }).subModules ?? []);
-}
-
-export async function createSubModule(
-	moduleId: number,
-	input: { title: string; description?: string | null; position: number }
-): Promise<BackendSubModule> {
-	const data = await req<{ subModule?: BackendSubModule } | BackendSubModule>(
-		`/modules/${moduleId}/submodules`,
-		{ method: 'POST', body: input }
-	);
-	return (
-		(data as { subModule?: BackendSubModule }).subModule ?? (data as unknown as BackendSubModule)
-	);
-}
-
-export async function updateSubModule(id: number, input: Record<string, unknown>): Promise<unknown> {
-	return req(`/submodules/${id}`, { method: 'PATCH', body: input });
-}
-
-export async function deleteSubModule(id: number): Promise<void> {
-	await req(`/submodules/${id}`, { method: 'DELETE' });
-}
-
-export async function fetchMaterialsBySub(subId: number): Promise<BackendMaterial[]> {
-	const data = await req<{ materials?: BackendMaterial[] } | BackendMaterial[]>(
-		`/submodules/${subId}/materials`
-	);
-	return Array.isArray(data) ? data : ((data as { materials?: BackendMaterial[] }).materials ?? []);
-}
-
-/** Daftar materi langsung di bawah modul (flat Tahap 8, tanpa sub-modul). */
+/** Daftar materi langsung di bawah modul. */
 export async function fetchModuleMaterials(moduleId: number): Promise<BackendMaterial[]> {
 	const data = await req<{ materials?: BackendMaterial[] } | BackendMaterial[]>(
 		`/modules/${moduleId}/materials`
@@ -288,28 +242,7 @@ export async function fetchModuleMaterials(moduleId: number): Promise<BackendMat
 	return Array.isArray(data) ? data : ((data as { materials?: BackendMaterial[] }).materials ?? []);
 }
 
-export async function createMaterial(
-	subId: number,
-	input: {
-		title: string;
-		type: string;
-		duration?: string | null;
-		content: string;
-		position: number;
-	}
-): Promise<BackendMaterial> {
-	const data = await req<{ material?: BackendMaterial } | BackendMaterial>(
-		`/submodules/${subId}/materials`,
-		{ method: 'POST', body: input }
-	);
-	return (data as { material?: BackendMaterial }).material ?? (data as unknown as BackendMaterial);
-}
-
-/**
- * Buat materi langsung di bawah modul (flat Tahap 8, tanpa sub-modul).
- * Jalur utama baru: POST /modules/:mid/materials (subModuleId NULL).
- * Jalur lama via sub-modul Deprecated (Sunset 01 Mar 2027).
- */
+/** Buat materi langsung di bawah modul: POST /modules/:mid/materials. */
 export async function createMaterialFlat(
 	moduleId: number,
 	input: {
@@ -376,59 +309,21 @@ function toMaterialType(t: unknown): MaterialType {
 /** Bangun pohon CourseModule UI dari endpoint tree backend. */
 export async function fetchCourseTree(courseId: number): Promise<CourseModule[]> {
 	const modules = await fetchModules(courseId);
-	// Paralel per modul (hindari waterfall N+1): submodul + materi langsung jalan bersamaan.
+	// Paralel per modul (hindari waterfall N+1): materi langsung tiap modul.
 	const out = await Promise.all(
 		modules.map(async (m) => {
-			const [subs, direct] = await Promise.all([
-				fetchSubModules(m.id),
-				req<{ materials?: BackendMaterial[] } | BackendMaterial[]>(
-					`/modules/${m.id}/materials`
-				).then((d) => (Array.isArray(d) ? d : (d.materials ?? [])))
-			]);
-			// Materi per sub juga paralel, bukan sekuensial.
-			const subModules = await Promise.all(
-				subs.map(async (s) => {
-					const mats = await fetchMaterialsBySub(s.id);
-					return {
-						id: String(s.id),
-						title: s.title,
-						description: s.description ?? '',
-						materials: mats.map((t) => ({
-							id: String(t.id),
-							title: t.title,
-							type: toMaterialType(t.type),
-							duration: t.duration ?? '',
-							completed: false
-						}))
-					};
-				})
-			);
-			// Materi langsung di modul (tanpa sub) ikut sebagai sub sintetis agar UI konsisten.
-			const directMats = direct.filter((t) => t.subModuleId === null);
-			const allSubs =
-				directMats.length > 0
-					? [
-							...subModules,
-							{
-								id: `${m.id}-direct`,
-								title: 'Materi langsung',
-								description: '',
-								materials: directMats.map((t) => ({
-									id: String(t.id),
-									title: t.title,
-									type: toMaterialType(t.type),
-									duration: t.duration ?? '',
-									completed: false
-								}))
-							}
-						]
-					: subModules;
+			const mats = await fetchModuleMaterials(m.id);
 			return {
 				id: String(m.id),
 				title: m.title,
 				description: m.description ?? '',
-				materials: allSubs.flatMap((s) => s.materials),
-				subModules: allSubs
+				materials: mats.map((t) => ({
+					id: String(t.id),
+					title: t.title,
+					type: toMaterialType(t.type),
+					duration: t.duration ?? '',
+					completed: false
+				}))
 			};
 		})
 	);

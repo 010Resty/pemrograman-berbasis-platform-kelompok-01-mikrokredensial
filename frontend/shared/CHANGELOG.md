@@ -19,6 +19,10 @@
   MySQL (`RATE_LIMIT_STORE=db`, migrasi `0043`), token internal SSR
   server-only antar web↔backend. Endpoint `publish-requests` belum masuk
   mirror ini (acuan tetap `backend/docs/API_CONTRACT.md`).
+- **Sub-modul dihapus** (migrasi backend `0045_drop_submodules`): hierarki
+  kini hanya modul → materi; endpoint `/submodules/*` dihapus dari kontrak
+  backend. K-07 direvisi menjadi kunci sekuensial penuh modul+materi
+  (peserta tidak bisa lompat materi/modul); skenario K-07 ditulis ulang.
 
 ## 1.6.0 — 2026-11-24 (Agregat 1-query + optimasi batch backend)
 
