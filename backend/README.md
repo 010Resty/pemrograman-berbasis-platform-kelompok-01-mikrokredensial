@@ -13,9 +13,11 @@ backend/
 │   ├── server.ts               # Entry point
 │   ├── middlewares/
 │   │   ├── auth.middleware.ts  # authenticate, requireRole, optionalAuthenticate
-│   │   └── rate-limit.middleware.ts  # in-memory per IP (umum + khusus OTP auth; multi-instance butuh Redis)
+│   │   ├── rate-limit.middleware.ts  # limiter berlapis (publik/terautentikasi/sensitif/pembayaran/SSR internal)
+│   │   ├── rate-limit.config.ts      # konfigurasi limiter dari env
+│   │   └── rate-limit.store.ts       # store in-memory (default) / MySQL opsional (RATE_LIMIT_STORE=db)
 │   ├── db/
-│   │   ├── schema.ts           # ~30 tabel Drizzle + 40+ indeks (termasuk 15 indeks komposit migrasi 0035)
+│   │   ├── schema.ts           # 51 tabel Drizzle + indeks (termasuk kursus tanpa kolom level — dihapus migrasi 0044)
 │   │   ├── index.ts            # Pool MySQL + DATABASE_URL/DB_HOST… fallback
 │   │   ├── migrate.ts          # Runner migrasi (drizzle-orm migrator)
 │   │   └── seed.ts             # Data demo dev (JANGAN di production; abort bila users terisi)
@@ -38,12 +40,15 @@ backend/
 │       ├── invitations/        # undangan instruktur (token hash) + aktivasi + terbit ulang
 │       ├── applications/       # pengajuan instruktur publik (rate-limit) + tinjauan admin
 │       ├── dashboard/          # ringkasan instruktur (+ helper statistik scoped untuk laporan)
+│       ├── learning-paths/     # Learning Path Graf: builder admin, publish/unarchive/hapus, enroll, progres, cabang, akses course-in-path
+│       ├── publish-requests/   # pengajuan penerbitan kursus instruktur → keputusan admin (pratinjau isi tanpa kunci di UI)
+│       ├── doku/               # klien QRIS dinamis DOKU + verifikasi signature webhook
 │       ├── uploads/            # upload base64 + serve berkas (assignment privat, varian ?w=)
 │       ├── payments/           # QRIS dinamis DOKU (gateway) + manual lawas, lihat README di dalamnya
 │       ├── promos/             # promo diskon/kurasi/patungan + usulan instruktur
 │       ├── patungan/           # grup iuran patungan (lunas-semua baru grant)
 │       └── revenues/           # bagi hasil instruktur (snapshot per bayar) + payout
-├── drizzle/                    # Migrasi 0000–0035 + meta/_journal.json
+├── drizzle/                    # Migrasi 0000–0044 + meta/_journal.json (0042 publish requests, 0043 rate-limit store, 0044 drop courses.level)
 ├── docs/
 │   └── API_CONTRACT.md         # Kontrak endpoint dari kode aktual
 ├── uploads/                    # Byte berkas (nama UUID); metadata di tabel files
@@ -70,7 +75,11 @@ cp .env.example .env   # lalu isi nilai berikut
 | `SEED_DEMO_PASSWORD` | tidak | hanya untuk `db:seed` (dev) |
 | `MAIL_PROVIDER`, `SMTP_HOST/PORT/USER/PASS/SECURE`, `MAIL_FROM` | tidak | tanpa SMTP → mode `log` (OTP/undangan hanya ke konsol, untuk dev) |
 | `OTP_EXPIRES_MIN`, `OTP_RESEND_COOLDOWN_SEC`, `OTP_MAX_ATTEMPTS` | tidak | default `10`, `60`, `5` |
-| `AUTH_OTP_RATE_LIMIT_MAX/WINDOW_MS`, `SUBMIT_RATE_LIMIT_MAX/WINDOW_MS` | tidak | batas per IP (default 30 dan 10 per 15 menit) |
+| `AUTH_OTP_RATE_LIMIT_MAX/WINDOW_MS`, `SUBMIT_RATE_LIMIT_MAX/WINDOW_MS` | tidak | batas khusus OTP/pengajuan per IP (default 30 dan 10 per 15 menit) |
+| `INTERNAL_SERVICE_TOKEN` | tidak | token SSR frontend→backend (server-only, ≥32 byte acak; dibandingkan timing-safe setelah hash). Kosong = jalur internal nonaktif (bucket eksternal biasa) |
+| `RATE_LIMIT_STORE` | tidak | `db` = store MySQL (`rate_limit_counters`, migrasi 0043); selain itu in-memory (default) |
+| `RATE_LIMIT_*` (per kelas) | tidak | override kuota/jendela limiter per kelas (publik, terautentikasi, sensitif, pembayaran, SSR internal) — lihat `rate-limit.config.ts` |
+| `TRUST_PROXY` | tidak | `1` bila di belakang proxy tepercaya (IP klien dari header proxy) |
 
 ## Migrasi & seed
 
@@ -86,7 +95,7 @@ npm run db:seed       # DEV SAJA; abort bila tabel users sudah berisi data
 npm run dev     # tsx watch src/server.ts (http://localhost:3000)
 npm run build   # tsc → dist/
 npm start       # node dist/server.js
-npm test        # seluruh suite (241 tes hijau; DB tes terisolasi per file, dibuat+DROP otomatis)
+npm test        # seluruh suite (360 tes hijau; DB tes terisolasi per file, dibuat+DROP otomatis)
 npm run mail:check  # kirim email tes (butuh SMTP)
 ```
 
@@ -101,6 +110,13 @@ Catatan: `uploads/` dipakai bersama tes integrasi — file dummy 42-byte berekst
   maks 5x salah (baris OTP dihapus) — berlaku untuk verifikasi email dan reset password.
 - Endpoint reset password (`forgot-password`, `verify-reset-code`, `reset-password`)
   dibatasi 30x per 15 menit per IP; pengajuan publik 10x per 15 menit per IP.
+- Rate limiting berlapis: baca publik, baca/tulis terautentikasi, sensitif
+  OTP/login (bucket akun+IP ganda dengan cooldown progresif), pembuatan
+  pembayaran (webhook DOKU limiter terpisah), dan SSR internal bertoken
+  (`INTERNAL_SERVICE_TOKEN`, token bucket). Algoritma sliding-window untuk kelas
+  interaktif/sensitif; store default in-memory satu instance, opsional MySQL
+  (`RATE_LIMIT_STORE=db`) — Redis tidak dipakai. Respons katalog publik
+  menyertakan header cache; token internal valid memakai bucket terpisah.
 - Kunci kuis tidak keluar ke peserta; berkas assignment hanya untuk
   pemilik/pengampu terkait/admin.
 - Tulis sensitif (grant, nilai, terbit/cabut sertifikat, voucher, user,

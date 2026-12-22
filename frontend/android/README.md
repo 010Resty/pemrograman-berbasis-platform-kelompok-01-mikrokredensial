@@ -19,6 +19,9 @@ lib/
     auth_background.dart # gradien biru + bercak (latar semua layar auth)
     app_top_bar.dart   # TopAppBar peserta + SectionHeader (judul + aksi)
     course_card.dart   # kartu kursus bersama (tanpa rating/instruktur palsu)
+    metric_tile.dart   # ubin metrik angka+label (dashboard/Kursus Saya)
+    app_progress_bar.dart # progress bar standar + semantik persen
+    loading_button.dart # tombol CTA lebar-penuh dengan state sibuk
     activity_tile.dart # baris timeline aktivitas (tanpa skor/kejadian palsu)
     google_g_icon.dart # ikon "G" multicolor (tanpa dep baru)
     section_header.dart # judul section + aksi "Lihat Semua"
@@ -26,8 +29,12 @@ lib/
   features/
     auth/              # splash, login, register, verify OTP, lupa/reset
     home/              # router + home per peran + beranda peserta + top bar
-    catalog/           # Semua Kursus (Jelajahi), Kursusku, detail kursus,
-                       # materi, kuis, tugas + progres per kursus (real)
+    catalog/           # Kursusku, detail kursus (CourseHeader/ModuleSection/MaterialTile
+                       # reusable), materi kaya (rich_material_text: Tiptap terstruktur +
+                       # media), kuis (termasuk media soal), tugas (feedback + rubrik)
+    path/              # Learning Path peserta: katalog tab Path (pengganti Jelajahi),
+                       # detail roadmap berlapis, pilihan cabang, sertifikat per course
+    learning/          # API belajar: progres, kuis, tugas, enrollment (konteks Path)
     activity/          # timeline pembayaran + sertifikat (+ filter)
     promo/             # daftar + detail kampanye promo (tanpa kuota palsu)
     payment/           # bayar QRIS, unggah bukti, polling
@@ -42,10 +49,20 @@ test/
   activity_feed_test.dart # gabung + urut + label grup timeline (tanpa backend)
   promo_api_test.dart  # parsing promo + detail 404 → null (tanpa backend)
   student_dashboard_test.dart # render beranda + pintasan redirect tab (mock HTTP)
+  path_layers_test.dart  # layering roadmap Graf (paritas web) + peran node
+  path_models_test.dart  # parsing model Path bertipe (detail/access/progres)
+  rich_material_text_test.dart # renderer Tiptap kaya + ekstraksi id video
   ...
 ```
 
-Kontrak acuan: `frontend/shared/` (envelope, 92 endpoint, skenario K-01–K-08, contractVersion 1.6.0).
+Kontrak acuan: `frontend/shared/` (envelope, 105 endpoint, skenario K-01–K-08, contractVersion 1.7.0).
+
+Navigasi peserta: tab tengah kini **Path** (`PathCatalogPage`: Path Saya +
+katalog Path terbit) menggantikan tab Jelajahi/semua kursus satuan — katalog
+satuan tetap dibuka sebagai halaman penuh dari tab Path/dashboard. Warna dan
+font tetap token bawaan tema (`AppColors` biru `#004AC6`, Material/Roboto);
+field `level` kursus tidak ada lagi di model maupun UI (kedalaman ditentukan
+posisi course di Path).
 
 Aset brand (`assets/logo/`, disalin dari `frontend/web/src/lib/assets/logo/`;
 tiap platform membundel asetnya sendiri):
@@ -69,7 +86,7 @@ flutter run --dart-define=API_BASE_URL=https://api.domain.id/api/v1
 
 ```sh
 flutter analyze   # 0 issue
-flutter test      # unit envelope, model, kontrak endpoint (mock HTTP)
+flutter test      # 63 tes: envelope, model, kontrak endpoint, dashboard, Path, renderer materi (mock HTTP)
 ```
 
 > Windows: bila username Windows mengandung spasi, `flutter test/run`
@@ -96,6 +113,21 @@ flutter test      # unit envelope, model, kontrak endpoint (mock HTTP)
 - ✅ Keluar semua perangkat: dialog keluar menawarkan "Perangkat ini" vs
   "Semua perangkat" (`POST /auth/logout` tanpa body mencabut semua sesi,
   cermin kontrak `API_CONTRACT.md` §2 + `SessionManager.logout(allDevices)`).
+
+## Learning Path & material kaya (peserta)
+
+- **Path**: katalog dengan section “Path Saya” (progres per Path), detail berisi
+  roadmap berlapis (`PathRoadmapView`: node kotak per course, warna+ikon status
+  selesai/terbuka/terkunci, cabang menyamping), pilih/batal cabang, lanjut belajar
+  dalam konteks Path (`pathEnrollmentId` ke progres/kuis/tugas; gate
+  `PATH_LOCKED` ditangani), dan klaim sertifikat per course. Dashboard
+  memprioritaskan node Path berikutnya yang terbuka pada kartu lanjut belajar.
+- **Material**: dokumen Tiptap dirender terstruktur (heading, paragraf bermark
+  termasuk tautan, daftar, kutipan, blok kode, gambar termasuk `data:` URI,
+  embed YouTube/Vimeo/berkas, audio, lampiran PDF) via `RichMaterialText`;
+  media pada soal kuis tampil, dan riwayat tugas menampilkan feedback + rubrik.
+  Video/audio/PDF dibuka di aplikasi eksternal (`url_launcher`) — belum ada
+  pemutar tertanam (webview/video player). Dependensi baru: `url_launcher`.
 
 ## Batasan tersisa (disengaja)
 

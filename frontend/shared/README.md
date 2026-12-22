@@ -19,6 +19,15 @@ Kontrak normatif lengkap tetap `backend/docs/API_CONTRACT.md`.
 Bila keduanya berbeda, yang menang adalah perilaku backend aktual
 (verifikasi dengan test integrasi backend).
 
+Versi terkini `1.7.0` (105 endpoint): mencakup Learning Path (Graf) —
+katalog/detail publik, builder admin (course/node/edge/cabang, publish,
+arsip/pulihkan/hapus), enroll peserta, akses/progres, seleksi cabang, dan
+klaim sertifikat per course, serta pembayaran paket Path
+(`POST /paths/:id/payments`). Field/filter `level` kursus sudah dihapus
+dari kontrak dan backend (migrasi `0044`); kedalaman ditentukan posisi
+course di Path. Endpoint pengajuan penerbitan kursus
+(`publish-requests`) baru ada di kontrak backend, belum di mirror ini.
+
 ## Aturan perubahan
 
 1. Backend berubah → perbarui `endpoints.json` + `scenarios/` + `CHANGELOG.md`
@@ -28,6 +37,10 @@ Bila keduanya berbeda, yang menang adalah perilaku backend aktual
 
 ## Konsumsi
 
-- Web: `frontend/web/src/lib/api/*.ts` sudah mengikuti kontrak ini.
-- Android (Flutter, Tahap 3+): tulis `lib/api/*_api.dart` mengikuti
-  `endpoints.json`; uji dengan skenario di `scenarios/`.
+- Web: `frontend/web/src/lib/api/*.ts` mengikuti kontrak ini (termasuk
+  `learning-paths.ts` untuk Path Graf).
+- Android (Flutter): `lib/features/*_api.dart` mengikuti `endpoints.json`
+  (termasuk `features/path/path_api.dart` + model bertipe `path_models.dart`);
+  Portal peserta memakai kontrak yang sama (tab Path, roadmap, cabang,
+  konteks Path pada progres/kuis/tugas). Uji dengan skenario + tes mock HTTP
+  di `frontend/android/test/` dan `frontend/web/tests/`.

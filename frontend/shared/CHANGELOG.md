@@ -1,5 +1,25 @@
 # Changelog Kontrak `frontend/shared/`
 
+## 1.7.0 — 2026-12-22 (Learning Path Graf + hapus level kursus)
+
+- Kontrak `endpoints.json` kini mencakup Learning Path (Graf): katalog/detail
+  publik, builder admin (tambah course/node/edge/grup cabang + opsi,
+  publish, arsip, pulihkan dari arsip ke draft, hapus permanen draft/arsip),
+  enroll peserta, akses/progres, pilih/batal cabang, akses course-in-path,
+  dan klaim sertifikat per course dalam Path. Pembayaran paket Path:
+  `POST /paths/:id/payments` (grant semua course; prasyarat DAG tetap berlaku).
+- Model Tahap (staged stages/lanes) tetap tercatat di kontrak sebagai
+  endpoint dormant backend; UI web dan Android hanya memakai Graf (legacy).
+- **Penghapusan `level` kursus**: field `level` pada respons kursus dan
+  filter `?level=` dihapus (migrasi backend `0044_drop_course_level`); token
+  `Pemula/Menengah/Lanjutan` tidak lagi dikirim backend maupun dipakai
+  klien. Kedalaman kesulitan ditentukan posisi course di Learning Path.
+- Rate limiting terdokumentasi mengikuti backend: kelas berlapis
+  (publik/terautentikasi/sensitif/pembayaran/SSR internal), store opsional
+  MySQL (`RATE_LIMIT_STORE=db`, migrasi `0043`), token internal SSR
+  server-only antar web↔backend. Endpoint `publish-requests` belum masuk
+  mirror ini (acuan tetap `backend/docs/API_CONTRACT.md`).
+
 ## 1.6.0 — 2026-11-24 (Agregat 1-query + optimasi batch backend)
 
 - Baru: `GET /admin/vouchers/stats[?courseId=&kind=&q=]` (admin) → 200

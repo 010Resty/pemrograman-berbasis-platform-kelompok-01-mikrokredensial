@@ -20,5 +20,14 @@ Alur DOKU:
 Tanpa konfigurasi DOKU → 503 `DOKU_NOT_CONFIGURED`; pemetaan endpoint
 belum dikonfirmasi → 503 `DOKU_NOT_WIRED`. Tanpa QR/sukses palsu.
 
+Paket Learning Path memakai alur yang sama dengan varian jalur:
+
+- `POST /api/v1/paths/:id/payments {gateway:"doku"}` — satu pembayaran paket
+  (web: `createPathPayment`, Android: `PathPaymentPage`) → QR DOKU → webhook
+  sukses meng-grant enrollment aktif untuk **semua course di Path**
+  (sumber `payment:doku` dengan `pathId`); prasyarat DAG tetap menegakkan
+  urutan belajar. Pembayaran course satuan (`/courses/:id/payments`) tetap
+  ada dan tidak saling menutup.
+
 Sumber enrollment: `payment:doku` (DOKU) dan `payment:manual` (antrean lawas).
 Lihat modul `doku/` (klien + signature + status) dan `enrollments/` + `vouchers/`.

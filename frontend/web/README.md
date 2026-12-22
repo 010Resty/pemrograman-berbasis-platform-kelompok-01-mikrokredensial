@@ -12,7 +12,7 @@ instruktur (`/instruktur`), admin (`/admin`). Semua data nyata dari backend
 
 ```sh
 npm install
-npm run dev        # server pengembangan (vite dev)
+npm run dev        # server pengembangan (vite dev, port 5173 terkunci strictPort)
 npm run check      # type-check + validasi Svelte (wajib lolos: 0 errors, 0 warnings)
 npm run build      # build produksi (terverifikasi lolos; tahap adapter Vercel butuh symlink OS)
 npm run preview    # pratinjau hasil build
@@ -26,6 +26,7 @@ Variabel env (semua opsional, ada default dev):
 |---|---|---|
 | `PUBLIC_API_BASE_URL` | `http://localhost:3000/api/v1` | Base URL backend |
 | `PUBLIC_LOGIN_TIMEOUT_MS` | `15000` | Batas waktu request login (ms) |
+| `INTERNAL_SERVICE_TOKEN` | _(kosong = nonaktif)_ | Token SSR server→backend; **server-only** (hanya dibaca loader server, tidak pernah ke browser), harus sama dengan backend |
 
 Uji unit ringan (tanpa browser/bundler):
 
@@ -53,13 +54,16 @@ node --test tests/   # request-policy, login-timeout
 
 ## Portal & Rute (jalur `[lang]` = `id` | `en`)
 
-Publik: `/` (promo, unggulan, patungan, cara belajar, kelas gratis), `/pelatihan`,
-`/modules` (+ detail), `/peringkat`, `/tentang/*`, `/verifikasi`, `/menjadi-instruktur`
-(+ `/daftar`), `/kebijakan-privasi`, `/syarat-ketentuan`, `/segera-hadir`.
+Publik: `/` (promo, unggulan, patungan, cara belajar, kelas gratis + kartu
+Learning Path terbit), **`/pelatihan` = Roadmap Learning Path** (bukan katalog
+kursus; label nav “Roadmap” id+en), `/modules` (+ detail), `/peringkat`,
+`/tentang/*`, `/verifikasi`, `/menjadi-instruktur` (+ `/daftar`),
+`/kebijakan-privasi`, `/syarat-ketentuan`, `/segera-hadir`, `/with_UNIRA` (login NIM).
 Halaman statis kebijakan/syarat di-prerender (id+en).
 
-- **Peserta** (`/user`, guard student): Dashboard, Kursusku, Semua Kursus (+ pratinjau
-  `[courseId]`), Sertifikat (badge + unduh PDF + QR), Pembayaran
+- **Peserta** (`/user`, guard student): Dashboard, Kursusku, **Paths**
+  (`/user/paths` katalog + Path saya, `[pathId]` roadmap berlapis + pilih cabang +
+  klaim sertifikat per course), Sertifikat (badge + unduh PDF + QR), Pembayaran
   (`pembayaran` riwayat + `pembayaran/[courseId]` **QRIS dinamis DOKU**: antrean →
   QR → polling 5 dtk + hitung mundur → webhook otomatis; jeda saat tab hidden,
   banner offline + auto-refresh QR sekali saat kedaluwarsa), materi
@@ -68,13 +72,18 @@ Halaman statis kebijakan/syarat di-prerender (id+en).
 - **Instruktur** (`/instruktur`, guard teacher): Dashboard, Kursusku (+ tambah/kelola
   kurikulum drill-down, editor Tiptap dimuat dinamis), Penilaian (agregat 1 request
   `GET /instructor/review-queue?courseId=`, rubrik 3 kriteria + riwayat, paginasi),
-  Pendapatan (payout + riwayat), Sertifikat (ringkasan, per kursus/modul, kelayakan
-  bertab + paginasi, riwayat), Promo (ajukan ke kampanye), profil.
+  Pendapatan (payout + riwayat), Sertifikat (ringkasan per kursus, kelayakan
+  bertab + paginasi, riwayat), Promo (ajukan ke kampanye), profil. Instruktur
+  meminta penerbitan kursus draft dari panel kursusnya (menu Publikasi).
 - **Admin** (`/admin`, guard admin): Dasbor, Laporan (tab Ringkasan/Tren/Per kursus,
   CSV + peringatan 100 baris), Peserta, Pengajuan instruktur, Undangan (token
-  sekali-tampil + salin), Instruktur (+ubah), Kategori, Kursus, Voucher (buat
-  Personal/Umum/Diskon, statistik 1-query, nonaktif/aktifkan, riwayat),
-  Promo, Pembayaran (verify manual antrean lawas; DOKU otomatis via webhook),
+  sekali-tampil + salin), Instruktur (+ubah), Kategori, **Kursus** (`/admin/kursus`:
+  CRUD penuh termasuk hapus permanen), **Learning Path** (`/admin/learning-paths`:
+  builder Graf — buat Path dengan upload sampul, tambah course/cabang/titik gabung,
+  publish, arsip + pulihkan ke draft, hapus permanen draft/arsip tanpa enrollment),
+  **Publikasi Kursus** (antrean pengajuan penerbitan + pratinjau isi kursus tanpa
+  kunci), Voucher (buat Personal/Umum/Diskon, statistik 1-query, nonaktif/aktifkan,
+  riwayat), Promo, Pembayaran (verify manual antrean lawas; DOKU otomatis via webhook),
   Bagi hasil (persen + minimal + payout).
 
 ## Sumber Data
@@ -82,6 +91,8 @@ Halaman statis kebijakan/syarat di-prerender (id+en).
 - `src/lib/api/` — klien per domain (`backend.ts`, `courses.ts`, `progress.ts`, `quiz.ts`,
   `submissions.ts` (+`review-queue?courseId=`), `certificates.ts`, `vouchers.ts` (+stats),
   `invitations.ts`, `admin.ts`, `dashboard.ts`, `enrollments.ts`, `uploads.ts`,
+  `learning-paths.ts` (Path Graf: katalog, detail, enroll, progres, cabang, sertifikat),
+  `publish-requests.ts` (pengajuan penerbitan instruktur + keputusan admin),
   `applications.ts`, `grading-queue.ts`, `promos.ts`, `patungan.ts`, `revenues.ts`,
   `profile.ts`, `categories.ts`, `cache.ts` (GET cache opt-in 45–60 dtk khusus bell,
   invalidasi per mutasi, clear saat logout), `responsive.ts` (srcset `?w=`).
@@ -109,13 +120,13 @@ src/
              # patungan/setup|saya|[groupId]/ tentang/* / menjadi-instruktur/
              # kebijakan-privasi/ syarat-ketentuan/ segera-hadir/ with_UNIRA/
              # modules/[courseId]/[moduleId]/[subId]/ (publik, sebagian SSR + cache)
-    user/          # +layout (guard student) +page kursusku/ semua-kursus/
+    user/          # +layout (guard student) +page kursusku/ paths/ paths/[pathId]/
                    # sertifikat/ pembayaran/ promo/ profile/
     instruktur/    # +layout (guard teacher) +page kursusku/ penilaian/
                    # pendapatan/ sertifikat/ promo/ profile/
     admin/         # +layout (guard admin) +page laporan/ peserta/ pengajuan-instruktur/
-                   # invitations/ instrukturs/ courses/ kategori/ vouchers/ promos/
-                   # pembayaran/ bagi-hasil/ profile/
+                   # invitations/ instrukturs/ kursus/ learning-paths/ publikasi-kursus/
+                   # kategori/ vouchers/ promos/ pembayaran/ bagi-hasil/ profile/
     api/assignments/   # proksi upload + grade (fail-closed)
   lib/
     api/ stores/ data/ components/ (public/, training/, materials/, ui/)
@@ -136,6 +147,9 @@ docs/    # 01 ringkasan, 02 rute, 03 arsitektur, 04 status fitur,
   target sentuh ≥44px, `prefers-reduced-motion`, focus-trap dialog + lightbox.
 - Batasan jujur: pembayaran DOKU live menunggu API spec (`503 DOKU_NOT_WIRED` tanpa
   config); push FCM belum ada (polling 60 dtk); transfer payout manual di luar sistem;
-  rate-limit backend in-memory (multi-instance butuh Redis); cache bell 45–60 dtk.
+  rate-limit backend default in-memory satu instance (opsional store MySQL via
+  `RATE_LIMIT_STORE=db`, migrasi 0043 — Redis tidak dipakai); cache bell 45–60 dtk.
+  Kolom `level` kursus sudah dihapus dari skema/API/UI (migrasi 0044): kedalaman
+  kesulitan ditentukan posisi course di Learning Path.
   Acuan status: `docs/04-inventaris-fitur.md`; skenario uji:
   `docs/07-risiko-dan-validasi.md`; aturan target: `docs/06-aturan-bisnis.md`.
