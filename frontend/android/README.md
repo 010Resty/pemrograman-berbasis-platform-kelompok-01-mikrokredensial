@@ -94,6 +94,19 @@ flutter test      # 118 tes: envelope, model, kontrak endpoint, dashboard, Path,
 > pindahkan pub cache ke path tanpa spasi, mis. `C:\pub-cache`, lalu
 > `setx PUB_CACHE C:\pub-cache` (permanen, buka terminal baru) dan
 > `flutter pub get` ulang.
+>
+> Bila drive C: penuh (menyebabkan `flutter pub get`/build gagal dan IDE
+> menampilkan semua package merah), arahkan ke folder di drive lain
+> tanpa spasi, mis. `<repo>\frontend\android\.pub-cache` (sudah
+> di-gitignore) via `setx PUB_CACHE <path-itu>`, lalu `flutter pub get`
+> ulang dan muat ulang jendela VS Code. Jangan menghapus `.pub-cache`
+> setelahnya — `package_config.json` menunjuk ke sana; bila dihapus,
+> jalankan `flutter pub get` lagi.
+>
+> `flutter build apk --debug` terverifikasi sukses 2026-12-27
+> (setelah dependensi media `video_player`/`webview_flutter`/
+> `audioplayers`/`pdfx` ditambahkan; build pertama mengunduh Gradle +
+> dependensi native sehingga lama).
 
 ## Status penyelesaian batasan sebelumnya
 
