@@ -109,6 +109,28 @@ class _AdminPathsPageState extends State<AdminPathsPage> {
     if (ok == true) _act(p, 'delete');
   }
 
+  Future<void> _confirmArchive(PathSummary p) async {
+    final ok = await confirmDialog(
+      context,
+      title: 'Arsipkan Path?',
+      message:
+          '“${p.title}” tidak tampil di katalog, tapi progres dan sertifikat peserta tetap utuh.',
+      confirmText: 'Ya, arsipkan',
+    );
+    if (ok == true) _act(p, 'archive');
+  }
+
+  Future<void> _confirmUnarchive(PathSummary p) async {
+    final ok = await confirmDialog(
+      context,
+      title: 'Pulihkan Path dari Arsip?',
+      message:
+          '“${p.title}” kembali menjadi draft dan tidak tampil di katalog peserta sampai diterbitkan ulang. Perubahan struktur setelah ini berlaku juga untuk peserta yang sudah terdaftar.',
+      confirmText: 'Ya, pulihkan ke draft',
+    );
+    if (ok == true) _act(p, 'unarchive');
+  }
+
   Future<void> _create() async {
     final titleCtrl = TextEditingController();
     final slugCtrl = TextEditingController();
@@ -355,6 +377,10 @@ class _AdminPathsPageState extends State<AdminPathsPage> {
                                           onSelected: (v) {
                                             if (v == 'delete') {
                                               _confirmDelete(p);
+                                            } else if (v == 'archive') {
+                                              _confirmArchive(p);
+                                            } else if (v == 'unarchive') {
+                                              _confirmUnarchive(p);
                                             } else {
                                               _act(p, v);
                                             }
@@ -418,6 +444,7 @@ class _AdminPathDetailPageState extends State<AdminPathDetailPage> {
   int? _selectedNodeId;
   List<AdminUser> _teachers = [];
   bool _teachersLoaded = false;
+  Map<int, List<AdminUser>> _courseTeachers = {};
 
   @override
   void initState() {
@@ -438,9 +465,22 @@ class _AdminPathDetailPageState extends State<AdminPathDetailPage> {
       if (!mounted) return;
       final pool = results[1] as List<PublicCourse>;
       final detail = results[0] as PathDetailData;
+      // Instruktur aktif per course (paritas `refreshTeachers` web) untuk
+      // checklist publish + panel instruktur node; gagal muat → kosong.
+      final teachers = <int, List<AdminUser>>{};
+      final courseIds = detail.nodes.map((n) => n.courseId).toSet();
+      await Future.wait(courseIds.map((cid) async {
+        try {
+          teachers[cid] = await AdminApi(widget.api).courseInstructors(cid);
+        } catch (_) {
+          teachers[cid] = const [];
+        }
+      }));
+      if (!mounted) return;
       setState(() {
         _detail = detail;
         _pool = pool;
+        _courseTeachers = teachers;
         _titles = {for (final c in pool) c.id: c.title};
         if (_selectedNodeId != null &&
             !detail.nodes.any((n) => n.id == _selectedNodeId)) {
@@ -456,6 +496,24 @@ class _AdminPathDetailPageState extends State<AdminPathDetailPage> {
   }
 
   String _titleOf(int courseId) => _titles[courseId] ?? 'Course #$courseId';
+
+  List<AdminUser> _teachersOf(int courseId) =>
+      _courseTeachers[courseId] ?? const [];
+
+  PublicCourse? _courseOf(int courseId) {
+    for (final c in _pool) {
+      if (c.id == courseId) return c;
+    }
+    return null;
+  }
+
+  String _optionsLabel(PathDetailData d, int groupId) {
+    final titles = d.options
+        .where((o) => o.groupId == groupId)
+        .map((o) => o.title)
+        .join(' · ');
+    return titles.isEmpty ? 'Belum ada opsi' : titles;
+  }
 
   PathNode? _nodeById(PathDetailData detail, int id) {
     for (final n in detail.nodes) {
@@ -594,6 +652,15 @@ class _AdminPathDetailPageState extends State<AdminPathDetailPage> {
                     },
                   ),
                 ListTile(
+                  leading: const Icon(Icons.edit_outlined,
+                      color: AppColors.primary),
+                  title: const Text('Ubah node'),
+                  onTap: () {
+                    Navigator.of(ctx).pop();
+                    _editNode(node);
+                  },
+                ),
+                ListTile(
                   leading: const Icon(Icons.delete_outline,
                       color: AppColors.rose),
                   title: const Text('Hapus node',
@@ -608,6 +675,23 @@ class _AdminPathDetailPageState extends State<AdminPathDetailPage> {
                   'Struktur dikunci (Path sudah terbit/diarsip) — perubahan hanya lewat Path draf.',
                   style: AppText.small,
                 ),
+              ListTile(
+                leading: const Icon(Icons.person_outline,
+                    color: AppColors.primary),
+                title: const Text('Kelola instruktur'),
+                subtitle: Text(
+                    _teachersOf(node.courseId).isEmpty
+                        ? 'Belum ada instruktur aktif'
+                        : _teachersOf(node.courseId)
+                            .map((t) => t.name)
+                            .join(', '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis),
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  _manageInstructor(node);
+                },
+              ),
               ListTile(
                 leading: const Icon(Icons.close),
                 title: const Text('Tutup'),
@@ -638,6 +722,698 @@ class _AdminPathDetailPageState extends State<AdminPathDetailPage> {
           content: Text(
               'Node “${_titleOf(node.courseId)}” dihapus beserta relasinya.')));
       setState(() => _selectedNodeId = null);
+      await _load();
+    } on ApiException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.message)));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// Ubah info Path (paritas web `handleSaveInfo`): judul ≥10, deskripsi,
+  /// URL sampul, harga 0–100000000; slug tidak dapat diubah. Hanya draft.
+  Future<void> _editInfo() async {
+    final detail = _detail;
+    if (detail == null || _busy) return;
+    final summary = detail.summary;
+    final titleCtrl = TextEditingController(text: summary.title);
+    final descCtrl = TextEditingController(text: summary.description ?? '');
+    final coverCtrl = TextEditingController(text: summary.coverImage ?? '');
+    final priceCtrl = TextEditingController(text: '${summary.priceNominal}');
+    var submitting = false;
+
+    final done = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Ubah info Path'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('Slug: /${summary.slug} — slug tidak dapat diubah.',
+                    style: AppText.small),
+                const SizedBox(height: AppSpacing.sm),
+                TextField(
+                  controller: titleCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Nama Path *',
+                    helperText: 'Minimal 10 karakter.',
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                TextField(
+                  controller: descCtrl,
+                  maxLines: 3,
+                  decoration:
+                      const InputDecoration(labelText: 'Deskripsi'),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                TextField(
+                  controller: coverCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'URL sampul (opsional)',
+                    hintText: 'https://… atau /api/v1/files/…/content',
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                TextField(
+                  controller: priceCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'Harga paket (Rp)',
+                    prefixText: 'Rp ',
+                    helperText: '0 = gratis, peserta cukup mendaftar.',
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed:
+                  submitting ? null : () => Navigator.of(ctx).pop(false),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              onPressed: submitting
+                  ? null
+                  : () async {
+                      final title = titleCtrl.text.trim();
+                      if (title.length < 10) {
+                        ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(
+                            content:
+                                Text('Nama Learning Path minimal 10 karakter.')));
+                        return;
+                      }
+                      final digits = priceCtrl.text
+                          .replaceAll(RegExp(r'[^0-9]'), '');
+                      final price = digits.isEmpty ? 0 : int.tryParse(digits);
+                      if (price == null || price > 100000000) {
+                        ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(
+                            content: Text(
+                                'Harga paket harus bilangan bulat, minimal 0 (0 = gratis).')));
+                        return;
+                      }
+                      setDialogState(() => submitting = true);
+                      try {
+                        await PathApi(widget.api).patchPath(
+                          widget.pathId,
+                          title: title,
+                          description:
+                              descCtrl.text.trim().isEmpty
+                                  ? null
+                                  : descCtrl.text.trim(),
+                          coverImage:
+                              coverCtrl.text.trim().isEmpty
+                                  ? null
+                                  : coverCtrl.text.trim(),
+                          priceNominal: price,
+                        );
+                        if (ctx.mounted) Navigator.of(ctx).pop(true);
+                      } on ApiException catch (e) {
+                        if (ctx.mounted) {
+                          ScaffoldMessenger.of(ctx)
+                              .showSnackBar(SnackBar(content: Text(e.message)));
+                          setDialogState(() => submitting = false);
+                        }
+                      }
+                    },
+              child: Text(submitting ? 'Menyimpan…' : 'Simpan perubahan'),
+            ),
+          ],
+        ),
+      ),
+    );
+    titleCtrl.dispose();
+    descCtrl.dispose();
+    coverCtrl.dispose();
+    priceCtrl.dispose();
+    if (done == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Informasi Path disimpan sebagai draft.')));
+      await _load();
+    }
+  }
+
+  /// Ubah node + isi course-nya (paritas panel konfigurasi web
+  /// `handleEditNode`): patch node hanya field yang berubah
+  /// (nodeKey/isStart/isRequired/position), lalu patch course hanya
+  /// field yang berubah (judul/deskripsi/harga) bila datanya termuat.
+  Future<void> _editNode(PathNode node) async {
+    final detail = _detail;
+    if (detail == null || _busy) return;
+    final course = _courseOf(node.courseId);
+    final incoming =
+        detail.edges.where((e) => e.toNodeId == node.id).toList();
+    String incomingLabel(PathEdge e) {
+      final from = _nodeById(detail, e.fromNodeId);
+      final name =
+          from == null ? 'Node #${e.fromNodeId}' : _titleOf(from.courseId);
+      final kind = e.kind == 'branch'
+          ? 'dari titik pilihan'
+          : e.kind == 'converge'
+              ? 'titik gabung'
+              : 'prasyarat';
+      final dep =
+          e.dependency == 'ANY' ? 'cukup salah satu' : 'semua bersyarat';
+      return '$name · $kind · $dep';
+    }
+
+    final titleCtrl =
+        TextEditingController(text: course?.title ?? _titleOf(node.courseId));
+    final descCtrl = TextEditingController(text: course?.description ?? '');
+    final priceCtrl =
+        TextEditingController(text: '${course?.priceNominal ?? 0}');
+    final keyCtrl = TextEditingController(text: node.nodeKey);
+    final posCtrl = TextEditingController(text: '${node.position}');
+    var isStart = node.isStart;
+    var isRequired = node.isRequired;
+    var submitting = false;
+    var savedTitle = _titleOf(node.courseId);
+
+    final done = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Ubah node'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (course == null)
+                  const Text(
+                      'Data kursus tidak termuat di daftar — isi kursus tidak diubah di sini.',
+                      style: AppText.small),
+                if (course != null) ...[
+                  TextField(
+                    controller: titleCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Nama kursus *',
+                      helperText: 'Minimal 10 karakter.',
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  TextField(
+                    controller: descCtrl,
+                    maxLines: 3,
+                    decoration: const InputDecoration(
+                      labelText: 'Ringkasan kursus *',
+                      helperText: 'Minimal 30 karakter.',
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  TextField(
+                    controller: priceCtrl,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(
+                      labelText: 'Harga individual (Rp)',
+                      prefixText: 'Rp ',
+                      helperText: '0 = gratis.',
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                ],
+                TextField(
+                  controller: keyCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Kunci node (nodeKey)',
+                    helperText: '1–64 karakter, unik dalam Path.',
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                TextField(
+                  controller: posCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'Urutan tampil',
+                    helperText: '0–10000, kecil tampil dulu dalam satu lapisan.',
+                  ),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Wajib diselesaikan'),
+                  subtitle: const Text('Peserta wajib menuntaskan sebelum lanjut'),
+                  value: isRequired,
+                  onChanged: submitting
+                      ? null
+                      : (v) => setDialogState(() => isRequired = v),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Node awal (START)'),
+                  subtitle:
+                      const Text('Terbuka langsung saat peserta mendaftar'),
+                  value: isStart,
+                  onChanged: submitting
+                      ? null
+                      : (v) => setDialogState(() => isStart = v),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                const Text('Prasyarat (relasi masuk)',
+                    style: TextStyle(fontWeight: FontWeight.w700)),
+                const SizedBox(height: AppSpacing.xs),
+                if (incoming.isEmpty)
+                  const Text('Tanpa prasyarat — node bebas / awal.',
+                      style: AppText.small)
+                else
+                  for (final e in incoming)
+                    Text('• ${incomingLabel(e)}', style: AppText.small),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed:
+                  submitting ? null : () => Navigator.of(ctx).pop(false),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              onPressed: submitting
+                  ? null
+                  : () async {
+                      final title = titleCtrl.text.trim();
+                      final desc = descCtrl.text.trim();
+                      final digits = priceCtrl.text
+                          .replaceAll(RegExp(r'[^0-9]'), '');
+                      final price = digits.isEmpty ? 0 : int.tryParse(digits);
+                      final pos = int.tryParse(posCtrl.text.trim());
+                      final key = keyCtrl.text.trim();
+                      String? err;
+                      if (course != null && title.length < 10) {
+                        err = 'Nama kursus minimal 10 karakter.';
+                      } else if (course != null && desc.length < 30) {
+                        err = 'Deskripsi kursus minimal 30 karakter.';
+                      } else if (course != null &&
+                          (price == null || price > 100000000)) {
+                        err =
+                            'Harga kursus harus bilangan bulat ≥ 0 (0 = gratis).';
+                      } else if (pos == null || pos < 0 || pos > 10000) {
+                        err = 'Urutan tampil harus bilangan bulat 0–10000.';
+                      } else if (key.isEmpty || key.length > 64) {
+                        err = 'Kunci node harus 1–64 karakter.';
+                      }
+                      if (err != null) {
+                        ScaffoldMessenger.of(ctx)
+                            .showSnackBar(SnackBar(content: Text(err)));
+                        return;
+                      }
+                      savedTitle =
+                          course != null ? title : _titleOf(node.courseId);
+                      setDialogState(() => submitting = true);
+                      try {
+                        if (key != node.nodeKey ||
+                            isStart != node.isStart ||
+                            isRequired != node.isRequired ||
+                            pos != node.position) {
+                          await PathApi(widget.api).patchPathNode(
+                            widget.pathId,
+                            node.id,
+                            nodeKey: key != node.nodeKey ? key : null,
+                            isStart:
+                                isStart != node.isStart ? isStart : null,
+                            isRequired: isRequired != node.isRequired
+                                ? isRequired
+                                : null,
+                            position: pos != node.position ? pos : null,
+                          );
+                        }
+                        if (course != null) {
+                          final patch = <String, Object?>{};
+                          if (title != course.title) patch['title'] = title;
+                          if (desc != (course.description ?? '')) {
+                            patch['description'] = desc;
+                          }
+                          if (price != course.priceNominal) {
+                            patch['priceNominal'] = price;
+                          }
+                          if (patch.isNotEmpty) {
+                            await AdminApi(widget.api)
+                                .updateCourse(node.courseId, patch);
+                          }
+                        }
+                        if (ctx.mounted) Navigator.of(ctx).pop(true);
+                      } on ApiException catch (e) {
+                        if (ctx.mounted) {
+                          ScaffoldMessenger.of(ctx)
+                              .showSnackBar(SnackBar(content: Text(e.message)));
+                          setDialogState(() => submitting = false);
+                        }
+                      }
+                    },
+              child: Text(submitting ? 'Menyimpan…' : 'Simpan perubahan'),
+            ),
+          ],
+        ),
+      ),
+    );
+    titleCtrl.dispose();
+    descCtrl.dispose();
+    priceCtrl.dispose();
+    keyCtrl.dispose();
+    posCtrl.dispose();
+    if (done == true && mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Kursus “$savedTitle” diperbarui.')));
+      await _load();
+    }
+  }
+
+  /// Kelola instruktur course pada node: tampilkan instruktur aktif,
+  /// lepas (unassign), atau tetapkan/ganti (assign menggantikan yang
+  /// aktif — satu instruktur aktif per course). Cermin endpoint web
+  /// `assignCourseInstructor`/`unassignCourseInstructor` (`lib/api/admin.ts`).
+  Future<void> _manageInstructor(PathNode node) async {
+    if (_busy) return;
+    final teachers = await _ensureTeachers();
+    if (!mounted) return;
+    Future<List<AdminUser>> fetch() =>
+        AdminApi(widget.api).courseInstructors(node.courseId);
+    var future = fetch();
+    var busyDialog = false;
+    var changed = false;
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogCtx) => StatefulBuilder(
+        builder: (dialogCtx, setDlg) => AlertDialog(
+          title: const Text('Kelola instruktur'),
+          content: FutureBuilder<List<AdminUser>>(
+            future: future,
+            builder: (ctx, snap) {
+              if (snap.connectionState == ConnectionState.waiting &&
+                  !snap.hasData) {
+                return const Text('Memuat instruktur…', style: AppText.small);
+              }
+              if (snap.hasError) {
+                return const Text('Gagal memuat instruktur.',
+                    style: AppText.small);
+              }
+              final list = snap.data ?? const <AdminUser>[];
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(_titleOf(node.courseId), style: AppText.section),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    list.isEmpty
+                        ? 'Belum ada instruktur — Path mensyaratkan tepat satu instruktur aktif per kursus.'
+                        : list.length > 1
+                            ? 'Ada ${list.length} instruktur — Path mensyaratkan tepat satu. Sisakan satu.'
+                            : 'Satu instruktur aktif untuk kursus ini.',
+                    style: AppText.small,
+                  ),
+                  for (final t in list) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(t.name,
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.w700)),
+                              Text(t.email, style: AppText.small),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Lepas instruktur',
+                          icon: const Icon(Icons.person_remove_outlined,
+                              color: AppColors.rose),
+                          onPressed: busyDialog
+                              ? null
+                              : () async {
+                                  final ok = await confirmDialog(
+                                    ctx,
+                                    title: 'Lepas instruktur?',
+                                    message:
+                                        '“${t.name}” dilepas dari kursus “${_titleOf(node.courseId)}”. Riwayat penugasan tetap disimpan; kursus tidak punya instruktur aktif sampai ditetapkan lagi.',
+                                    confirmText: 'Ya, lepas',
+                                    danger: true,
+                                  );
+                                  if (ok != true || !dialogCtx.mounted) return;
+                                  setDlg(() => busyDialog = true);
+                                  try {
+                                    await PathApi(widget.api)
+                                        .unassignCourseInstructor(
+                                            node.courseId, t.id);
+                                    changed = true;
+                                    if (dialogCtx.mounted) {
+                                      ScaffoldMessenger.of(dialogCtx)
+                                          .showSnackBar(SnackBar(
+                                              content: Text(
+                                                  'Instruktur “${t.name}” dilepas.')));
+                                      setDlg(() {
+                                        future = fetch();
+                                        busyDialog = false;
+                                      });
+                                    }
+                                  } on ApiException catch (e) {
+                                    if (dialogCtx.mounted) {
+                                      ScaffoldMessenger.of(dialogCtx)
+                                          .showSnackBar(
+                                              SnackBar(content: Text(e.message)));
+                                      setDlg(() => busyDialog = false);
+                                    }
+                                  }
+                                },
+                        ),
+                      ],
+                    ),
+                  ],
+                  const SizedBox(height: AppSpacing.md),
+                  OutlinedButton.icon(
+                    onPressed: busyDialog
+                        ? null
+                        : () async {
+                            final picked =
+                                await pickSearchable<AdminUser>(
+                              ctx,
+                              title: 'Instruktur',
+                              items: teachers,
+                              labelOf: (t) => t.name,
+                              subtitleOf: (t) => t.email,
+                              valueOf: (t) => t.id.toString(),
+                              selectedValue:
+                                  list.isEmpty ? null : list.first.id,
+                              searchHint: 'Cari instruktur…',
+                              emptyText:
+                                  'Tidak ada instruktur yang cocok.',
+                            );
+                            if (picked == null || !dialogCtx.mounted) return;
+                            setDlg(() => busyDialog = true);
+                            try {
+                              await AdminApi(widget.api)
+                                  .assignCourseInstructor(node.courseId,
+                                      userId: picked.id);
+                              changed = true;
+                              if (dialogCtx.mounted) {
+                                ScaffoldMessenger.of(dialogCtx).showSnackBar(
+                                    SnackBar(
+                                        content: Text(
+                                            'Instruktur “${picked.name}” ditetapkan.')));
+                                setDlg(() {
+                                  future = fetch();
+                                  busyDialog = false;
+                                });
+                              }
+                            } on ApiException catch (e) {
+                              if (dialogCtx.mounted) {
+                                ScaffoldMessenger.of(dialogCtx).showSnackBar(
+                                    SnackBar(content: Text(e.message)));
+                                setDlg(() => busyDialog = false);
+                              }
+                            }
+                          },
+                    icon: const Icon(Icons.person_add_outlined),
+                    label: Text(list.isEmpty
+                        ? 'Tetapkan instruktur'
+                        : 'Ganti instruktur'),
+                  ),
+                ],
+              );
+            },
+          ),
+          actions: [
+            TextButton(
+              onPressed: busyDialog
+                  ? null
+                  : () => Navigator.of(dialogCtx).pop(),
+              child: const Text('Tutup'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (changed && mounted) await _load();
+  }
+
+  /// Ubah judul grup cabang (PATCH .../groups/:groupId; judul 3–200).
+  Future<void> _editGroupTitle(PathGroup group) async {
+    if (_busy) return;
+    final titleCtrl = TextEditingController(text: group.title);
+    var submitting = false;
+    final done = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Ubah judul grup cabang'),
+          content: TextField(
+            controller: titleCtrl,
+            decoration: const InputDecoration(
+              labelText: 'Judul grup',
+              helperText: '3–200 karakter.',
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed:
+                  submitting ? null : () => Navigator.of(ctx).pop(false),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              onPressed: submitting
+                  ? null
+                  : () async {
+                      final title = titleCtrl.text.trim();
+                      if (title.length < 3 || title.length > 200) {
+                        ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(
+                            content:
+                                Text('Judul grup harus 3–200 karakter.')));
+                        return;
+                      }
+                      setDialogState(() => submitting = true);
+                      try {
+                        await PathApi(widget.api).updateBranchGroup(
+                            widget.pathId, group.id,
+                            title: title);
+                        if (ctx.mounted) Navigator.of(ctx).pop(true);
+                      } on ApiException catch (e) {
+                        if (ctx.mounted) {
+                          ScaffoldMessenger.of(ctx)
+                              .showSnackBar(SnackBar(content: Text(e.message)));
+                          setDialogState(() => submitting = false);
+                        }
+                      }
+                    },
+              child: Text(submitting ? 'Menyimpan…' : 'Simpan perubahan'),
+            ),
+          ],
+        ),
+      ),
+    );
+    titleCtrl.dispose();
+    if (done == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Judul grup cabang diperbarui.')));
+      await _load();
+    }
+  }
+
+  /// Hapus grup cabang: node anggota (entry tiap opsi) dihapus dulu satu
+  /// per satu oleh klien, lalu grup kosongnya dihapus — urutan backend
+  /// `removeBranchGroup`. Kursus master tidak ikut terhapus.
+  Future<void> _deleteGroup(PathGroup group) async {
+    final detail = _detail;
+    if (detail == null || _busy) return;
+    final memberIds = detail.options
+        .where((o) => o.groupId == group.id)
+        .map((o) => o.entryNodeId)
+        .toSet();
+    final titles = <String>[];
+    for (final id in memberIds) {
+      final n = _nodeById(detail, id);
+      titles.add(n == null ? 'Node #$id' : _titleOf(n.courseId));
+    }
+    final ok = await confirmDialog(
+      context,
+      title: 'Hapus grup cabang?',
+      message: memberIds.isEmpty
+          ? 'Grup “${group.title}” tidak punya opsi dan akan dihapus. Kursus aslinya tidak ikut terhapus.'
+          : 'Grup “${group.title}” beserta node anggotanya (${titles.join(', ')}) akan dihapus. Kursus aslinya tidak ikut terhapus; progres peserta pada Course tersebut tetap utuh.',
+      confirmText: 'Ya, hapus grup',
+      danger: true,
+    );
+    if (ok != true || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      final api = PathApi(widget.api);
+      for (final id in memberIds) {
+        await api.removePathNode(widget.pathId, id);
+      }
+      await api.removeBranchGroup(widget.pathId, group.id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(
+              'Grup cabang “${group.title}” beserta node anggotanya dihapus.')));
+    } on ApiException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.message)));
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _busy = false);
+        await _load();
+      }
+    }
+  }
+
+  Future<void> _confirmArchivePath() async {
+    if (_busy) return;
+    final ok = await confirmDialog(
+      context,
+      title: 'Arsipkan Path?',
+      message:
+          'Path tidak tampil di katalog, tapi progres dan sertifikat peserta tetap utuh.',
+      confirmText: 'Ya, arsipkan',
+    );
+    if (ok != true || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await PathApi(widget.api).archivePath(widget.pathId);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content:
+              Text('Path diarsipkan. Progres dan sertifikat peserta tetap utuh.')));
+      await _load();
+    } on ApiException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.message)));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _confirmUnarchivePath() async {
+    final detail = _detail;
+    if (detail == null || _busy) return;
+    final count = detail.enrollmentCount ?? 0;
+    final ok = await confirmDialog(
+      context,
+      title: 'Pulihkan Path dari Arsip?',
+      message:
+          'Path kembali menjadi draft dan tidak tampil di katalog peserta sampai diterbitkan ulang.${count > 0 ? ' Path ini punya $count peserta terdaftar — perubahan struktur setelah ini berlaku juga untuk mereka.' : ''}',
+      confirmText: 'Ya, pulihkan ke draft',
+    );
+    if (ok != true || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await PathApi(widget.api).unarchivePath(widget.pathId);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text(
+              'Path dipulihkan ke draft. Edit bila perlu, lalu publish ulang agar tampil lagi di katalog.')));
       await _load();
     } on ApiException catch (e) {
       if (mounted) {
@@ -1289,6 +2065,24 @@ class _AdminPathDetailPageState extends State<AdminPathDetailPage> {
         .toList();
     final groupsOk =
         d.groups.every((g) => d.options.any((o) => o.groupId == g.id));
+    final missingTeacher = <String>[];
+    final multiTeacher = <String>[];
+    for (final n in d.nodes) {
+      final count = _teachersOf(n.courseId).length;
+      if (count == 0) missingTeacher.add(_titleOf(n.courseId));
+      if (count > 1) multiTeacher.add(_titleOf(n.courseId));
+    }
+    final teacherOk = missingTeacher.isEmpty && multiTeacher.isEmpty;
+    final teacherDetail = d.nodes.isEmpty
+        ? 'belum ada node'
+        : teacherOk
+            ? 'semua Course sudah ada instrukturnya'
+            : [
+                if (missingTeacher.isNotEmpty)
+                  'belum ada instruktur: ${missingTeacher.join(', ')} — tetapkan lewat Kelola instruktur pada node terkait',
+                if (multiTeacher.isNotEmpty)
+                  'kelebihan instruktur: ${multiTeacher.join(', ')} — sisakan satu lewat Kelola instruktur pada node terkait',
+              ].join(' · ');
     return [
       (
         d.nodes.isNotEmpty,
@@ -1318,10 +2112,26 @@ class _AdminPathDetailPageState extends State<AdminPathDetailPage> {
                 ? '${d.groups.length} titik valid'
                 : 'ada titik pilihan tanpa opsi'
       ),
+      (
+        teacherOk,
+        'Setiap Course punya satu Instruktur',
+        teacherDetail,
+      ),
     ];
   }
 
   Future<void> _publish() async {
+    // Cermin guard web `handlePublish`: gagal pertama dilaporkan apa adanya.
+    final current = _detail;
+    if (current != null) {
+      for (final c in _checks(current)) {
+        if (!c.$1) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+              content: Text('Belum bisa publish: ${c.$2}. ${c.$3}')));
+          return;
+        }
+      }
+    }
     setState(() => _busy = true);
     try {
       await PathApi(widget.api).publishPath(widget.pathId);
@@ -1360,8 +2170,32 @@ class _AdminPathDetailPageState extends State<AdminPathDetailPage> {
                           AppSpacing.sm,
                     ),
                     children: [
-                      Text(detail.summary.title,
-                          style: AppText.display.copyWith(fontSize: 22)),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Text(detail.summary.title,
+                                style:
+                                    AppText.display.copyWith(fontSize: 22)),
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                          StatusChip(
+                            label: detail.summary.status == 'published'
+                                ? 'Terbit'
+                                : detail.summary.status == 'archived'
+                                    ? 'Arsip'
+                                    : 'Draf',
+                            tone: detail.summary.status == 'published'
+                                ? StatusTone.success
+                                : detail.summary.status == 'archived'
+                                    ? StatusTone.neutral
+                                    : StatusTone.warning,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text('/${detail.summary.slug} · versi ${detail.summary.version}',
+                          style: AppText.small),
                       const SizedBox(height: AppSpacing.xs),
                       Text(
                         detail.summary.isFree
@@ -1380,13 +2214,32 @@ class _AdminPathDetailPageState extends State<AdminPathDetailPage> {
                             style: AppText.body),
                       ],
                       const SizedBox(height: AppSpacing.md),
-                      if (detail.summary.status != 'published')
+                      if (detail.summary.status == 'draft') ...[
+                        OutlinedButton.icon(
+                          onPressed: _busy ? null : _editInfo,
+                          icon: const Icon(Icons.edit_outlined),
+                          label: const Text('Ubah info'),
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
                         LoadingButton(
                           label: 'Terbitkan Path',
                           icon: Icons.rocket_launch_outlined,
                           loading: _busy,
                           loadingLabel: 'Menerbitkan…',
                           onPressed: _publish,
+                        ),
+                      ],
+                      if (detail.summary.status == 'published')
+                        OutlinedButton.icon(
+                          onPressed: _busy ? null : _confirmArchivePath,
+                          icon: const Icon(Icons.archive_outlined),
+                          label: const Text('Arsipkan Path'),
+                        ),
+                      if (detail.summary.status == 'archived')
+                        OutlinedButton.icon(
+                          onPressed: _busy ? null : _confirmUnarchivePath,
+                          icon: const Icon(Icons.unarchive_outlined),
+                          label: const Text('Pulihkan ke Draf'),
                         ),
                       const SizedBox(height: AppSpacing.lg),
                       const Text('Roadmap', style: AppText.section),
@@ -1401,6 +2254,68 @@ class _AdminPathDetailPageState extends State<AdminPathDetailPage> {
                             : _nodeById(detail, _selectedNodeId!)?.courseId,
                         onNodeTap: _onNodeTap,
                       ),
+                      if (detail.groups.isNotEmpty) ...[
+                        const SizedBox(height: AppSpacing.md),
+                        Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(AppSpacing.md),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text('Grup cabang',
+                                    style: AppText.section),
+                                const SizedBox(height: AppSpacing.sm),
+                                for (final g in detail.groups) ...[
+                                  Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(g.title,
+                                                style: const TextStyle(
+                                                    fontWeight:
+                                                        FontWeight.w700)),
+                                            Text(_optionsLabel(detail, g.id),
+                                                style: AppText.small),
+                                          ],
+                                        ),
+                                      ),
+                                      IconButton(
+                                        tooltip: 'Ubah judul grup',
+                                        icon: const Icon(
+                                            Icons.edit_outlined),
+                                        onPressed:
+                                            detail.summary.status ==
+                                                        'draft' &&
+                                                    !_busy
+                                                ? () => _editGroupTitle(g)
+                                                : null,
+                                      ),
+                                      IconButton(
+                                        tooltip: 'Hapus grup',
+                                        icon: const Icon(
+                                            Icons.delete_outline,
+                                            color: AppColors.rose),
+                                        onPressed:
+                                            detail.summary.status ==
+                                                        'draft' &&
+                                                    !_busy
+                                                ? () => _deleteGroup(g)
+                                                : null,
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: AppSpacing.sm),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: AppSpacing.md),
                       Card(
                         child: Padding(
@@ -1458,7 +2373,7 @@ class _AdminPathDetailPageState extends State<AdminPathDetailPage> {
                       const SizedBox(height: AppSpacing.xs),
                       Text(
                         detail.summary.status == 'draft'
-                            ? 'Ketuk node untuk menambah lanjutan, pilihan grup, atau menghapusnya. Lanjutan biasa menyisip ke rantai yang ada; penyusunan cabang yang rumit tetap bisa dari builder web.'
+                            ? 'Ketuk node untuk menambah lanjutan, pilihan grup, mengubah node, mengelola instruktur, atau menghapusnya. Judul dan penghapusan grup cabang ada di kartu Grup cabang. Lanjutan biasa menyisip ke rantai yang ada; penyusunan cabang yang rumit tetap bisa dari builder web.'
                             : 'Struktur dikunci (Path sudah terbit/diarsip) — perubahan hanya lewat Path draf.',
                         style: AppText.small,
                       ),

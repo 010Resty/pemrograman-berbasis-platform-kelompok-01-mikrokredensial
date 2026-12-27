@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -13,6 +14,7 @@ import '../learning/quiz_api.dart';
 import '../learning/submission_api.dart';
 import '../learning/tiptap_text.dart';
 import 'catalog_api.dart';
+import 'embedded_media.dart';
 import 'rich_material_text.dart';
 
 /// Satu materi: teks / kuis / tugas.
@@ -172,6 +174,7 @@ class _MaterialDetailPageState extends State<MaterialDetailPage> {
                   child: RichMaterialText(
                     doc: _docOfContent,
                     baseUrl: widget.api.baseUrl,
+                    api: widget.api,
                   ),
                 ),
               )
@@ -303,14 +306,26 @@ class _QuizBodyState extends State<_QuizBody> {
     final audio = q.audioUrl;
     if (audio != null && audio.isNotEmpty) {
       final url = resolveAvatarUrl(audio, widget.api.baseUrl) ?? audio;
-      children.add(ListTile(
-        dense: true,
-        contentPadding: EdgeInsets.zero,
-        leading: const Icon(Icons.headphones_outlined),
-        title: const Text('Audio soal'),
-        subtitle: const Text('Ketuk untuk memutar di browser'),
-        onTap: () => _openExternal(url),
-      ));
+      final loader = _audioLoader(url);
+      if (loader != null) {
+        children.add(Padding(
+          padding: const EdgeInsets.only(top: AppSpacing.sm),
+          child: EmbeddedAudio(
+            title: 'Audio soal',
+            loadBytes: loader,
+            onOpenExternal: () => _openExternal(url),
+          ),
+        ));
+      } else {
+        children.add(ListTile(
+          dense: true,
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.headphones_outlined),
+          title: const Text('Audio soal'),
+          subtitle: const Text('Ketuk untuk memutar di browser'),
+          onTap: () => _openExternal(url),
+        ));
+      }
     }
     final file = q.fileUrl;
     if (file != null && file.isNotEmpty) {
@@ -330,6 +345,18 @@ class _QuizBodyState extends State<_QuizBody> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: children,
     );
+  }
+
+  /// Loader byte ber-auth untuk URL berkas backend (audio soal privat
+  /// butuh header Bearer yang tidak bisa dibawa pemutar URL langsung).
+  Future<Uint8List> Function()? _audioLoader(String resolved) {
+    final base = widget.api.baseUrl.replaceAll(RegExp(r'/+$'), '');
+    var path = resolved;
+    if (path.startsWith(base)) path = path.substring(base.length);
+    if (!path.startsWith('/')) return null;
+    final p = path;
+    return () async =>
+        Uint8List.fromList(await widget.api.downloadBytes(p));
   }
 
   Future<void> _openExternal(String url) async {
@@ -694,6 +721,7 @@ class _TaskBodyState extends State<_TaskBody> {
                 child: RichMaterialText(
                   doc: widget.briefDoc,
                   baseUrl: widget.baseUrl,
+                  api: widget.api,
                 ),
               ),
             )

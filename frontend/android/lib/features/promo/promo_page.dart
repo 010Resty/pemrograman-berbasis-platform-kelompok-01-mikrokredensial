@@ -8,6 +8,8 @@ import '../../shared_ui.dart';
 import '../../theme/app_tokens.dart';
 import '../../widgets/course_card.dart';
 import '../catalog/catalog_detail_page.dart';
+import 'patungan_mine_page.dart';
+import 'patungan_setup_page.dart';
 import 'promo_api.dart';
 
 /// Daftar promo & hibah: kampanye aktif + kursus anggotanya.
@@ -78,7 +80,20 @@ class _PromoPageState extends State<PromoPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Promo & Hibah')),
+      appBar: AppBar(
+        title: const Text('Promo & Hibah'),
+        actions: [
+          IconButton(
+            tooltip: 'Grup Patunganku',
+            icon: const Icon(Icons.people_outline),
+            onPressed: () => Navigator.of(context).push(
+              AppPageRoute(
+                builder: (_) => PatunganMinePage(api: widget.api),
+              ),
+            ),
+          ),
+        ],
+      ),
       body: _loading
           ? StateViews.loading('Memuat promo…')
           : _error != null
@@ -311,9 +326,35 @@ class _PromoDetailPageState extends State<PromoDetailPage> {
                                       color: AppColors.warning
                                           .withValues(alpha: 0.4)),
                                 ),
-                                child: const Text(
-                                  'Kampanye patungan: pembentukan grup dilakukan via web. Harga iuran final dihitung server saat membayar.',
-                                  style: AppText.small,
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    const Text(
+                                      'Kampanye patungan: buat grup 2–15 orang per kursus dari tombol di bawah tiap kursus. Harga iuran final dihitung server saat membayar.',
+                                      style: AppText.small,
+                                    ),
+                                    const SizedBox(
+                                        height: AppSpacing.sm),
+                                    OutlinedButton.icon(
+                                      style: OutlinedButton.styleFrom(
+                                        minimumSize:
+                                            const Size(64, 48),
+                                      ),
+                                      onPressed: () =>
+                                          Navigator.of(context).push(
+                                        AppPageRoute(
+                                          builder: (_) =>
+                                              PatunganMinePage(
+                                                  api: widget.api),
+                                        ),
+                                      ),
+                                      icon: const Icon(
+                                          Icons.people_outline),
+                                      label:
+                                          const Text('Grup Patunganku'),
+                                    ),
+                                  ],
                                 ),
                               );
                             }
@@ -321,7 +362,7 @@ class _PromoDetailPageState extends State<PromoDetailPage> {
                                 i - (c.type == 'patungan' ? 2 : 1)];
                             final img = resolveAvatarUrl(
                                 course.image, widget.api.baseUrl);
-                            return CourseCard(
+                            final card = CourseCard(
                               title: course.title,
                               imageUrl: img,
                               priceLabel: course.priceLabel.isEmpty
@@ -334,6 +375,44 @@ class _PromoDetailPageState extends State<PromoDetailPage> {
                               ctaLabel: 'Lihat Kursus',
                               onTap: () => _open(course.courseId),
                               onCta: () => _open(course.courseId),
+                            );
+                            if (c.type != 'patungan' ||
+                                course.patunganPrice == null) {
+                              return card;
+                            }
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                card,
+                                const SizedBox(height: AppSpacing.sm),
+                                FilledButton.icon(
+                                  style: FilledButton.styleFrom(
+                                    minimumSize:
+                                        const Size.fromHeight(48),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(
+                                          AppRadius.md),
+                                    ),
+                                  ),
+                                  onPressed: () =>
+                                      Navigator.of(context).push(
+                                    AppPageRoute(
+                                      builder: (_) => PatunganSetupPage(
+                                        api: widget.api,
+                                        courseId: course.courseId,
+                                        courseTitle: course.title,
+                                        priceLabel: course.priceLabel,
+                                        patunganPrice:
+                                            course.patunganPrice,
+                                        campaignTitle: c.title,
+                                      ),
+                                    ),
+                                  ),
+                                  icon: const Icon(Icons.people_outline),
+                                  label: Text(
+                                      'Buat Grup Patungan · ${formatIDR(course.patunganPrice!)}'),
+                                ),
+                              ],
                             );
                           },
                         ),

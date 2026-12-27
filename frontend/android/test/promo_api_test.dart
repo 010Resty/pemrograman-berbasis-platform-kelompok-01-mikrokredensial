@@ -72,6 +72,180 @@ void main() {
       expect(await api.list(), isEmpty);
     });
 
+    test('detail patungan: anggota + iuran terurai', () {
+      final g = PatunganGroupDetail.fromJson({
+        'id': 7,
+        'code': 'PTG-7',
+        'status': 'pending',
+        'course': {'id': 5, 'title': 'Web Dasar', 'priceLabel': 'Rp300.000'},
+        'campaign': {'slug': 'patungan-akhir-tahun', 'title': 'Patungan Akurat'},
+        'memberCount': 3,
+        'priceNominal': 300000,
+        'paidCount': 1,
+        'createdBy': 11,
+        'expiresAt': '2026-12-30T00:00:00Z',
+        'locked': true,
+        'members': [
+          {
+            'userId': 11,
+            'username': 'andi',
+            'name': 'Andi',
+            'position': 0,
+            'inviteStatus': 'accepted',
+            'shareAmount': 100000,
+            'paymentStatus': 'diverifikasi',
+            'paidAt': '2026-12-27T00:00:00Z',
+            'isCreator': true,
+          },
+          {
+            'userId': 12,
+            'username': 'budi',
+            'name': 'Budi',
+            'position': 1,
+            'inviteStatus': 'pending',
+            'shareAmount': 100000,
+            'paymentStatus': 'unpaid',
+            'paidAt': null,
+            'isCreator': false,
+          },
+        ],
+      });
+      expect(g.code, 'PTG-7');
+      expect(g.locked, isTrue);
+      expect(g.campaignTitle, 'Patungan Akurat');
+      expect(g.members, hasLength(2));
+      expect(g.members.first.isCreator, isTrue);
+      expect(g.members.last.inviteStatus, 'pending');
+      expect(g.members.last.shareAmount, 100000);
+    });
+
+    test('validate ready: shares, creatorShare, total dari server', () {
+      final r = ValidateMembersResult.fromJson({
+        'ready': true,
+        'members': [
+          {'username': 'budi', 'exists': true, 'displayName': 'Budi'},
+        ],
+        'creatorShare': 100000,
+        'shares': {'budi': 100000},
+        'total': 300000,
+        'memberCount': 3,
+        'course': {
+          'id': 5,
+          'title': 'Web Dasar',
+          'priceLabel': 'Rp300.000',
+          'priceNominal': 300000,
+          'effectivePrice': 270000,
+          'patunganPrice': 300000,
+        },
+        'campaign': {'slug': 'ptg', 'title': 'Patungan'},
+      });
+      expect(r.ready, isTrue);
+      expect(r.creatorShare, 100000);
+      expect(r.shares['budi'], 100000);
+      expect(r.course?.patunganPrice, 300000);
+      expect(r.members.single.exists, isTrue);
+    });
+
+    test('validate tidak ready: error code/message terurai', () {
+      final r = ValidateMembersResult.fromJson({
+        'ready': false,
+        'members': [
+          {'username': 'hantu', 'exists': false, 'displayName': null},
+        ],
+        'error': {'code': 'USER_NOT_FOUND', 'message': 'belum terdaftar'},
+      });
+      expect(r.ready, isFalse);
+      expect(r.errorCode, 'USER_NOT_FOUND');
+      expect(r.members.single.exists, isFalse);
+    });
+
+    test('ringkasan grup saya terurai', () {
+      final s = PatunganGroupSummary.fromJson({
+        'id': 7,
+        'code': 'PTG-7',
+        'status': 'pending',
+        'memberCount': 3,
+        'priceNominal': 300000,
+        'paidCount': 1,
+        'inviteStatus': 'pending',
+        'myPaymentStatus': 'unpaid',
+        'myShare': 100000,
+        'expiresAt': null,
+        'createdAt': '2026-12-27T00:00:00Z',
+        'completedAt': null,
+        'courseId': 5,
+        'courseTitle': 'Web Dasar',
+        'coursePriceLabel': 'Rp300.000',
+      });
+      expect(s.inviteStatus, 'pending');
+      expect(s.myShare, 100000);
+      expect(s.courseTitle, 'Web Dasar');
+    });
+
+    test('batas anggota mengikuti backend/web (2–15)', () {
+      expect(patunganMinAnggota, 2);
+      expect(patunganMaxAnggota, 15);
+    });
+
+    test('createSharePayment mengirim patunganGroupId TANPA gateway',
+        () async {
+      String? capturedPath;
+      Object? capturedBody;
+      final client = ApiClient(
+        baseUrl: 'http://uji.invalid/api/v1',
+        httpClient: MockClient((req) async {
+          capturedPath = req.url.path;
+          capturedBody = jsonDecode(req.body);
+          return http.Response(
+            jsonEncode(ok({
+              'id': 99,
+              'invoice': 'INV-PTG',
+              'courseId': 5,
+              'status': 'menunggu',
+              'amountExpected': 100000,
+              'gateway': 'manual',
+            })),
+            201,
+            headers: {'content-type': 'application/json'},
+          );
+        }),
+      );
+      final payment = await PatunganApi(client).createSharePayment(5, 7);
+      expect(capturedPath, endsWith('/courses/5/payments'));
+      expect(capturedBody, {'patunganGroupId': 7});
+      expect((capturedBody as Map).containsKey('gateway'), isFalse);
+      expect(payment.amountExpected, 100000);
+      expect(payment.isPending, isTrue);
+    });
+
+    test('validate memakai endpoint + body web', () async {
+      String? capturedPath;
+      Object? capturedBody;
+      final client = ApiClient(
+        baseUrl: 'http://uji.invalid/api/v1',
+        httpClient: MockClient((req) async {
+          capturedPath = req.url.path;
+          capturedBody = jsonDecode(req.body);
+          return http.Response(
+            jsonEncode(ok({
+              'ready': false,
+              'members': [],
+              'error': {'code': 'COURSE_NOT_ELIGIBLE', 'message': 'x'},
+            })),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }),
+      );
+      final r = await PatunganApi(client).validate(5, ['budi']);
+      expect(capturedPath, endsWith('/patungan/members/validate'));
+      expect(capturedBody, {
+        'courseId': 5,
+        'usernames': ['budi'],
+      });
+      expect(r.errorCode, 'COURSE_NOT_ELIGIBLE');
+    });
+
     test('detail: 404 → null', () async {
       final api = PromoApi(mockClient((url) {
         return {

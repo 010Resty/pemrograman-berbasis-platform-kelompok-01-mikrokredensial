@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 
 import '../../core/api_client.dart';
+import '../../core/app_page_route.dart';
 import '../../core/file_url.dart';
 import '../../shared_ui.dart';
 import '../../theme/app_tokens.dart';
 import '../../widgets/status_chip.dart';
 import '../catalog/catalog_api.dart';
 import 'instructor_api.dart';
+import 'instructor_course_form_page.dart';
+import 'instructor_material_form_page.dart';
 
 /// Kursus yang saya ampu → struktur modul → materi (pratinjau struktur),
 /// plus panel pengajuan penerbitan untuk kursus draft (paritas web
@@ -375,6 +378,27 @@ class _InstructorCoursesPageState extends State<InstructorCoursesPage> {
                               ),
                             ),
                             children: [
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                    AppSpacing.md, AppSpacing.md, AppSpacing.md, 0),
+                                child: FilledButton.icon(
+                                  onPressed: () async {
+                                    await Navigator.of(context).push(
+                                      AppPageRoute(
+                                        builder: (_) =>
+                                            InstructorCourseFormPage(
+                                                api: widget.api, course: c),
+                                      ),
+                                    );
+                                    if (mounted && _openCourseId == c.id) {
+                                      await _open(c.id);
+                                    }
+                                  },
+                                  icon: const Icon(Icons.list_alt_outlined,
+                                      size: 18),
+                                  label: const Text('Kelola kurikulum'),
+                                ),
+                              ),
                               _publishPanel(c),
                               if (open && _treeLoading)
                                 const Padding(
@@ -400,6 +424,39 @@ class _InstructorCoursesPageState extends State<InstructorCoursesPage> {
                                                   TextOverflow.ellipsis),
                                           subtitle: Text(mat.type,
                                               style: AppText.small),
+                                          trailing: const Icon(
+                                              Icons.edit_outlined,
+                                              size: 18,
+                                              color: AppColors.muted),
+                                          onTap: () async {
+                                            final moduleId =
+                                                int.tryParse(m.id);
+                                            final materialId =
+                                                int.tryParse(mat.id);
+                                            if (moduleId == null ||
+                                                materialId == null) {
+                                              return;
+                                            }
+                                            final changed =
+                                                await Navigator.of(context)
+                                                    .push<bool>(
+                                              AppPageRoute(
+                                                builder: (_) =>
+                                                    InstructorMaterialFormPage(
+                                                  api: widget.api,
+                                                  moduleId: moduleId,
+                                                  materialId: materialId,
+                                                  courseTitle: c.title,
+                                                  moduleTitle: m.title,
+                                                ),
+                                              ),
+                                            );
+                                            if (changed == true &&
+                                                mounted &&
+                                                _openCourseId == c.id) {
+                                              await _open(c.id);
+                                            }
+                                          },
                                         ),
                                     ],
                                   ),

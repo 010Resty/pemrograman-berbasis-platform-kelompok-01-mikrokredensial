@@ -160,6 +160,30 @@ class PathApi {
 
   Future<void> deletePath(int id) => _api.delete('/admin/paths/$id');
 
+  /// Ubah info Path (PATCH /admin/paths/:id; hanya draft). Cermin web
+  /// `patchPath`: field null = tidak dikirim (judul/URL kosong dari UI
+  /// diteruskan sebagai null, sama seperti `undefined` di web).
+  Future<void> patchPath(
+    int id, {
+    String? slug,
+    String? title,
+    String? description,
+    String? coverImage,
+    int? priceNominal,
+  }) async {
+    await _api.patch<Object?>(
+      '/admin/paths/$id',
+      body: {
+        'slug': ?slug,
+        'title': ?title,
+        'description': ?description,
+        'coverImage': ?coverImage,
+        'priceNominal': ?priceNominal,
+      },
+      fromData: (_) => null,
+    );
+  }
+
   Future<int> addCourseNode(
     int pathId, {
     required int courseId,
@@ -214,6 +238,29 @@ class PathApi {
   Future<void> removePathNode(int pathId, int nodeId) =>
       _api.delete('/admin/paths/$pathId/nodes/$nodeId');
 
+  /// Ubah field node (PATCH /admin/paths/:pathId/nodes/:nodeId). Cermin web
+  /// `patchPathNode` + skema backend `updateNodeSchema`; field null tidak
+  /// dikirim, pemanggil wajib mengirim minimal satu perubahan.
+  Future<void> patchPathNode(
+    int pathId,
+    int nodeId, {
+    String? nodeKey,
+    bool? isStart,
+    bool? isRequired,
+    int? position,
+  }) async {
+    await _api.patch<Object?>(
+      '/admin/paths/$pathId/nodes/$nodeId',
+      body: {
+        'nodeKey': ?nodeKey,
+        'isStart': ?isStart,
+        'isRequired': ?isRequired,
+        'position': ?position,
+      },
+      fromData: (_) => null,
+    );
+  }
+
   Future<int> createBranchGroup(
     int pathId, {
     required String key,
@@ -246,6 +293,34 @@ class PathApi {
       fromData: (_) => null,
     );
   }
+
+  /// Ubah judul grup cabang (PATCH .../groups/:groupId; hanya judul yang
+  /// bisa berubah, `key` tetap). Cermin web `updateBranchGroup`.
+  Future<void> updateBranchGroup(
+    int pathId,
+    int groupId, {
+    required String title,
+  }) async {
+    await _api.patch<Object?>(
+      '/admin/paths/$pathId/branches/groups/$groupId',
+      body: {'title': title},
+      fromData: (_) => null,
+    );
+  }
+
+  /// Hapus grup cabang beserta opsinya (DELETE .../groups/:groupId).
+  /// Urutan backend: node-node anggota dihapus dulu satu per satu oleh
+  /// klien (lihat [removePathNode]), baru grup kosong ini dihapus.
+  Future<void> removeBranchGroup(int pathId, int groupId) =>
+      _api.delete('/admin/paths/$pathId/branches/groups/$groupId');
+
+  /// Lepas pengampu dari course (DELETE /admin/courses/:courseId/
+  /// instructors/:userId). Cermin web `unassignCourseInstructor`
+  /// (`lib/api/admin.ts`); penetapannya memakai
+  /// `AdminApi.assignCourseInstructor` yang sudah ada (satu instruktur
+  /// aktif per course — penetapan baru menggantikan yang aktif).
+  Future<void> unassignCourseInstructor(int courseId, int userId) =>
+      _api.delete('/admin/courses/$courseId/instructors/$userId');
 
   static List<Object?> _listOf(Object? json, List<String> keys) {
     if (json is List) return json.cast<Object?>();

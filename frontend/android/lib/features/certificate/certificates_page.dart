@@ -100,13 +100,53 @@ class _CertificatesPageState extends State<CertificatesPage> {
     }
   }
 
+  bool _busy = false;
+
+  /// Simpan PDF sertifikat secara permanen: direktori eksternal aplikasi
+  /// (`getExternalStorageDirectory`), fallback dokumen aplikasi.
+  /// Mengembalikan berkas yang ditulis agar jujur dilaporkan ke pengguna.
+  Future<File> _savePdf(MyCertificate c) async {
+    final bytes = await CertificateApi(widget.api).downloadPdf(c.id);
+    final base = await getExternalStorageDirectory() ??
+        await getApplicationDocumentsDirectory();
+    final dir = Directory('${base.path}/sertifikat');
+    await dir.create(recursive: true);
+    final file = File('${dir.path}/sertifikat-${c.code}.pdf');
+    await file.writeAsBytes(bytes, flush: true);
+    return file;
+  }
+
   Future<void> _download(MyCertificate c) async {
+    if (_busy) return;
+    setState(() => _busy = true);
     try {
-      final bytes =
-          await CertificateApi(widget.api).downloadPdf(c.id);
-      final dir = await getTemporaryDirectory();
-      final file = File('${dir.path}/sertifikat-${c.code}.pdf');
-      await file.writeAsBytes(bytes, flush: true);
+      final file = await _savePdf(c);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Sertifikat tersimpan di ${file.path}'),
+          duration: const Duration(seconds: 5),
+        ),
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.message)));
+    } on FileSystemException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Gagal menyimpan sertifikat: ${e.message}')),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _share(MyCertificate c) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final file = await _savePdf(c);
       await SharePlus.instance.share(ShareParams(
         files: [XFile(file.path)],
         text: 'Sertifikat ${c.code}',
@@ -115,6 +155,13 @@ class _CertificatesPageState extends State<CertificatesPage> {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(e.message)));
+    } on FileSystemException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Gagal menyiapkan berkas: ${e.message}')),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -249,10 +296,22 @@ class _CertificatesPageState extends State<CertificatesPage> {
                                 subtitle: Text(
                                     '${c.code} · ${formatDateTime(c.issuedAt)} · ${c.status}',
                                     style: AppText.small),
-                                trailing: IconButton(
-                                  tooltip: 'Unduh PDF',
-                                  icon: const Icon(Icons.download),
-                                  onPressed: () => _download(c),
+                                trailing: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    IconButton(
+                                      tooltip: 'Simpan PDF',
+                                      icon: const Icon(Icons.download),
+                                      onPressed:
+                                          _busy ? null : () => _download(c),
+                                    ),
+                                    IconButton(
+                                      tooltip: 'Bagikan',
+                                      icon: const Icon(Icons.share_outlined),
+                                      onPressed:
+                                          _busy ? null : () => _share(c),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ),

@@ -9,6 +9,7 @@ import '../../theme/app_tokens.dart';
 import '../../widgets/metric_tile.dart';
 import '../learning/submission_api.dart';
 import 'instructor_api.dart';
+import 'instructor_eligibility_page.dart';
 
 /// Sertifikat instruktur: ringkasan, riwayat, detail, cabut.
 class InstCertificatesPage extends StatefulWidget {
@@ -141,6 +142,32 @@ class _InstCertificatesPageState extends State<InstCertificatesPage> {
                           AppSpacing.sm,
                     ),
                     children: [
+                      Card(
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(AppRadius.md),
+                          side: BorderSide(color: AppColors.border),
+                        ),
+                        child: ListTile(
+                          leading: const Icon(Icons.how_to_reg_outlined,
+                              color: AppColors.primary),
+                          title: const Text('Kelayakan sertifikat peserta'),
+                          subtitle: const Text(
+                              'Ringkasan per kursus, peserta yang memenuhi syarat, dan alasan belum memenuhi.',
+                              style: AppText.small),
+                          trailing: const Icon(Icons.arrow_forward_ios,
+                              size: 16, color: AppColors.muted),
+                          onTap: () {
+                            Navigator.of(context).push(
+                              AppPageRoute(
+                                builder: (_) => InstructorEligibilityPage(
+                                    api: widget.api),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
                       _SignatureCard(
                         sig: _sig,
                         busy: _sigBusy,

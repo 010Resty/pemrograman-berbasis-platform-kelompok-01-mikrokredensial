@@ -10,6 +10,7 @@ import '../certificate/certificates_page.dart';
 import '../payment/payment_history_page.dart';
 import '../payment/payment_page.dart';
 import 'activity_feed.dart';
+import 'notifications_page.dart';
 
 /// Tab Aktivitas: timeline pembayaran + sertifikat (data real).
 /// Filter: Semua / Pembayaran / Sertifikat (tugas & kuis tidak punya
@@ -95,6 +96,12 @@ class _ActivityPageState extends State<ActivityPage> {
     }
   }
 
+  void _openNotifications() {
+    Navigator.of(context).push(
+      AppPageRoute(builder: (_) => NotificationsPage(api: widget.api)),
+    );
+  }
+
   void _open(ActivityItem item) {
     if (item.kind == 'certificate') {
       Navigator.of(context).push(
@@ -141,6 +148,39 @@ class _ActivityPageState extends State<ActivityPage> {
                             child: OfflineChip(
                                 label:
                                     'Offline — menampilkan aktivitas tersimpan.'),
+                          ),
+                        ),
+                      if (!widget.showAppBar)
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(
+                                AppSpacing.md,
+                                AppSpacing.md,
+                                AppSpacing.md,
+                                0),
+                            child: Card(
+                              margin: EdgeInsets.zero,
+                              elevation: 0,
+                              shape: RoundedRectangleBorder(
+                                borderRadius:
+                                    BorderRadius.circular(AppRadius.lg),
+                                side: BorderSide(color: AppColors.border),
+                              ),
+                              child: ListTile(
+                                leading: const Icon(
+                                    Icons.notifications_outlined,
+                                    color: AppColors.primary),
+                                title: const Text('Notifikasi',
+                                    style: TextStyle(
+                                        fontWeight: FontWeight.w700)),
+                                subtitle: const Text(
+                                    'Pembayaran menunggu/ditolak & sertifikat baru',
+                                    style: AppText.small),
+                                trailing: const Icon(Icons.chevron_right,
+                                    color: AppColors.muted),
+                                onTap: _openNotifications,
+                              ),
+                            ),
                           ),
                         ),
                       SliverToBoxAdapter(
@@ -204,7 +244,16 @@ class _ActivityPageState extends State<ActivityPage> {
                 );
     if (widget.showAppBar) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Aktivitas & Riwayat')),
+        appBar: AppBar(
+          title: const Text('Aktivitas & Riwayat'),
+          actions: [
+            IconButton(
+              tooltip: 'Notifikasi',
+              icon: const Icon(Icons.notifications_outlined),
+              onPressed: _openNotifications,
+            ),
+          ],
+        ),
         body: body,
       );
     }

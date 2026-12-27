@@ -86,7 +86,7 @@ flutter run --dart-define=API_BASE_URL=https://api.domain.id/api/v1
 
 ```sh
 flutter analyze   # 0 issue
-flutter test      # 63 tes: envelope, model, kontrak endpoint, dashboard, Path, renderer materi (mock HTTP)
+flutter test      # 118 tes: envelope, model, kontrak endpoint, dashboard, Path, renderer materi, patungan, voucher/pengguna/promo admin, kelayakan + authoring instruktur (mock HTTP)
 ```
 
 > Windows: bila username Windows mengandung spasi, `flutter test/run`
@@ -126,8 +126,32 @@ flutter test      # 63 tes: envelope, model, kontrak endpoint, dashboard, Path, 
   termasuk tautan, daftar, kutipan, blok kode, gambar termasuk `data:` URI,
   embed YouTube/Vimeo/berkas, audio, lampiran PDF) via `RichMaterialText`;
   media pada soal kuis tampil, dan riwayat tugas menampilkan feedback + rubrik.
-  Video/audio/PDF dibuka di aplikasi eksternal (`url_launcher`) — belum ada
-  pemutar tertanam (webview/video player). Dependensi baru: `url_launcher`.
+  Media tertanam (`lib/features/catalog/embedded_media.dart`): YouTube/Vimeo
+  via `webview_flutter`, berkas video via `video_player`, audio via
+  `audioplayers`, PDF via `pdfx` — audio/PDF diunduh ber-auth lewat
+  `ApiClient.downloadBytes` lalu diputar/ditampilkan lokal (tile eksternal
+  via `url_launcher` sebagai cadangan). Dependensi baru: `video_player`,
+  `webview_flutter`, `audioplayers`, `pdfx`.
+
+## Paritas UI yang dilengkapi (cermin web)
+
+- **Admin**: voucher penuh (statistik, buat Personal/Umum/Diskon, disable/enable,
+  detail + riwayat penukaran), detail/edit pengguna (+ grant/revoke enrollment
+  peserta; peran tetap read-only mengikuti `PATCH /admin/users/:id` backend),
+  undangan kirim-ulang/cabut, edit kampanye promo + kelola kursus anggota,
+  builder Path lengkap (edit info/node, judul+hapus grup cabang, kelola
+  instruktur node, checklist publish per-instruktur).
+- **Instruktur**: kelola kurikulum kursus yang diampu (CRUD modul/materi semua
+  jenis incl. bank soal & brief tugas, K-08 `expectedUpdatedAt` + riwayat) dan
+  halaman kelayakan sertifikat per kursus/peserta. Buat/ubah info kursus tetap
+  hak admin — backend menolak teacher (`POST/PATCH /courses` admin-only, sama
+  seperti web).
+- **Peserta**: patungan penuh (setup grup dengan validasi username, grup saya,
+  detail grup: undangan terima/tolak, bayar iuran + unggah bukti — iuran via
+  DOKU ditolak backend `PATUNGAN_DOKU_PENDING`, batal grup), cover profil
+  (unggah/hapus `kind: profile_cover`), sertifikat tersimpan permanen di
+  direktori dokumen aplikasi (+ tombol Bagikan terpisah), halaman Notifikasi
+  (polling 60 dtk + lencana BARU via `NotificationCenter`, bell peserta).
 
 ## Batasan tersisa (disengaja)
 

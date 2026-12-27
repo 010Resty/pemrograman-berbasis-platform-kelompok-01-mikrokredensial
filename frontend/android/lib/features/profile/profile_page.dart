@@ -49,6 +49,8 @@ class _ProfilePageState extends State<ProfilePage> {
   bool _saving = false;
   bool _uploading = false;
   String? _uploadError;
+  bool _coverUploading = false;
+  String? _coverError;
   bool _offline = false;
   DateTime? _cacheTime;
   int _activeCourses = 0;
@@ -233,6 +235,64 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
+  Future<void> _pickAndUploadCover() async {
+    final picked = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 1600,
+      imageQuality: 85,
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _coverUploading = true;
+      _coverError = null;
+    });
+    try {
+      final bytes = await picked.readAsBytes();
+      final up = await ProfileApi(widget.api).uploadCover(
+        filename: picked.name,
+        bytes: bytes,
+      );
+      await ProfileApi(widget.api).update({'coverFileId': up.id});
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Sampul profil diperbarui.')),
+      );
+      await _load();
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _coverError = e.message);
+    } finally {
+      if (mounted) setState(() => _coverUploading = false);
+    }
+  }
+
+  Future<void> _removeCover() async {
+    final yes = await confirmDialog(
+      context,
+      title: 'Hapus sampul profil?',
+      message: 'Gambar sampul akan dilepas dari profil Anda.',
+      confirmText: 'Hapus',
+      danger: true,
+    );
+    if (yes != true || !mounted) return;
+    setState(() {
+      _coverUploading = true;
+      _coverError = null;
+    });
+    try {
+      final raw = await ProfileApi(widget.api).removeCover();
+      await _cache.saveJson(_cacheKey, raw);
+      if (!mounted) return;
+      setState(() => _applyRaw(raw));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Sampul profil dihapus.')),
+      );
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _coverError = e.message);
+    } finally {
+      if (mounted) setState(() => _coverUploading = false);
+    }
+  }
+
   void _openPasswordReset() {
     Navigator.of(context).push(
       AppPageRoute(
@@ -411,6 +471,8 @@ class _ProfilePageState extends State<ProfilePage> {
             padding: const EdgeInsets.all(AppSpacing.lg),
             child: Column(
               children: [
+                _coverSection(raw),
+                const SizedBox(height: AppSpacing.md),
                 Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -575,6 +637,95 @@ class _ProfilePageState extends State<ProfilePage> {
       ],
     ));
 
+  }
+
+  /// Sampul profil: gambar saat ini (bila ada) + ganti/hapus dari galeri.
+  /// Unggah kind `profile_cover` (≤4MB, JPG/PNG/WebP) lalu simpan
+  /// `coverFileId` — sama persis dengan web ProfileEditor.
+  Widget _coverSection(Map<String, Object?>? raw) {
+    final coverPath = raw == null ? null : raw['coverUrl'] as String?;
+    final url = resolveAvatarUrl(coverPath, widget.api.baseUrl);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          child: Container(
+            height: 120,
+            color: AppColors.primarySoft,
+            child: url == null
+                ? const Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.image_outlined,
+                          size: 28, color: AppColors.primary),
+                      SizedBox(height: AppSpacing.xs),
+                      Text('Belum ada sampul', style: AppText.small),
+                    ],
+                  )
+                : Image.network(
+                    url,
+                    height: 120,
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                    cacheWidth: 800,
+                    errorBuilder: (context, err, stack) => const Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.broken_image_outlined,
+                            size: 28, color: AppColors.muted),
+                        SizedBox(height: AppSpacing.xs),
+                        Text('Sampul gagal dimuat', style: AppText.small),
+                      ],
+                    ),
+                  ),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        Row(
+          children: [
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(64, 48),
+              ),
+              onPressed: _coverUploading ? null : _pickAndUploadCover,
+              icon: _coverUploading
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.image_outlined, size: 18),
+              label: Text(_coverUploading
+                  ? 'Mengunggah…'
+                  : url == null
+                      ? 'Pilih Sampul'
+                      : 'Ganti Sampul'),
+            ),
+            if (url != null) ...[
+              const SizedBox(width: AppSpacing.sm),
+              TextButton.icon(
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(64, 48),
+                ),
+                onPressed: _coverUploading ? null : _removeCover,
+                icon: const Icon(Icons.delete_outline,
+                    size: 18, color: AppColors.rose),
+                label: const Text('Hapus Sampul',
+                    style: TextStyle(color: AppColors.rose)),
+              ),
+            ],
+          ],
+        ),
+        if (_coverError != null)
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.xs),
+            child: Text(_coverError!,
+                style: const TextStyle(
+                    fontSize: 12, color: AppColors.rose)),
+          ),
+      ],
+    );
   }
 
   Widget _metric(String value, String label, Color color) {

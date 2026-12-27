@@ -7,6 +7,7 @@ import '../../core/models.dart';
 import '../../shared_ui.dart';
 import '../../widgets/app_top_bar.dart';
 import '../activity/activity_page.dart';
+import '../activity/notifications_page.dart';
 import '../profile/profile_page.dart';
 
 /// Header modern ARISTOTELES: logo + judul, bell notifikasi,
@@ -93,8 +94,17 @@ class _StudentTopBarState extends State<StudentTopBar> {
           resolveAvatarUrl(widget.user.avatarUrl, widget.api.baseUrl),
       userInitial: initial,
       showBellDot: _hasPending,
-      onBell: () => _open(ActivityPage(api: widget.api),
-          tabIndex: widget.bellTabIndex),
+      // Hanya peserta: bell membuka halaman Notifikasi (push, di atas tab).
+      // Instruktur/admin mempertahankan perilaku lama persis (pindah tab
+      // bellTabIndex / Aktivitas) — lihat role_homes.dart.
+      onBell: widget.user.role == AppRole.student
+          ? () => Navigator.of(context).push(
+                AppPageRoute(
+                  builder: (_) => NotificationsPage(api: widget.api),
+                ),
+              )
+          : () => _open(ActivityPage(api: widget.api),
+              tabIndex: widget.bellTabIndex),
       onAvatar: () => _open(
           ProfilePage(
               api: widget.api,

@@ -1,24 +1,50 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/api_client.dart';
 import '../../core/file_url.dart';
 import '../../theme/app_tokens.dart';
+import 'embedded_media.dart';
 
 /// Renderer dokumen Tiptap untuk peserta Android (paritas web
 /// `MaterialPreview`): heading, paragraf dengan marks (tebal/miring/
 /// coret/garis bawah/kode/tautan), daftar, kutipan, blok kode, gambar,
-/// embed video (YouTube/Vimeo/berkas), embed audio, dan lampiran PDF.
-/// Node media dibuka di browser/aplikasi eksternal via url_launcher.
+/// embed video tertanam (YouTube/Vimeo via WebView, berkas via
+/// video_player), embed audio, dan lampiran PDF. Audio/PDF dibuka di
+/// browser/aplikasi eksternal via url_launcher.
 ///
 /// [doc] menerima Map JSON Tiptap (atau string JSON-nya).
 class RichMaterialText extends StatelessWidget {
-  const RichMaterialText({super.key, required this.doc, required this.baseUrl});
+  const RichMaterialText({
+    super.key,
+    required this.doc,
+    required this.baseUrl,
+    this.api,
+  });
 
   final Object? doc;
   final String baseUrl;
+
+  /// Bila diisi, audio/PDF privat diunduh ber-auth darinya untuk
+  /// pemutaran/penampilan tertanam; tanpa ini media memakai tile eksternal.
+  final ApiClient? api;
+
+  /// Loader byte untuk URL backend (mis. `/api/v1/files/...`), atau null
+  /// bila tanpa [api] / URL eksternal.
+  Future<Uint8List> Function()? _loaderFor(String resolved) {
+    final client = api;
+    if (client == null) return null;
+    final base = baseUrl.replaceAll(RegExp(r'/+$'), '');
+    var path = resolved;
+    if (path.startsWith(base)) path = path.substring(base.length);
+    if (!path.startsWith('/')) return null;
+    final p = path;
+    return () async => Uint8List.fromList(await client.downloadBytes(p));
+  }
 
   Map<String, Object?>? get _root {
     final d = doc;
@@ -316,59 +342,14 @@ class RichMaterialText extends StatelessWidget {
     final src = '${attrs['src'] ?? ''}';
     final title = '${attrs['title'] ?? 'Video materi'}';
     if (src.isEmpty) return const SizedBox.shrink();
-    final yt = youtubeIdFromUrl(src);
     final resolved = resolveAvatarUrl(src, baseUrl) ?? src;
-    final thumb = yt != null
-        ? 'https://img.youtube.com/vi/$yt/hqdefault.jpg'
-        : null;
-    return InkWell(
-      onTap: () => _open(toEmbedUrl(resolved)),
-      borderRadius: BorderRadius.circular(AppRadius.md),
-      child: AspectRatio(
-        aspectRatio: 16 / 9,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            if (thumb != null)
-              Image.network(
-                thumb,
-                fit: BoxFit.cover,
-                errorBuilder: (ctx, err, stack) => _videoGradient(title),
-              )
-            else
-              _videoGradient(title),
-            const Center(
-              child: CircleAvatar(
-                radius: 28,
-                backgroundColor: Colors.black54,
-                child: Icon(Icons.play_arrow, color: Colors.white, size: 32),
-              ),
-            ),
-            Positioned(
-              left: AppSpacing.md,
-              right: AppSpacing.md,
-              bottom: AppSpacing.sm,
-              child: Text(title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                      color: Colors.white, fontWeight: FontWeight.w700)),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _videoGradient(String title) {
-    return Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [AppColors.primary, AppColors.ink],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-      ),
+    final isEmbed = youtubeIdFromUrl(resolved) != null ||
+        vimeoIdFromUrl(resolved) != null;
+    return EmbeddedVideo(
+      src: isEmbed ? toEmbedUrl(resolved) : resolved,
+      title: title,
+      webView: isEmbed,
+      onOpenExternal: () => _open(toEmbedUrl(resolved)),
     );
   }
 
@@ -377,6 +358,14 @@ class RichMaterialText extends StatelessWidget {
     final title = '${attrs['title'] ?? 'Audio materi'}';
     if (src.isEmpty) return const SizedBox.shrink();
     final resolved = resolveAvatarUrl(src, baseUrl) ?? src;
+    final loader = _loaderFor(resolved);
+    if (loader != null) {
+      return EmbeddedAudio(
+        title: title,
+        loadBytes: loader,
+        onOpenExternal: () => _open(resolved),
+      );
+    }
     return _mediaTile(
       icon: Icons.headphones_outlined,
       title: title,
@@ -391,6 +380,14 @@ class RichMaterialText extends StatelessWidget {
     final size = '${attrs['size'] ?? ''}'.trim();
     if (urlRaw.isEmpty) return const SizedBox.shrink();
     final resolved = resolveAvatarUrl(urlRaw, baseUrl) ?? urlRaw;
+    final loader = _loaderFor(resolved);
+    if (loader != null) {
+      return EmbeddedPdf(
+        title: size.isEmpty ? name : '$name · $size',
+        loadBytes: loader,
+        onOpenExternal: () => _open(resolved),
+      );
+    }
     return _mediaTile(
       icon: Icons.picture_as_pdf_outlined,
       iconColor: AppColors.rose,

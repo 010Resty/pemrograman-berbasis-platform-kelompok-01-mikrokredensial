@@ -1,5 +1,8 @@
+import 'dart:convert';
+
 import '../../core/api_client.dart';
 import '../../core/models.dart';
+import '../../core/uploads_api.dart';
 
 class ProfileApi {
   ProfileApi(this._api);
@@ -45,6 +48,48 @@ class ProfileApi {
   /// Lepas foto profil (DELETE /me/profile/avatar) → profil tanpa avatar.
   Future<Map<String, Object?>> removeAvatar() {
     return _api.delete('/me/profile/avatar').then((_) async => raw());
+  }
+
+  /// Batas klien sampul: 4MB, JPG/PNG/WebP (sama dengan web & backend
+  /// kind `profile_cover`).
+  static const int coverMaxBytes = 4 * 1024 * 1024;
+
+  /// Unggah sampul profil (kind `profile_cover`) — cermin web
+  /// `uploadFile(file, 'profile_cover')` lalu PATCH `coverFileId`.
+  Future<UploadedFile> uploadCover({
+    required String filename,
+    required List<int> bytes,
+  }) async {
+    if (bytes.isEmpty) throw ApiException('Berkas gambar kosong.');
+    if (bytes.length > coverMaxBytes) {
+      throw ApiException(
+          'Ukuran sampul maksimal 4MB (terpilih ${(bytes.length / 1024 / 1024).toStringAsFixed(1)}MB).');
+    }
+    final mime = UploadsApi.mimeForFilename(filename);
+    if (mime == null) {
+      throw ApiException('Pilih berkas gambar (JPG/PNG/WebP).');
+    }
+    return _api.post<UploadedFile>(
+      '/uploads',
+      body: {
+        'filename': filename,
+        'mimeType': mime,
+        'kind': 'profile_cover',
+        'data': base64Encode(bytes),
+      },
+      fromData: UploadedFile.fromJson,
+    );
+  }
+
+  /// Hapus sampul profil. Web tidak punya DELETE cover — memakai
+  /// PATCH `/me/profile` dengan `coverFileId: null` (ProfileEditor.svelte).
+  Future<Map<String, Object?>> removeCover() async {
+    await _api.patch<Object?>(
+      '/me/profile',
+      body: {'coverFileId': null},
+      fromData: (_) => null,
+    );
+    return raw();
   }
 }
 
