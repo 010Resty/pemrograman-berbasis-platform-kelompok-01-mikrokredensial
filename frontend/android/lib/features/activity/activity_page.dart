@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/app_page_route.dart';
 
 import '../../core/api_client.dart';
 import '../../core/offline_cache.dart';
@@ -97,7 +98,7 @@ class _ActivityPageState extends State<ActivityPage> {
   void _open(ActivityItem item) {
     if (item.kind == 'certificate') {
       Navigator.of(context).push(
-        MaterialPageRoute(
+        AppPageRoute(
           builder: (_) => CertificatesPage(api: widget.api),
         ),
       );
@@ -105,7 +106,7 @@ class _ActivityPageState extends State<ActivityPage> {
     }
     if (item.courseId != null) {
       Navigator.of(context).push(
-        MaterialPageRoute(
+        AppPageRoute(
           builder: (_) => PaymentPage(
               api: widget.api, courseId: item.courseId!),
         ),
@@ -113,7 +114,7 @@ class _ActivityPageState extends State<ActivityPage> {
       return;
     }
     Navigator.of(context).push(
-      MaterialPageRoute(
+      AppPageRoute(
         builder: (_) => PaymentHistoryPage(api: widget.api),
       ),
     );

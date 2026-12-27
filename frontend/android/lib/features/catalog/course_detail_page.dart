@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/app_page_route.dart';
 
 import '../../core/api_client.dart';
 import '../../core/file_url.dart';
@@ -136,7 +137,7 @@ class _CourseDetailPageState extends State<CourseDetailPage> {
 
   Future<void> _openMaterial(String moduleId, TreeMaterial mat) async {
     await Navigator.of(context).push(
-      MaterialPageRoute(
+      AppPageRoute(
         builder: (_) => MaterialDetailPage(
           api: widget.api,
           courseId: widget.courseId,

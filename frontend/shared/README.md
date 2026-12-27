@@ -19,14 +19,16 @@ Kontrak normatif lengkap tetap `backend/docs/API_CONTRACT.md`.
 Bila keduanya berbeda, yang menang adalah perilaku backend aktual
 (verifikasi dengan test integrasi backend).
 
-Versi terkini `1.7.0` (105 endpoint): mencakup Learning Path (Graf) —
+Versi terkini `1.8.0` (111 endpoint): mencakup Learning Path (Graf) —
 katalog/detail publik, builder admin (course/node/edge/cabang, publish,
 arsip/pulihkan/hapus), enroll peserta, akses/progres, seleksi cabang, dan
 klaim sertifikat per course, serta pembayaran paket Path
 (`POST /paths/:id/payments`). Field/filter `level` kursus sudah dihapus
 dari kontrak dan backend (migrasi `0044`); kedalaman ditentukan posisi
-course di Path. Endpoint pengajuan penerbitan kursus
-(`publish-requests`) baru ada di kontrak backend, belum di mirror ini.
+course di Path. Sejak 1.8.0 endpoint pengajuan penerbitan kursus
+(`publish-requests`, 6 endpoint: instruktur minta/riwayat/seen + admin
+daftar/approve/reject) juga masuk mirror ini — sebelumnya hanya ada di
+kontrak backend.
 
 ## Aturan perubahan
 

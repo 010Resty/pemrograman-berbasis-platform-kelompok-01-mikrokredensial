@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/app_page_route.dart';
 
 import '../../core/api_client.dart';
 import '../../core/file_url.dart';
@@ -77,7 +78,7 @@ class _StudentTopBarState extends State<StudentTopBar> {
       return;
     }
     Navigator.of(context)
-        .push(MaterialPageRoute(builder: (_) => page));
+        .push(AppPageRoute(builder: (_) => page));
   }
 
   @override

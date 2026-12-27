@@ -1,5 +1,5 @@
 {
- "contractVersion": "1.7.0",
+ "contractVersion": "1.8.0",
  "backendPrefix": "/api/v1",
  "note": "Mirror ringkas backend/docs/API_CONTRACT.md untuk kebutuhan aplikasi web + Android. Bila berbeda dengan perilaku backend, backend yang menang.",
  "auth": "Authorization: Bearer <JWT 15m>",
@@ -771,6 +771,50 @@
    "path": "/paths/:id/enrollments/:enrollmentId/courses/:courseId/certificate",
    "access": "user",
    "success": "201 baru / 200 idempoten (UNIQUE user,course,pathEnrollment); tetap valid setelah tukar cabang"
+  },
+  {
+   "id": "publish.request",
+   "method": "POST",
+   "path": "/instructor/courses/:courseId/publish-request",
+   "access": "teacher",
+   "body": "{note?} catatan opsional (3-500 karakter bila diisi); hanya pengampu/pembuat kursus",
+   "success": "201 pengajuan pending; 403 NOT_YOUR_COURSE; 409 COURSE_NOT_DRAFT / REQUEST_EXISTS (satu antrean pending per kursus)"
+  },
+  {
+   "id": "publish.mine",
+   "method": "GET",
+   "path": "/instructor/publish-requests",
+   "access": "teacher",
+   "success": "200 riwayat pengajuan milik sendiri (+courseTitle, courseStatus, decidedNote, seenAt)"
+  },
+  {
+   "id": "publish.seen",
+   "method": "POST",
+   "path": "/instructor/publish-requests/seen",
+   "access": "teacher",
+   "success": "200 {seen} — menandai keputusan (approved/rejected) yang belum dibaca sebagai dibaca"
+  },
+  {
+   "id": "publish.admin-list",
+   "method": "GET",
+   "path": "/admin/publish-requests?status=",
+   "access": "admin",
+   "success": "200 antrean pengajuan; filter status pending|approved|rejected opsional"
+  },
+  {
+   "id": "publish.approve",
+   "method": "POST",
+   "path": "/admin/publish-requests/:id/approve",
+   "access": "admin",
+   "success": "200 pengajuan approved + kursus langsung terbit (transaksional + audit); 409 REQUEST_DECIDED"
+  },
+  {
+   "id": "publish.reject",
+   "method": "POST",
+   "path": "/admin/publish-requests/:id/reject",
+   "access": "admin",
+   "body": "{note} alasan wajib (min. 3 karakter); kursus tetap draft, boleh ajukan ulang",
+   "success": "200 pengajuan rejected; 409 REQUEST_DECIDED"
   }
  ]
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/app_page_route.dart';
 
 import '../../core/api_client.dart';
 import '../../shared_ui.dart';
@@ -156,7 +157,7 @@ class _CatalogDetailPageState extends State<CatalogDetailPage> {
             const SizedBox(height: AppSpacing.sm),
             FilledButton.icon(
               onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(
+                AppPageRoute(
                   builder: (_) => CourseDetailPage(
                       api: widget.api, courseId: c.id),
                 ),
@@ -224,7 +225,7 @@ class _CatalogDetailPageState extends State<CatalogDetailPage> {
             const SizedBox(height: AppSpacing.sm),
             FilledButton.icon(
               onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(
+                AppPageRoute(
                   builder: (_) => PaymentPage(api: widget.api, courseId: c.id),
                 ),
               ),

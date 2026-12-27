@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import { browser } from '$app/environment';
 	import { page as routePage } from '$app/state';
 	import { focusTrap } from '$lib/actions/focusTrap';
@@ -7,7 +8,9 @@
 	import {
 		assignCourseInstructor,
 		fetchAdminCourseList,
-		type AdminCourseStatus
+		fetchAdminUsers,
+		type AdminCourseStatus,
+		type AdminUser
 	} from '$lib/api/admin';
 	import {
 		createCourse,
@@ -28,8 +31,10 @@
 	 * Kolom materi/peserta/peringkat tidak ada kontrak backendnya → tidak ditampilkan.
 	 * Nama pengampu hanya ada di detail kursus (`instructors[]`), jadi dimuat
 	 * per baris halaman aktif lalu di-cache.
-	 * Tambah memakai POST /courses (selalu Draf; pembuat otomatis menjadi pengampu,
-	 * sehingga tanpa pilihan instruktur). Ubah memakai PATCH; tambah pengampu lewat
+	 * Tambah memakai POST /courses (selalu Draf) lalu instruktur tunggal ditetapkan —
+	 * selaras form tambah kursus di builder Learning Path (judul, instruktur, harga,
+	 * deskripsi). Field lanjutan (kategori/durasi/periode/sampul/capaian/alat)
+	 * dilengkapi lewat Ubah. Ubah memakai PATCH; tambah pengampu lewat
 	 * POST /admin/courses/:id/instructors. Hapus permanen (cascade di server).
 	 * Buat akun teacher langsung (POST /admin/users) sengaja tidak dipakai (K-01:
 	 * teacher hanya via undangan di /admin/invitations).
@@ -99,17 +104,16 @@
 	/** Elemen pemicu modal terakhir, untuk mengembalikan fokus saat modal ditutup. */
 	let triggerEl: HTMLElement | null = null;
 
-	/* --- State form tambah --- */
+	/* --- State form tambah (selaras builder Learning Path: judul, instruktur, harga, deskripsi) --- */
 	let cTitle = $state('');
-	let cCategory = $state('');
-	let cDuration = $state('');
+	let cTeacherId = $state('');
 	let cDescription = $state('');
-	let cCover = $state('');
-	let cPeriod = $state('upcoming');
-	let cStartMonth = $state('');
 	let cPrice = $state('0');
-	let cOutcomes = $state<string[]>(['', '']);
-	let cTools = $state<string[]>(['']);
+	let teacherOptions = $state<AdminUser[]>([]);
+	let teachersLoading = $state(false);
+	// Dropdown pencarian instruktur pada form buat kursus.
+	let cTeacherQuery = $state('');
+	let cTeacherOpen = $state(false);
 
 	/* --- State form ubah --- */
 	let eTitle = $state('');
@@ -219,21 +223,6 @@
 		const tools = f.tools.map((t) => t.trim()).filter(Boolean);
 		if (tools.length > 0) payload.tools = tools;
 		return payload;
-	}
-
-	function createFormState(): CourseFormState {
-		return {
-			title: cTitle,
-			category: cCategory,
-			duration: cDuration,
-			description: cDescription,
-			cover: cCover,
-			period: cPeriod,
-			startMonth: cStartMonth,
-			price: cPrice,
-			outcomes: cOutcomes,
-			tools: cTools
-		};
 	}
 
 	function editFormState(): CourseFormState {
@@ -376,15 +365,41 @@
 
 	function resetCreateForm(): void {
 		cTitle = '';
-		cCategory = '';
-		cDuration = '';
+		cTeacherId = '';
+		cTeacherQuery = '';
+		cTeacherOpen = false;
 		cDescription = '';
-		cCover = '';
-		cPeriod = 'upcoming';
-		cStartMonth = '';
 		cPrice = '0';
-		cOutcomes = ['', ''];
-		cTools = [''];
+	}
+
+	/** Instruktur terfilter kata kunci dropdown (nama/email). */
+	function filteredTeacherOptions(): AdminUser[] {
+		const q = cTeacherQuery.trim().toLowerCase();
+		if (!q) return teacherOptions;
+		return teacherOptions.filter(
+			(t) => t.name.toLowerCase().includes(q) || t.email.toLowerCase().includes(q)
+		);
+	}
+
+	function selectedTeacherLabel(): string {
+		const t = teacherOptions.find((x) => String(x.id) === cTeacherId);
+		return t ? `${t.name} — ${t.email}` : '';
+	}
+
+	function ensureTeacherOptions() {
+		if (teacherOptions.length === 0 && !teachersLoading) {
+			teachersLoading = true;
+			fetchAdminUsers({ role: 'teacher', limit: 200 })
+				.then((data) => {
+					teacherOptions = data.items;
+				})
+				.catch((e) => {
+					formError = serverMessage(e, 'Gagal memuat daftar instruktur.');
+				})
+				.finally(() => {
+					teachersLoading = false;
+				});
+		}
 	}
 
 	function closeAdd() {
@@ -399,23 +414,51 @@
 		showEdit = false;
 		showDetail = false;
 		showAdd = true;
+		ensureTeacherOptions();
 	}
 
 	async function submitAdd(event: Event) {
 		event.preventDefault();
 		if (isSubmitting) return;
 		formError = '';
-		const err = validateCourseForm(createFormState());
-		if (err) {
-			formError = err;
+		const title = cTitle.trim();
+		if (title.length < 10 || title.length > 120) {
+			formError = 'Judul kursus harus 10–120 karakter.';
+			toast.error(formError);
+			return;
+		}
+		if (!cTeacherId) {
+			formError = 'Pilih instrukturnya dulu.';
+			toast.error(formError);
+			return;
+		}
+		const description = cDescription.trim();
+		if (description.length < 30 || description.length > 5000) {
+			formError = 'Deskripsi harus 30–5000 karakter.';
+			toast.error(formError);
+			return;
+		}
+		const priceNominal = cPrice.trim() === '' ? 0 : Number(cPrice);
+		if (!Number.isInteger(priceNominal) || priceNominal < 0) {
+			formError = 'Harga harus bilangan bulat ≥ 0 (0 = gratis).';
 			toast.error(formError);
 			return;
 		}
 		isSubmitting = true;
 		try {
-			const created = await createCourse(buildPayload(createFormState()));
+			const created = await createCourse({
+				title,
+				description,
+				priceNominal
+			});
+			try {
+				await assignCourseInstructor(created.id, { userId: Number(cTeacherId) });
+				notice = `Kursus “${created.title}” dibuat sebagai Draf. Instruktur sudah ditetapkan.`;
+			} catch (e) {
+				actionError = `Kursus “${created.title}” dibuat, tetapi penetapan instruktur gagal: ${serverMessage(e, 'gagal.')} Tetapkan lewat Ubah.`;
+				toast.error(actionError);
+			}
 			closeAdd();
-			notice = `Kursus “${created.title}” dibuat sebagai Draf. Pembuat otomatis menjadi pengampu.`;
 			page = 1;
 			await load();
 		} catch (e) {
@@ -751,98 +794,79 @@
 	{#if showAdd}
 		<!-- svelte-ignore a11y_click_events_have_key_events : keyboard (Escape/Tab) ditangani use:focusTrap -->
 		<div class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/50 p-4" role="dialog" aria-modal="true" aria-labelledby="add-course-title" tabindex="-1" use:focusTrap={{ onEscape: () => closeAdd() }} onclick={(e) => { if (e.target === e.currentTarget) closeAdd(); }}>
-			<form onsubmit={submitAdd} class="my-8 w-full max-w-2xl rounded-2xl bg-white p-6 shadow-2xl" novalidate>
+			<form onsubmit={submitAdd} class="my-8 w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl" novalidate>
 				<h2 id="add-course-title" class="text-lg font-bold text-slate-900">Buat Kursus</h2>
-				<p class="mt-0.5 text-xs text-slate-500">Buat cepat: hanya judul + deskripsi yang wajib. Sisanya opsional, dilengkapi kemudian. Tersimpan sebagai Draf.</p>
+				<p class="mt-0.5 text-xs text-slate-500">Isi judul, instruktur, harga, dan deskripsi. Tersimpan sebagai Draf — kategori, durasi, capaian, alat, dan lainnya dilengkapi lewat Ubah setelahnya.</p>
 				{#if formError}
 					<p role="alert" class="mt-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-red-700">{formError}</p>
 				{/if}
-				<div class="mt-4 space-y-3">
+								<div class="mt-4 space-y-3">
 					<div>
 						<label for="course-title" class="mb-1 block text-xs font-bold text-slate-700">Judul kursus <span class="text-red-500" aria-hidden="true">*</span></label>
 						<input id="course-title" type="text" bind:this={firstField} bind:value={cTitle} required placeholder="cth. Desain UI/UX Lanjutan" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 focus:outline-none" />
-						<p class="mt-1 text-[11px] text-slate-400">10–120 karakter.</p>
+						<p class="mt-1 text-[11px] text-slate-400">{cTitle.trim().length}/120 karakter, minimal 10.</p>
 					</div>
-					<div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
-						<div>
-							<label for="course-cat" class="mb-1 block text-xs font-bold text-slate-700">Kategori <span class="font-medium text-slate-400">(opsional)</span></label>
-							<select id="course-cat" bind:value={cCategory} class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 focus:border-emerald-500 focus:outline-none">
-								<option value="">Pilih…</option>
-								{#each CATEGORIES as cat (cat)}
-									<option value={cat}>{cat}</option>
-								{/each}
-							</select>
+					<div>
+						<span id="course-teacher-label" class="mb-1 block text-xs font-bold text-slate-700">Instruktur <span class="text-red-500" aria-hidden="true">*</span></span>
+						<div class="relative">
+							<button
+								type="button"
+								id="course-teacher"
+								aria-haspopup="true"
+								aria-expanded={cTeacherOpen}
+								aria-labelledby="course-teacher-label"
+								disabled={teachersLoading}
+								onclick={async () => {
+									cTeacherOpen = !cTeacherOpen;
+									if (cTeacherOpen) {
+										await tick();
+										document.getElementById('course-teacher-query')?.focus();
+									}
+								}}
+								class="flex w-full items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-left text-sm transition-colors hover:border-slate-300 focus-visible:outline-2 focus-visible:outline-emerald-600 disabled:opacity-60"
+							>
+								<span class={`min-w-0 truncate ${cTeacherId ? 'text-slate-800' : 'text-slate-400'}`}>{selectedTeacherLabel() || 'Pilih instruktur...'}</span>
+								<i class={`fa-solid fa-chevron-down shrink-0 text-xs text-slate-400 transition-transform ${cTeacherOpen ? 'rotate-180' : ''}`} aria-hidden="true"></i>
+							</button>
+							{#if cTeacherOpen}
+								<button type="button" aria-label="Tutup daftar instruktur" class="fixed inset-0 z-30 cursor-default bg-transparent" onclick={() => (cTeacherOpen = false)}></button>
+								<div class="absolute z-40 mt-1 w-full rounded-xl border border-slate-200 bg-white p-2 shadow-lg">
+									<input id="course-teacher-query" type="search" bind:value={cTeacherQuery} placeholder="Cari instruktur…" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none" />
+									<ul class="mt-2 max-h-56 space-y-0.5 overflow-y-auto" aria-label="Daftar instruktur yang bisa dipilih">
+										{#each filteredTeacherOptions() as t (t.id)}
+											<li>
+												<button
+													type="button"
+													aria-pressed={cTeacherId === String(t.id)}
+													onclick={() => {
+														cTeacherId = String(t.id);
+														cTeacherOpen = false;
+													}}
+													class={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition-colors focus-visible:outline-2 focus-visible:outline-emerald-600 ${cTeacherId === String(t.id) ? 'bg-emerald-50 font-bold text-emerald-800' : 'text-slate-700 hover:bg-slate-50'}`}
+												>
+													<span class="min-w-0 truncate">{t.name}</span>
+													<span class="shrink-0 text-[11px] text-slate-400">{t.email}</span>
+												</button>
+											</li>
+										{:else}
+											<li class="px-2.5 py-2 text-xs text-slate-400">Tidak ada instruktur yang cocok.</li>
+										{/each}
+									</ul>
+								</div>
+							{/if}
 						</div>
-						<div>
-							<label for="course-duration" class="mb-1 block text-xs font-bold text-slate-700">Durasi (bulan) <span class="font-medium text-slate-400">(opsional)</span></label>
-							<input id="course-duration" type="number" min="1" max="36" step="1" bind:value={cDuration} placeholder="cth. 3" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none" />
-						</div>
+						{#if teachersLoading}<p class="mt-1 text-[11px] text-slate-400">Memuat daftar instruktur...</p>{/if}
+						{#if !teachersLoading && teacherOptions.length === 0}<p class="mt-1 text-[11px] font-medium text-slate-400 text-amber-600">Belum ada akun instruktur — undang dulu via Admin &gt; Undangan.</p>{/if}
+					</div>
+					<div>
+						<label for="course-price" class="mb-1 block text-xs font-bold text-slate-700">Harga (Rp)</label>
+						<input id="course-price" type="number" min="0" step="1" bind:value={cPrice} placeholder="cth. 50000" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none" />
+						<p class="mt-1 text-[11px] text-slate-400">0 = gratis.</p>
 					</div>
 					<div>
 						<label for="course-desc" class="mb-1 block text-xs font-bold text-slate-700">Deskripsi <span class="text-red-500" aria-hidden="true">*</span></label>
-						<textarea id="course-desc" rows="3" bind:value={cDescription} placeholder="Deskripsi lengkap kursus…" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 focus:outline-none"></textarea>
-						<p class="mt-1 text-[11px] text-slate-400">{cDescription.trim().length}/5000 karakter (minimal 30).</p>
-					</div>
-					<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-						<div>
-							<label for="course-period" class="mb-1 block text-xs font-bold text-slate-700">Periode <span class="font-medium text-slate-400">(opsional)</span></label>
-							<select id="course-period" bind:value={cPeriod} class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 focus:border-emerald-500 focus:outline-none">
-								{#each PERIODS as p (p.value)}
-									<option value={p.value}>{p.label}</option>
-								{/each}
-							</select>
-						</div>
-						<div>
-							<label for="course-start" class="mb-1 block text-xs font-bold text-slate-700">Bulan mulai <span class="font-medium text-slate-400">(opsional)</span></label>
-							<input id="course-start" type="text" bind:value={cStartMonth} placeholder="cth. Jan 2026" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none" />
-						</div>
-					</div>
-					<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-						<div>
-							<label for="course-price" class="mb-1 block text-xs font-bold text-slate-700">Harga nominal (Rp) <span class="font-medium text-slate-400">(opsional, kosong = gratis)</span></label>
-							<input id="course-price" type="number" min="0" step="1" bind:value={cPrice} placeholder="cth. 0" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none" />
-							<p class="mt-1 text-[11px] text-slate-400">0 = gratis.</p>
-						</div>
-						<div>
-							<label for="course-cover" class="mb-1 block text-xs font-bold text-slate-700">URL sampul (opsional)</label>
-							<input id="course-cover" type="text" bind:value={cCover} placeholder="https://… atau /api/v1/files/…/content" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none" />
-						</div>
-					</div>
-					<div>
-						<span id="course-outcomes-label" class="mb-1 block text-xs font-bold text-slate-700">Capaian pembelajaran <span class="font-medium text-slate-400">(opsional, tiap ≥ 10 karakter)</span></span>
-						<div class="space-y-2" role="group" aria-labelledby="course-outcomes-label">
-							{#each cOutcomes as _, i (i)}
-								<div class="flex gap-2">
-									<input type="text" bind:value={cOutcomes[i]} placeholder={`Capaian ${i + 1}`} aria-label={`Capaian ${i + 1}`} class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none" />
-									<button type="button" onclick={() => { cOutcomes = cOutcomes.filter((__, j) => j !== i); }} disabled={cOutcomes.length <= 1} aria-label={`Hapus capaian ${i + 1}`} class="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-500 hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-40">
-										<i class="fa-solid fa-xmark text-sm" aria-hidden="true"></i>
-									</button>
-								</div>
-							{/each}
-							{#if cOutcomes.length < 20}
-								<button type="button" onclick={() => { cOutcomes = [...cOutcomes, '']; }} class="inline-flex items-center gap-1.5 rounded-xl border border-dashed border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-600 hover:bg-slate-50">
-									<i class="fa-solid fa-plus" aria-hidden="true"></i> Tambah capaian
-								</button>
-							{/if}
-						</div>
-					</div>
-					<div>
-						<span id="course-tools-label" class="mb-1 block text-xs font-bold text-slate-700">Alat/bahan <span class="font-medium text-slate-400">(opsional)</span></span>
-						<div class="space-y-2" role="group" aria-labelledby="course-tools-label">
-							{#each cTools as _, i (i)}
-								<div class="flex gap-2">
-									<input type="text" bind:value={cTools[i]} placeholder={`Alat ${i + 1}`} aria-label={`Alat ${i + 1}`} class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none" />
-									<button type="button" onclick={() => { cTools = cTools.filter((__, j) => j !== i); }} disabled={cTools.length <= 1} aria-label={`Hapus alat ${i + 1}`} class="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-500 hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-40">
-										<i class="fa-solid fa-xmark text-sm" aria-hidden="true"></i>
-									</button>
-								</div>
-							{/each}
-							{#if cTools.length < 20}
-								<button type="button" onclick={() => { cTools = [...cTools, '']; }} class="inline-flex items-center gap-1.5 rounded-xl border border-dashed border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-600 hover:bg-slate-50">
-									<i class="fa-solid fa-plus" aria-hidden="true"></i> Tambah alat
-								</button>
-							{/if}
-						</div>
+						<textarea id="course-desc" rows="3" bind:value={cDescription} placeholder="Jelaskan isi kursus ini dalam beberapa kalimat…" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 focus:outline-none"></textarea>
+						<p class="mt-1 text-[11px] text-slate-400">{cDescription.trim().length}/5000 karakter, minimal 30.</p>
 					</div>
 				</div>
 				<div class="mt-5 flex gap-2">

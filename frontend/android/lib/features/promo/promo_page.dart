@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/app_page_route.dart';
 
 import '../../core/api_client.dart';
 import '../../core/file_url.dart';
@@ -121,7 +122,7 @@ class _PromoPageState extends State<PromoPage> {
                               ),
                               child: InkWell(
                                 onTap: () => Navigator.of(context).push(
-                                  MaterialPageRoute(
+                                  AppPageRoute(
                                     builder: (_) => PromoDetailPage(
                                         api: widget.api, slug: c.slug),
                                   ),
@@ -356,7 +357,7 @@ class _PromoDetailPageState extends State<PromoDetailPage> {
 
   void _open(int courseId) {
     Navigator.of(context).push(
-      MaterialPageRoute(
+      AppPageRoute(
         builder: (_) =>
             CatalogDetailPage(api: widget.api, courseId: courseId),
       ),

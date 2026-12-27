@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import '../../core/app_page_route.dart';
 
 import '../../core/api_client.dart';
 import '../../shared_ui.dart';
 import '../../theme/app_tokens.dart';
+import '../../widgets/status_chip.dart';
 import 'grade_page.dart';
 import 'instructor_api.dart';
 
@@ -101,13 +103,26 @@ class _ReviewQueuePageState extends State<ReviewQueuePage> {
                                       subtitle: Text(
                                           '${t.pending} menunggu · ${t.total} total',
                                           style: AppText.small),
-                                      trailing:
-                                          const Icon(Icons.arrow_forward_ios,
+                                      trailing: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          StatusChip(
+                                            label: '${t.pending} menunggu',
+                                            tone: t.pending > 0
+                                                ? StatusTone.warning
+                                                : StatusTone.success,
+                                          ),
+                                          const SizedBox(
+                                              width: AppSpacing.xs),
+                                          const Icon(
+                                              Icons.arrow_forward_ios,
                                               size: 16,
                                               color: AppColors.muted),
+                                        ],
+                                      ),
                                       onTap: () async {
                                         await Navigator.of(context).push(
-                                          MaterialPageRoute(
+                                          AppPageRoute(
                                             builder: (_) => GradePage(
                                               api: widget.api,
                                               courseId: c.id,

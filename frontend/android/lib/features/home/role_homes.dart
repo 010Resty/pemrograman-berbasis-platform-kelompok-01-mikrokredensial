@@ -3,13 +3,20 @@ import 'package:flutter/material.dart';
 import '../../core/api_client.dart';
 import '../../core/models.dart';
 import '../activity/activity_page.dart';
+import '../admin/admin_courses_hub_page.dart';
 import '../admin/admin_dashboard_page.dart';
 import '../admin/admin_pages.dart';
+import '../admin/admin_payouts_page.dart';
+import '../admin/admin_promo_page.dart';
 import '../admin/admin_reports_page.dart';
+import '../admin/admin_users_hub_page.dart';
 import '../catalog/kursusku_page.dart';
 import '../path/path_catalog_page.dart';
 import '../instructor/inst_certificates_page.dart';
 import '../instructor/instructor_courses_page.dart';
+import '../instructor/instructor_dashboard_page.dart';
+import '../instructor/instructor_promo_page.dart';
+import '../instructor/instructor_revenue_page.dart';
 import '../instructor/review_queue_page.dart';
 import '../profile/profile_page.dart';
 import 'role_home.dart';
@@ -78,7 +85,8 @@ class StudentHome extends StatelessWidget {
   }
 }
 
-/// Beranda instruktur: 3 tab (menu sekunder dikelompokkan di "Lainnya").
+/// Beranda instruktur: 5 tab (Beranda, Kursusku, Penilaian, Sertifikat,
+/// Lainnya). Pendapatan, Ajukan Promo, dan Profil berada di dalam Lainnya.
 class TeacherHome extends StatelessWidget {
   const TeacherHome(
       {super.key,
@@ -102,29 +110,46 @@ class TeacherHome extends StatelessWidget {
         api: api,
         user: user,
         subtitle: 'Portal Instruktur',
+        onOpenTab: goToTab,
+        bellTabIndex: 2,
+        profileTabIndex: 4,
         onLogout: onLogout,
         onLogoutAll: onLogoutAll,
       ),
       tabsBuilder: (goToTab) => [
         BottomNavTab(
+            label: 'Beranda',
+            icon: Icons.dashboard_outlined,
+            page: InstructorDashboardPage(
+                api: api, user: user, onOpenTab: goToTab)),
+        BottomNavTab(
             label: 'Kursusku',
-            icon: Icons.book,
+            icon: Icons.menu_book_outlined,
             page: InstructorCoursesPage(api: api, showAppBar: false)),
         BottomNavTab(
             label: 'Penilaian',
-            icon: Icons.fact_check,
+            icon: Icons.fact_check_outlined,
             page: ReviewQueuePage(api: api, showAppBar: false)),
         BottomNavTab(
+            label: 'Sertifikat',
+            icon: Icons.workspace_premium_outlined,
+            page: InstCertificatesPage(api: api, showAppBar: false)),
+        BottomNavTab(
           label: 'Lainnya',
-          icon: Icons.more_horiz,
+          icon: Icons.grid_view_outlined,
           page: MoreMenuPage(title: 'Lainnya', entries: [
             MoreMenuEntry(
-                icon: Icons.verified,
-                title: 'Sertifikat',
-                desc: 'Ringkasan, riwayat, dan pencabutan.',
-                page: InstCertificatesPage(api: api)),
+                icon: Icons.payments_outlined,
+                title: 'Pendapatan',
+                desc: 'Total pendapatan, penarikan, dan riwayat.',
+                page: InstructorRevenuePage(api: api)),
             MoreMenuEntry(
-                icon: Icons.person,
+                icon: Icons.local_offer_outlined,
+                title: 'Ajukan Promo',
+                desc: 'Ajukan kursus Anda ke kampanye promo.',
+                page: InstructorPromoPage(api: api)),
+            MoreMenuEntry(
+                icon: Icons.person_outline,
                 title: 'Profil Saya',
                 desc: 'Lihat dan ubah data diri.',
                 page: ProfilePage(
@@ -138,7 +163,8 @@ class TeacherHome extends StatelessWidget {
   }
 }
 
-/// Beranda admin: 4 tab (menu sekunder dikelompokkan di "Lainnya").
+/// Beranda admin: 5 tab operasional (Beranda, Kursus, Pengguna,
+/// Pembayaran, Lainnya berisi Laporan/Voucher/Promo/Bagi Hasil/Profil).
 class AdminHome extends StatelessWidget {
   const AdminHome(
       {super.key,
@@ -162,33 +188,56 @@ class AdminHome extends StatelessWidget {
         api: api,
         user: user,
         subtitle: 'Portal Admin',
+        onOpenTab: goToTab,
+        bellTabIndex: 3,
+        profileTabIndex: 4,
         onLogout: onLogout,
         onLogoutAll: onLogoutAll,
       ),
       tabsBuilder: (goToTab) => [
         BottomNavTab(
-            label: 'Dasbor',
-            icon: Icons.dashboard,
-            page: AdminDashboardPage(api: api, showAppBar: false)),
+            label: 'Beranda',
+            icon: Icons.dashboard_outlined,
+            page: AdminDashboardPage(
+                api: api, showAppBar: false, onOpenTab: goToTab)),
         BottomNavTab(
-            label: 'Laporan',
-            icon: Icons.bar_chart_outlined,
-            page: AdminReportsPage(api: api, showAppBar: false)),
+            label: 'Kursus',
+            icon: Icons.menu_book_outlined,
+            page: AdminCoursesHubPage(api: api, showAppBar: false)),
         BottomNavTab(
-            label: 'Verifikasi',
-            icon: Icons.payments,
+            label: 'Pengguna',
+            icon: Icons.people_outline,
+            page: AdminUsersHubPage(api: api, showAppBar: false)),
+        BottomNavTab(
+            label: 'Pembayaran',
+            icon: Icons.payments_outlined,
             page: AdminPaymentsPage(api: api, showAppBar: false)),
         BottomNavTab(
           label: 'Lainnya',
-          icon: Icons.more_horiz,
+          icon: Icons.grid_view_outlined,
           page: MoreMenuPage(title: 'Lainnya', entries: [
             MoreMenuEntry(
-                icon: Icons.mail_outline,
-                title: 'Undangan instruktur',
-                desc: 'Buat dan pantau undangan.',
-                page: AdminInvitationsPage(api: api)),
+                icon: Icons.bar_chart_outlined,
+                title: 'Laporan',
+                desc: 'Ringkasan, tren, dan laporan per kursus.',
+                page: AdminReportsPage(api: api)),
             MoreMenuEntry(
-                icon: Icons.person,
+                icon: Icons.confirmation_number_outlined,
+                title: 'Voucher',
+                desc: 'Buat dan kelola voucher kursus.',
+                page: AdminVouchersPage(api: api)),
+            MoreMenuEntry(
+                icon: Icons.local_offer_outlined,
+                title: 'Promo',
+                desc: 'Kampanye promo dan pengajuan instruktur.',
+                page: AdminPromoPage(api: api)),
+            MoreMenuEntry(
+                icon: Icons.handshake_outlined,
+                title: 'Bagi Hasil',
+                desc: 'Persentase, minimal penarikan, antrean payout.',
+                page: AdminPayoutsPage(api: api)),
+            MoreMenuEntry(
+                icon: Icons.person_outline,
                 title: 'Profil Saya',
                 desc: 'Lihat dan ubah data diri.',
                 page: ProfilePage(

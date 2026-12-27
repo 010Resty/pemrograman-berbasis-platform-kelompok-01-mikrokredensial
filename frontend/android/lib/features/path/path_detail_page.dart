@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/app_page_route.dart';
 
 import '../../core/api_client.dart';
 import '../../core/file_url.dart';
@@ -177,7 +178,7 @@ class _PathDetailPageState extends State<PathDetailPage> {
 
   Future<void> _openBuy() async {
     await Navigator.of(context).push(
-      MaterialPageRoute(
+      AppPageRoute(
         builder: (_) => PathPaymentPage(
           api: widget.api,
           pathId: widget.pathId,
@@ -333,7 +334,7 @@ class _PathDetailPageState extends State<PathDetailPage> {
 
   Future<void> _openCourse(int courseId) async {
     await Navigator.of(context).push(
-      MaterialPageRoute(
+      AppPageRoute(
         builder: (_) => CourseDetailPage(
           api: widget.api,
           courseId: courseId,
@@ -491,6 +492,7 @@ class _PathDetailPageState extends State<PathDetailPage> {
                       PathRoadmapView(
                         layers: computePathLayers(
                             detail.nodes, detail.edges),
+                        edges: detail.edges,
                         courseTitleOf: _titleOf,
                         stateOf: _stateOf,
                         selectedCourseId: _selectedCourseId,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/app_page_route.dart';
 
 import '../../core/api_client.dart';
 import '../../core/file_url.dart';
@@ -222,7 +223,7 @@ class _StudentDashboardState extends State<StudentDashboard> {
 
   void _push(Widget page) {
     Navigator.of(context)
-        .push(MaterialPageRoute(builder: (_) => page));
+        .push(AppPageRoute(builder: (_) => page));
   }
 
   /// Buka tab bila tersedia, sonst dorong sebagai halaman baru.

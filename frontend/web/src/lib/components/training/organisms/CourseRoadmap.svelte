@@ -318,38 +318,34 @@
 							{@const to = nodeMap.get(connection[1])}
 							{#if from && to}
 								{@const x1 = from.x + ROADMAP_NODE_W / 2}
-								{@const y1 = from.y + ROADMAP_NODE_H / 2}
+								{@const y1 = from.y + ROADMAP_NODE_H}
 								{@const x2 = to.x + ROADMAP_NODE_W / 2}
-								{@const y2 = to.y + ROADMAP_NODE_H / 2}
-								{@const mx = (x1 + x2) / 2}
+								{@const y2 = to.y}
+								{@const bow = 14}
 								{@const my = (y1 + y2) / 2}
+								{@const flow = `M ${x1} ${y1} C ${x1 + bow} ${my}, ${x2 + bow} ${my}, ${x2} ${y2}`}
+								{@const mx = (x1 + x2) / 2 + bow * 0.75}
 								{@const dot = roadmapHue(to.mi ?? 0).from}
-								<!-- Halo putih agar garis tetap terbaca di atas dot-grid -->
-								<line
-									{x1}
-									{y1}
-									{x2}
-									{y2}
+								<!-- Kurva Bezier halus melengkung lembut (selaras `curves` di training.ts), bukan garis lurus kaku. Halo putih agar tetap terbaca di atas dot-grid. -->
+								<path
+									d={flow}
+									fill="none"
 									stroke="#ffffff"
 									stroke-width="10"
 									stroke-linecap="round"
 									opacity="0.9"
 								/>
-								<line
-									{x1}
-									{y1}
-									{x2}
-									{y2}
+								<path
+									d={flow}
+									fill="none"
 									stroke="#2563eb"
 									stroke-width="4.5"
 									stroke-linecap="round"
 								/>
-								<line
+								<path
 									class="roadmap-spine"
-									{x1}
-									{y1}
-									{x2}
-									{y2}
+									d={flow}
+									fill="none"
 									stroke="url(#rm-spine-user)"
 									stroke-width="4"
 									stroke-linecap="round"

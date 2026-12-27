@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import '../../core/app_page_route.dart';
 
 import '../../core/models.dart';
+import '../../theme/app_tokens.dart';
 
 /// Satu tab navigasi bawah: label + ikon + halaman root-nya.
 /// Jumlah tab dibatasi 2–5 agar tetap ringkas di layar kecil.
@@ -69,20 +71,36 @@ class RoleBottomNavScaffold extends StatefulWidget {
   State<RoleBottomNavScaffold> createState() => _RoleBottomNavScaffoldState();
 }
 
-class _RoleBottomNavScaffoldState extends State<RoleBottomNavScaffold> {
+class _RoleBottomNavScaffoldState extends State<RoleBottomNavScaffold>
+    with SingleTickerProviderStateMixin {
   int _index = 0;
   late final List<BottomNavTab> _tabs;
   Widget? _header;
 
-  void _goToTab(int i) {
-    if (i >= 0 && i < _tabs.length) {
-      setState(() => _index = i);
+  /// Fade+geser halus saat ganti tab (tetap dalam IndexedStack yang sama,
+  /// sehingga state tiap tab tidak ter-reset). Mati bila reduced-motion.
+  late final AnimationController _tabFade;
+
+  void _selectTab(int i) {
+    if (i < 0 || i >= _tabs.length || i == _index) {
+      if (i >= 0 && i < _tabs.length) setState(() => _index = i);
+      return;
+    }
+    setState(() => _index = i);
+    if (!MediaQuery.of(context).disableAnimations) {
+      _tabFade.forward(from: 0);
     }
   }
+
+  void _goToTab(int i) => _selectTab(i);
 
   @override
   void initState() {
     super.initState();
+    _tabFade = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 180),
+    )..value = 1.0;
     // Di-resolve sekali agar instance halaman tiap tab tetap sama
     // (IndexedStack menjaga state: posisi scroll, dsb.).
     final builder = widget.tabsBuilder;
@@ -92,6 +110,12 @@ class _RoleBottomNavScaffoldState extends State<RoleBottomNavScaffold> {
       // Header butuh goToTab — resolve sekali seperti tabs.
       _header = hb(_goToTab);
     }
+  }
+
+  @override
+  void dispose() {
+    _tabFade.dispose();
+    super.dispose();
   }
 
   Future<void> _confirmLogout() async {
@@ -178,9 +202,27 @@ class _RoleBottomNavScaffoldState extends State<RoleBottomNavScaffold> {
                 _header ??
                 _UserHeader(user: widget.user, onLogout: _confirmLogout),
             Expanded(
-              child: IndexedStack(
-                index: _index,
-                children: [for (final t in _tabs) t.page],
+              child: AnimatedBuilder(
+                animation: _tabFade,
+                builder: (context, child) {
+                  final t = CurvedAnimation(
+                    parent: _tabFade,
+                    curve: Curves.easeOut,
+                  ).value;
+                  final reduced =
+                      MediaQuery.of(context).disableAnimations;
+                  return Opacity(
+                    opacity: reduced ? 1.0 : (0.55 + 0.45 * t),
+                    child: Transform.translate(
+                      offset: Offset(0, reduced ? 0 : (1 - t) * 6),
+                      child: child,
+                    ),
+                  );
+                },
+                child: IndexedStack(
+                  index: _index,
+                  children: [for (final t in _tabs) t.page],
+                ),
               ),
             ),
           ],
@@ -203,7 +245,7 @@ class _RoleBottomNavScaffoldState extends State<RoleBottomNavScaffold> {
         ),
         child: NavigationBar(
           selectedIndex: _index,
-          onDestinationSelected: (i) => setState(() => _index = i),
+          onDestinationSelected: _selectTab,
           destinations: [
             for (final t in _tabs)
               NavigationDestination(icon: Icon(t.icon), label: t.label),
@@ -263,34 +305,34 @@ class MoreMenuPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(title)),
       body: ListView(
-        padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + bottom),
+        padding: EdgeInsets.fromLTRB(
+            AppSpacing.md, AppSpacing.md, AppSpacing.md, AppSpacing.md + bottom),
         children: [
           for (final e in entries) ...[
             Card(
+              margin: EdgeInsets.zero,
               child: ListTile(
                 contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 16, vertical: 4),
+                    horizontal: AppSpacing.lg, vertical: AppSpacing.xs),
                 leading: Container(
-                  width: 40,
-                  height: 40,
+                  width: 44,
+                  height: 44,
                   decoration: BoxDecoration(
-                    color: const Color(0xFF004AC6).withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(10),
+                    color: AppColors.primarySoft,
+                    borderRadius: BorderRadius.circular(AppRadius.md),
                   ),
-                  child: Icon(e.icon,
-                      size: 20, color: const Color(0xFF004AC6)),
+                  child: Icon(e.icon, size: 22, color: AppColors.primary),
                 ),
                 title: Text(e.title,
-                    style:
-                        const TextStyle(fontWeight: FontWeight.w700)),
-                subtitle: Text(e.desc),
-                trailing:
-                    const Icon(Icons.arrow_forward_ios, size: 16),
+                    style: const TextStyle(fontWeight: FontWeight.w700)),
+                subtitle: Text(e.desc, style: AppText.small),
+                trailing: const Icon(Icons.arrow_forward_ios,
+                    size: 16, color: AppColors.muted),
                 onTap: () => Navigator.of(context)
-                    .push(MaterialPageRoute(builder: (_) => e.page)),
+                    .push(AppPageRoute(builder: (_) => e.page)),
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.sm),
           ],
         ],
       ),

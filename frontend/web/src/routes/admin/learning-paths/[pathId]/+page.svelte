@@ -1,7 +1,6 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { page } from '$app/state';
-	import PageHeader from '$lib/components/ui/PageHeader.svelte';
 	import Breadcrumb from '$lib/components/ui/Breadcrumb.svelte';
 	import WarningModal from '$lib/components/WarningModal.svelte';
 	import {
@@ -15,8 +14,7 @@
 		patchPath,
 		patchPathNode,
 		publishPath,
-
-
+		removePathEdge,
 		removePathNode,
 
 		type PathEdge,
@@ -25,13 +23,13 @@
 		type PathOption,
 		type PathSummary,
 	} from '$lib/api/learning-paths';
-	import { assignCourseInstructor, fetchAdminCourses, fetchAdminUsers, unassignCourseInstructor, type AdminUser } from '$lib/api/admin';
+	import { assignCourseInstructor, fetchAdminCourses, fetchAdminUsers, type AdminUser } from '$lib/api/admin';
 	import { createCourse, fetchCourseDetail, updateCourse, type BackendCourse } from '$lib/api/courses';
 	import PathLegend from '$lib/components/learning-path/PathLegend.svelte';
 	import PathRoadmap from '$lib/components/learning-path/PathRoadmap.svelte';
 	import PathNodeCard from '$lib/components/learning-path/PathNodeCard.svelte';
 	import PathPreview from '$lib/components/learning-path/PathPreview.svelte';
-	import { brightNodeBoxClasses } from '$lib/components/learning-path/pathUi';
+	import { adminNodeBoxClasses, adminRoleChipClasses, adminRoleLabel } from '$lib/components/learning-path/pathUi';
 	import { computeLayers, nodeRoleOf, reachableNodeIds } from '$lib/components/learning-path/pathLayout';
 	import type { PathPreviewDetails, PathNodeRole } from '$lib/components/learning-path/types';
 	import { toast } from '$lib/stores/toast.svelte';
@@ -50,10 +48,18 @@
 	let loadError = $state('');
 	let acting = $state<string | null>(null);
 
-	// Node terpilih di peta — menampilkan 3 tombol ikon (Tambah/Edit/Hapus).
+	// Node terpilih di peta — menampilkan bar aksi melayang + panel konfigurasi samping.
 	let selectedNodeId = $state<number | null>(null);
-	let showEditModal = $state(false);
 	let showAddModal = $state(false);
+	// Menu "lainnya" di header builder (metadata path / arsipkan / pulihkan).
+	let showMoreMenu = $state(false);
+	// Panel samping ditutup eksplisit (tombol X) — muncul lagi saat node dipilih.
+	let panelDismissed = $state(false);
+	// Kanvas dalam mode layar penuh (tombol Pas) — hanya kanvas editing yang tampak.
+	let isCanvasFullscreen = $state(false);
+	// Zoom kanvas peta (1 = 100%).
+	let zoom = $state(1);
+	let canvasEl = $state<HTMLDivElement | null>(null);
 	// Form tambah: buat Course baru (nama + instruktur + deskripsi) atau pasang Course yang ada.
 	let addMode = $state<'create' | 'select'>('create');
 	let cTitle = $state('');
@@ -64,6 +70,9 @@
 	let addStep = $state<'intent' | 'form'>('form');
 	let teacherOptions = $state<AdminUser[]>([]);
 	let teachersLoading = $state(false);
+	// Dropdown pencarian instruktur (form kursus baru di modal tambah).
+	let addTeacherQuery = $state('');
+	let addTeacherOpen = $state(false);
 	let aKind = $state('requires');
 	let aDep = $state('ALL');
 	let mergeSources = $state<number[]>([]);
@@ -73,20 +82,18 @@
 	let gSplitter = $state('');
 	/** Pemisah yang disarankan per grup (diingat saat grup dibuat dari node). */
 	let groupSplitterHint = $state(new Map<number, number>());
-	// Form ubah: isi node + isi Course (judul, deskripsi, harga, instruktur).
-	let editKey = $state('');
+	// Form ubah (panel konfigurasi): isi node + isi Course (judul, deskripsi, harga).
 	let editRequired = $state(true);
 	let editStart = $state(false);
 	let editTitle = $state('');
 	let editDesc = $state('');
 	let editPrice = $state('0');
 	let editPosition = $state('0');
-	let editTeacherEmail = $state('');
 	let editError = $state('');
-	let teacherBusy = $state<number | 'assign' | null>(null);
 
-	// Pilih Course yang ada: cari di daftar lalu pasang sebagai node.
+	// Pilih Course yang ada: cari di dalam dropdown kursus lalu pasang sebagai node.
 	let selQuery = $state('');
+	let selOpen = $state(false);
 	let selCourseId = $state('');
 	let selTeacherId = $state('');
 	let selDetail = $state<BackendCourse | null>(null);
@@ -178,8 +185,55 @@
 	}
 
 	function nodeBoxClasses(n: PathNode): string {
-		return brightNodeBoxClasses(nodeRole(n));
+		return adminNodeBoxClasses(nodeRole(n));
 	}
+
+	/** Label peran node untuk chip kartu & badge panel. */
+	function roleLabelOf(n: PathNode): string {
+		return adminRoleLabel(nodeRole(n), n.isRequired);
+	}
+
+	function roleChipClassesOf(n: PathNode): string {
+		return adminRoleChipClasses(nodeRole(n));
+	}
+
+	/** Kode urut kecil ala mockup ("01", "02", ...) mengikuti urutan lapisan peta. */
+	function nodeCode(n: PathNode): string {
+		const flat = layers().flat();
+		const idx = flat.findIndex((x) => x.id === n.id);
+		return String(idx >= 0 ? idx + 1 : n.id).padStart(2, '0');
+	}
+
+	/** Ikon + label status publish kursus untuk sudut kartu node. */
+	function courseStatusIcon(courseId: number): { icon: string; classes: string; label: string } {
+		const s = courseById.get(courseId)?.status;
+		if (s === 'published') return { icon: 'fa-circle-check', classes: 'text-emerald-500', label: 'Kursus published' };
+		if (s === 'draft') return { icon: 'fa-clock', classes: 'text-amber-500', label: 'Kursus masih draft' };
+		if (s === 'archived') return { icon: 'fa-box-archive', classes: 'text-slate-400', label: 'Kursus diarsipkan' };
+		return { icon: 'fa-circle-question', classes: 'text-slate-300', label: 'Status kursus tak diketahui' };
+	}
+
+	/** Teks footer kartu: nama instruktur tunggal kursus. */
+	function nodeMeta(n: PathNode): string {
+		return teacherLabel(n.courseId);
+	}
+
+	/** Prasyarat masuk satu node (untuk panel konfigurasi, read-only; label = nama kursus). */
+	function incomingOf(n: PathNode): Array<{ fromLabel: string; kind: string; dependency: string }> {
+		return (incomingByNode().get(n.id) ?? []).map((e) => {
+			const peer = nodeById.get(e.fromNodeId);
+			return {
+				fromLabel: peer ? courseTitle(peer.courseId) : `Kursus #${e.fromNodeId}`,
+				kind: e.kind,
+				dependency: e.dependency ?? 'ALL'
+			};
+		});
+	}
+
+	/** Hitungan ringkas untuk footer builder: total node · grup cabang · titik gabung. */
+	const mergeNodeCount = $derived(() =>
+		nodes.filter((n) => (incomingByNode().get(n.id) ?? []).some((e) => e.kind === 'converge')).length
+	);
 
 	/** Data tampil satu node versi peserta (untuk komponen pratinjau). */
 	function previewDetails(n: PathNode): PathPreviewDetails {
@@ -201,28 +255,11 @@
 	const layers = $derived(() => computeLayers(nodes, edges));
 
 	/**
-	 * Keterangan satu lapisan (gaya roadmap.sh: "pick one" / gabungan).
-	 * Cabang = beberapa node satu tahap berbagi satu node pemisah.
+	 * Keterangan satu lapisan: hanya titik gabung yang diberi catatan.
+	 * Cabang sengaja tanpa catatan di atas lapisannya.
 	 * Gabung = satu node menerima beberapa edge converge.
 	 */
 	function layerNote(layer: PathNode[]): { icon: string; text: string; classes: string } | null {
-		if (layer.length > 1) {
-			const fromSets = layer.map(
-				(n) => new Set((incomingByNode().get(n.id) ?? []).map((e) => e.fromNodeId))
-			);
-			const common = [...fromSets[0]].filter((id) => fromSets.every((s) => s.has(id)));
-			const kinds = new Set(layer.flatMap((n) => (incomingByNode().get(n.id) ?? []).map((e) => e.kind)));
-			if (common.length === 1 && kinds.has('branch')) {
-				const fromNode = nodeById.get(common[0]!);
-				const opt = options.find((o) => o.fromNodeId === common[0] && layer.some((n) => n.id === o.entryNodeId));
-				const grp = groups.find((g) => g.id === opt?.groupId);
-				return {
-					icon: 'fa-code-branch',
-					text: `Titik pilihan${grp ? ` “${grp.title}”` : ''} setelah “${fromNode?.nodeKey ?? ''}” — peserta boleh pilih lebih dari satu`,
-					classes: 'border-violet-200 bg-violet-50 text-violet-700'
-				};
-			}
-		}
 		if (layer.length === 1) {
 			const conv = (incomingByNode().get(layer[0].id) ?? []).filter((e) => e.kind === 'converge');
 			if (conv.length > 0) {
@@ -231,8 +268,8 @@
 					icon: 'fa-arrow-right-to-bracket',
 					text:
 						dep === 'ANY'
-							? `Titik gabung di “${layer[0].nodeKey}” — cukup SALAH SATU cabang selesai`
-							: `Titik gabung di “${layer[0].nodeKey}” — wajib SEMUA cabang yang dipilih selesai`,
+							? `Titik gabung di “${courseTitle(layer[0].courseId)}” — cukup SALAH SATU cabang selesai`
+							: `Titik gabung di “${courseTitle(layer[0].courseId)}” — wajib SEMUA cabang yang dipilih selesai`,
 					classes: 'border-amber-200 bg-amber-50 text-amber-700'
 				};
 			}
@@ -260,7 +297,7 @@
 		return [
 			{ ok: hasNodes, label: 'Minimal 1 Course dalam Path', detail: `${nodes.length} node` },
 			{ ok: hasStart, label: 'Minimal 1 node awal (START)', detail: hasStart ? 'ada' : 'belum ada — tandai satu node sebagai awal' },
-			{ ok: noOrphan, label: 'Semua node terjangkau dari awal', detail: noOrphan ? 'tidak ada orphan' : `${orphanNodes().length} orphan: ${orphanNodes().map((n) => n.nodeKey).join(', ')}` },
+			{ ok: noOrphan, label: 'Semua node terjangkau dari awal', detail: noOrphan ? 'tidak ada orphan' : `${orphanNodes().length} orphan: ${orphanNodes().map((n) => courseTitle(n.courseId)).join(', ')}` },
 			{
 				ok: coursesPublished,
 				label: 'Semua Course berstatus published',
@@ -279,10 +316,10 @@
 						? 'semua Course sudah ada instrukturnya'
 						: [
 								missingTeacher.length > 0
-									? `belum ada instruktur: ${missingTeacher.map((n) => n.nodeKey).join(', ')} — tetapkan dulu sebelum publish`
+									? `belum ada instruktur: ${missingTeacher.map((n) => courseTitle(n.courseId)).join(', ')} — tetapkan lewat Admin > Kursus sebelum publish`
 									: '',
 								multiTeacher.length > 0
-									? `kelebihan instruktur: ${multiTeacher.map((n) => n.nodeKey).join(', ')} — pilih satu saja`
+									? `kelebihan instruktur: ${multiTeacher.map((n) => courseTitle(n.courseId)).join(', ')} — sisakan satu lewat Admin > Kursus`
 									: ''
 							]
 								.filter(Boolean)
@@ -349,27 +386,122 @@
 
 	onMount(load);
 
-	function openPanel(nodeId: number) {
-		selectedNodeId = selectedNodeId === nodeId ? null : nodeId;
-		showEditModal = false;
-		showAddModal = false;
+	function handleFullscreenChange() {
+		isCanvasFullscreen = Boolean(canvasEl && document.fullscreenElement === canvasEl);
 	}
 
+	onMount(() => {
+		document.addEventListener('fullscreenchange', handleFullscreenChange);
+		return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
+	});
+
+	function openPanel(nodeId: number) {
+		selectedNodeId = selectedNodeId === nodeId ? null : nodeId;
+		showAddModal = false;
+		if (selectedNodeId !== null) {
+			panelDismissed = false;
+			const n = nodeById.get(selectedNodeId);
+			if (n) initEditFields(n);
+		}
+	}
 
 	function closePanel() {
 		selectedNodeId = null;
-		showEditModal = false;
 		showAddModal = false;
+		panelDismissed = true;
 	}
 
 	function handlePanelKeydown(e: KeyboardEvent) {
 		if (e.key !== 'Escape' || showDeleteNode) return;
-		if (showEditModal || showAddModal) {
-			showEditModal = false;
+		if (showMoreMenu) {
+			showMoreMenu = false;
+			return;
+		}
+		if (selOpen) {
+			selOpen = false;
+			return;
+		}
+		if (addTeacherOpen) {
+			addTeacherOpen = false;
+			return;
+		}
+		if (showAddModal || showEditInfo) {
 			showAddModal = false;
+			showEditInfo = false;
 			return;
 		}
 		closePanel();
+	}
+
+	/** Mode pratinjau ala peserta: sembunyikan panel + lepas pilihan node. */
+	function togglePreview() {
+		showPreview = !showPreview;
+		if (showPreview) {
+			selectedNodeId = null;
+			showMoreMenu = false;
+		}
+	}
+
+	function stepZoom(delta: number) {
+		zoom = Math.min(1.4, Math.max(0.6, Math.round((zoom + delta) * 100) / 100));
+	}
+
+	function resetZoom() {
+		zoom = 1;
+	}
+
+	function zoomToFit() {
+		const el = canvasEl;
+		if (!el) return;
+		// scrollWidth terpengaruh CSS zoom aktif — kembalikan ke lebar layout murni.
+		const content = el.scrollWidth / (zoom || 1);
+		if (!content || !el.clientWidth) {
+			zoom = 0.85;
+			return;
+		}
+		zoom = Math.min(1, Math.max(0.6, Math.round(((el.clientWidth - 32) / content) * 100) / 100));
+	}
+
+	/**
+	 * Tombol Pas: kanvas editing menjadi layar penuh (hanya kanvas yang tampak),
+	 * lalu zoom disesuaikan dengan lebar layar penuh. Klik lagi / Esc / tombol
+	 * keluar di dalam kanvas mengembalikan tampilan normal.
+	 */
+	async function toggleCanvasFullscreen() {
+		if (document.fullscreenElement) {
+			await exitCanvasFullscreen();
+			return;
+		}
+		const el = canvasEl;
+		if (!el) return;
+		try {
+			await el.requestFullscreen();
+		} catch {
+			return;
+		}
+		await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
+		zoomToFit();
+	}
+
+	async function exitCanvasFullscreen() {
+		if (!document.fullscreenElement) return;
+		try {
+			await document.exitFullscreen();
+		} catch {
+			// Browser menolak keluar duluan — status disinkronkan via fullscreenchange.
+		}
+	}
+
+	/** Gulir ke panel konfigurasi (tombol edit di bar melayang node / di HP panel ada di bawah kanvas). */
+	function focusPanel() {
+		const scrollToPanel = () =>
+			document.getElementById('node-config-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+		// Panel berada di luar elemen layar penuh — keluar dulu bila sedang fullscreen.
+		if (document.fullscreenElement) {
+			void exitCanvasFullscreen().then(() => setTimeout(scrollToPanel, 60));
+			return;
+		}
+		scrollToPanel();
 	}
 
 	function openAddModal(first = false) {
@@ -377,8 +509,11 @@
 		addMode = 'create';
 		cTitle = '';
 		cTeacherId = '';
+		addTeacherQuery = '';
+		addTeacherOpen = false;
 		cDescription = '';
 		selQuery = '';
+		selOpen = false;
 		selCourseId = '';
 		selTeacherId = '';
 		selDetail = null;
@@ -392,6 +527,20 @@
 		addStep = nodes.length > 0 ? 'intent' : 'form';
 		showAddModal = true;
 		ensureTeacherOptions();
+	}
+
+	/** Instruktur terfilter kata kunci dropdown (nama/email). */
+	function filteredTeacherOptions(): AdminUser[] {
+		const q = addTeacherQuery.trim().toLowerCase();
+		if (!q) return teacherOptions;
+		return teacherOptions.filter(
+			(t) => t.name.toLowerCase().includes(q) || t.email.toLowerCase().includes(q)
+		);
+	}
+
+	function selectedTeacherLabel(): string {
+		const t = teacherOptions.find((x) => String(x.id) === cTeacherId);
+		return t ? `${t.name} — ${t.email}` : '';
 	}
 
 	function ensureTeacherOptions() {
@@ -418,8 +567,11 @@
 		cPrice = '0';
 		cTitle = '';
 		cTeacherId = '';
+		addTeacherQuery = '';
+		addTeacherOpen = false;
 		cDescription = '';
 		selQuery = '';
+		selOpen = false;
 		selCourseId = '';
 		selTeacherId = '';
 		selDetail = null;
@@ -470,10 +622,8 @@
 			selLoading = false;
 		}
 	}
-	function openEditModal() {
-		const n = selectedNodeId !== null ? nodeById.get(selectedNodeId) : undefined;
-		if (!n) return;
-		editKey = n.nodeKey;
+	/** Isi form panel konfigurasi dari node yang dipilih. */
+	function initEditFields(n: PathNode) {
 		editRequired = n.isRequired;
 		editStart = n.isStart;
 		editTitle = courseTitle(n.courseId);
@@ -481,9 +631,7 @@
 		editDesc = c?.description ?? '';
 		editPrice = String(c?.priceNominal ?? 0);
 		editPosition = String(n.position ?? 0);
-		editTeacherEmail = '';
 		editError = '';
-		showEditModal = true;
 	}
 
 	async function handleEditNode() {
@@ -492,10 +640,6 @@
 		if (id === null) return;
 		const n = nodeById.get(id);
 		if (!n) return;
-		if (!editKey.trim()) {
-			editError = 'Nama pendek tidak boleh kosong.';
-			return;
-		}
 		if (editTitle.trim().length < 10) {
 			editError = 'Nama kursus minimal 10 karakter.';
 			return;
@@ -516,8 +660,7 @@
 		}
 		acting = 'edit-node';
 		try {
-			const nodePatch: { nodeKey?: string; isStart?: boolean; isRequired?: boolean; position?: number } = {};
-			if (editKey.trim() !== n.nodeKey) nodePatch.nodeKey = editKey.trim();
+			const nodePatch: { isStart?: boolean; isRequired?: boolean; position?: number } = {};
 			if (editStart !== n.isStart) nodePatch.isStart = editStart;
 			if (editRequired !== n.isRequired) nodePatch.isRequired = editRequired;
 			if (ePosNum !== (n.position ?? 0)) nodePatch.position = ePosNum;
@@ -528,8 +671,7 @@
 			if (c && editDesc.trim() !== ((c.description ?? '') as string)) coursePatch.description = editDesc.trim();
 			if (c && ePriceNum !== (c.priceNominal ?? 0)) coursePatch.priceNominal = ePriceNum;
 			if (Object.keys(coursePatch).length > 0) await updateCourse(n.courseId, coursePatch);
-			toast.success(`Node “${n.nodeKey}” diperbarui.`);
-			showEditModal = false;
+			toast.success(`Kursus “${editTitle.trim()}” diperbarui.`);
 			await load(true);
 		} catch (e) {
 			editError = e instanceof Error ? e.message : 'Gagal menyimpan perubahan.';
@@ -615,7 +757,8 @@
 			return;
 		}
 		if (aKind === 'branch') {
-			const fromKey = nodes.find((n) => n.id === fromId)?.nodeKey ?? 'node';
+			const fromNode = nodes.find((n) => n.id === fromId);
+			const fromKey = fromNode?.nodeKey ?? 'node';
 			const baseKey = `pilihan-${fromKey}`
 				.toLowerCase()
 				.replace(/[^a-z0-9]+/g, '-')
@@ -624,7 +767,10 @@
 			let key = baseKey;
 			let suffix = 2;
 			while (groups.some((g) => g.key === key)) key = `${baseKey}-${suffix++}`;
-			const g = await createBranchGroup(pathId, { key, title: `Pilihan setelah ${fromKey}` });
+			const g = await createBranchGroup(pathId, {
+				key,
+				title: `Pilihan setelah ${fromNode ? courseTitle(fromNode.courseId) : fromKey}`
+			});
 			await addPathEdge(pathId, {
 				fromNodeId: fromId,
 				toNodeId: newNodeId,
@@ -639,12 +785,27 @@
 			});
 			return;
 		}
+		// Lanjutan biasa MENYISIP ke rantai yang sudah ada: bila node asal
+		// sudah punya anak requires, anak itu disambung ulang melewati
+		// node baru (asal -> baru -> anak lama -> ...), bukan bercabang.
+		const existingChildren = edges.filter(
+			(e) => e.fromNodeId === fromId && e.kind === 'requires' && e.toNodeId !== newNodeId
+		);
 		await addPathEdge(pathId, {
 			fromNodeId: fromId,
 			toNodeId: newNodeId,
-			kind: aKind,
+			kind: 'requires',
 			dependency: aDep
 		});
+		for (const e of existingChildren) {
+			await addPathEdge(pathId, {
+				fromNodeId: newNodeId,
+				toNodeId: e.toNodeId,
+				kind: 'requires',
+				dependency: e.dependency
+			});
+			await removePathEdge(pathId, e.id);
+		}
 	}
 
 	async function handleAddCourse() {
@@ -694,7 +855,7 @@
 			if (!isFirstNode) {
 				await connectNewNode(node.id, fromId!, cTitle.trim());
 			}
-			toast.success(`Kursus "${created.title}" dibuat dan dipasang sebagai node "${nodeKey}".`);
+			toast.success(`Kursus "${created.title}" dibuat dan dipasang ke peta.`);
 			showAddModal = false;
 			await load(true);
 			await refreshTeachers([created.id]);
@@ -755,8 +916,8 @@
 			const installedCount = (teacherMap.get(courseId) ?? []).length;
 			toast.success(
 				installedCount > 1
-					? `Kursus “${picked?.title ?? courseId}” dipasang sebagai node “${nodeKey}” — kursus ini punya lebih dari satu instruktur, pilih satu saja lewat Ubah sebelum publish.`
-					: `Kursus “${picked?.title ?? courseId}” dipasang sebagai node “${nodeKey}”.`
+					? `Kursus “${picked?.title ?? courseId}” dipasang ke peta — kursus ini punya lebih dari satu instruktur, sisakan satu lewat Admin > Kursus sebelum publish.`
+					: `Kursus “${picked?.title ?? courseId}” dipasang ke peta.`
 			);
 			showAddModal = false;
 			await load(true);
@@ -871,42 +1032,6 @@
 		}
 	}
 
-	async function handleAssignTeacher(courseId: number) {
-		editError = '';
-		if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(editTeacherEmail.trim())) {
-			editError = 'Isi email instruktur yang valid.';
-			return;
-		}
-		teacherBusy = 'assign';
-		try {
-			await assignCourseInstructor(courseId, { email: editTeacherEmail.trim() });
-			toast.success(
-				instructorCount(courseId) > 0
-					? 'Instruktur berhasil diganti.'
-					: 'Instruktur berhasil ditetapkan.'
-			);
-			editTeacherEmail = '';
-			await refreshTeachers([courseId]);
-		} catch (e) {
-			editError = e instanceof Error ? e.message : 'Gagal menetapkan instruktur';
-		} finally {
-			teacherBusy = null;
-		}
-	}
-
-	async function handleUnassignTeacher(courseId: number, teacherId: number, teacherName: string) {
-		teacherBusy = teacherId;
-		try {
-			await unassignCourseInstructor(courseId, teacherId);
-			toast.success(`“${teacherName}” dilepas dari kursus ini. Tetapkan satu instruktur agar bisa dipublish.`);
-			await refreshTeachers([courseId]);
-		} catch (e) {
-			toast.error(e instanceof Error ? e.message : 'Gagal melepas instruktur');
-		} finally {
-			teacherBusy = null;
-		}
-	}
-
 	async function handlePublish() {
 		if (!path || path.status !== 'draft') return;
 		const failed = checks().filter((c) => !c.ok);
@@ -961,7 +1086,7 @@
 		deletingNode = true;
 		try {
 			await removePathNode(pathId, deleteNodeTarget.id);
-			toast.success(`Node "${deleteNodeTarget.nodeKey}" dihapus beserta relasinya. Course aslinya tidak ikut terhapus.`);
+			toast.success(`Node “${courseTitle(deleteNodeTarget.courseId)}” dihapus beserta relasinya. Course aslinya tidak ikut terhapus.`);
 			deleteNodeTarget = null;
 			showDeleteNode = false;
 			closePanel();
@@ -1001,53 +1126,478 @@
 {:else}
 	{@const pmeta = pathStatusMeta(path.status)}
 	{@const pathStatus = path.status}
-	<PageHeader title={path.title} description={`/${path.slug} · versi ${path.version} · paket ${path.priceLabel ?? formatIDR(path.priceNominal ?? 0)}`} eyebrow="Learning Path">
-		{#snippet actions()}
-			<span class={`inline-flex items-center gap-1 self-center rounded-full border px-2.5 py-1 text-xs font-semibold ${pmeta.classes}`}>
-				{pmeta.label}
-			</span>
-			{#if pathStatus === 'draft'}
+	<!-- Header builder ala mockup: judul + badge status di kiri, aksi di kanan.
+		Aksi nyata: Ubah info (metadata), Publish (validasi server), menu lainnya (arsip/pulih). -->
+	<header class="rounded-2xl border border-slate-200 bg-white px-4 py-4 sm:px-5">
+		<div class="flex flex-wrap items-start justify-between gap-3">
+			<div class="flex min-w-0 items-start gap-3">
+				<span class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-white" aria-hidden="true">
+					<i class="fa-solid fa-diagram-project text-sm"></i>
+				</span>
+				<div class="min-w-0">
+					<p class="text-[11px] font-bold tracking-[0.14em] text-blue-700 uppercase">Learning Path</p>
+					<div class="mt-0.5 flex flex-wrap items-center gap-2">
+						<h1 class="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">{path.title}</h1>
+						<span class={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${pmeta.classes}`} role="status">
+							<span class="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true"></span>
+							{pmeta.label}
+						</span>
+					</div>
+					<p class="mt-1 font-mono text-xs text-slate-500">/{path.slug} · versi {path.version} · paket {path.priceLabel ?? formatIDR(path.priceNominal ?? 0)}</p>
+				</div>
+			</div>
+			<div class="relative flex shrink-0 flex-wrap items-center gap-2">
+				{#if pathStatus === 'draft'}
+					<button
+						type="button"
+						onclick={openEditInfo}
+						title="Ubah nama, deskripsi, sampul, dan harga"
+						class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+					>
+						<i class="fa-solid fa-pen" aria-hidden="true"></i> Ubah info
+					</button>
+					<button
+						type="button"
+						disabled={acting === 'publish'}
+						onclick={handlePublish}
+						title="Validasi kelengkapan lalu publish — daftar periksa ada di bawah peta"
+						class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-slate-900 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+					>
+						{#if acting === 'publish'}
+							<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> Memeriksa…
+						{:else}
+							<i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Publish
+						{/if}
+					</button>
+				{/if}
 				<button
 					type="button"
-					onclick={openEditInfo}
-					title="Ubah nama, deskripsi, sampul, dan harga"
-					class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+					onclick={() => (showMoreMenu = !showMoreMenu)}
+					aria-expanded={showMoreMenu}
+					aria-haspopup="menu"
+					aria-label="Aksi lainnya untuk Path ini"
+					title="Aksi lainnya"
+					class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition-colors hover:bg-slate-50 hover:text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
 				>
-					<i class="fa-solid fa-pen" aria-hidden="true"></i> Ubah
+					<i class="fa-solid fa-ellipsis" aria-hidden="true"></i>
 				</button>
+				{#if showMoreMenu}
+					<div class="absolute top-12 right-0 z-40 w-56 rounded-xl border border-slate-200 bg-white py-1 shadow-lg" role="menu" aria-label="Aksi lainnya">
+						{#if pathStatus === 'draft'}
+							<button
+								type="button"
+								role="menuitem"
+								onclick={() => { showMoreMenu = false; openEditInfo(); }}
+								class="flex w-full items-center gap-2 px-4 py-2.5 text-left text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600"
+							>
+								<i class="fa-solid fa-pen text-slate-400" aria-hidden="true"></i> Metadata &amp; harga Path
+							</button>
+						{:else if pathStatus === 'published'}
+							<button
+								type="button"
+								role="menuitem"
+								onclick={() => { showMoreMenu = false; showArchive = true; }}
+								class="flex w-full items-center gap-2 px-4 py-2.5 text-left text-xs font-bold text-red-600 transition-colors hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-red-600"
+							>
+								<i class="fa-solid fa-box-archive" aria-hidden="true"></i> Arsipkan Path
+							</button>
+						{:else}
+							<button
+								type="button"
+								role="menuitem"
+								onclick={() => { showMoreMenu = false; showUnarchive = true; }}
+								title="Kembalikan ke draft, lalu publish ulang setelah validasi lolos"
+								class="flex w-full items-center gap-2 px-4 py-2.5 text-left text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600"
+							>
+								<i class="fa-solid fa-box-open" aria-hidden="true"></i> Pulihkan dari arsip
+							</button>
+						{/if}
+					</div>
+				{/if}
+			</div>
+		</div>
+	</header>
+
+	<!-- Workspace builder ala mockup: toolbar (legenda + pratinjau + zoom),
+		kanvas dot-grid di kiri, panel konfigurasi node di kanan. -->
+	<section class="overflow-hidden rounded-2xl border border-slate-200 bg-white" aria-label="Builder Learning Path">
+		<div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 sm:px-5">
+			<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+				<h2 class="flex items-center gap-2 text-sm font-bold text-slate-900">
+					<i class="fa-solid fa-diagram-project text-blue-600" aria-hidden="true"></i> Struktur Learning Path
+				</h2>
+				<PathLegend />
+			</div>
+			<div class="flex flex-wrap items-center gap-2">
 				<button
 					type="button"
-					disabled={acting === 'publish'}
-					onclick={handlePublish}
-					title="Validasi kelengkapan lalu publish"
-					class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-emerald-700 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+					onclick={togglePreview}
+					aria-expanded={showPreview}
+					aria-pressed={showPreview}
+					class={`inline-flex min-h-10 items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-blue-600 ${showPreview ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'}`}
 				>
-					{#if acting === 'publish'}
-						<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> Memeriksa…
-					{:else}
-						<i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Publish langsung
+					<i class="fa-solid fa-eye" aria-hidden="true"></i> {showPreview ? 'Tutup pratinjau' : 'Pratinjau ala peserta'}
+				</button>
+				<div class="flex items-center gap-0.5 rounded-xl border border-slate-200 bg-slate-50 p-1" role="group" aria-label="Kontrol zoom kanvas">
+					<button type="button" onclick={() => stepZoom(-0.1)} aria-label="Perkecil kanvas" class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-white hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-600">
+						<i class="fa-solid fa-minus text-xs" aria-hidden="true"></i>
+					</button>
+					<span class="w-12 text-center font-mono text-xs font-bold text-slate-700 tabular-nums" aria-live="polite">{Math.round(zoom * 100)}%</span>
+					<button type="button" onclick={() => stepZoom(0.1)} aria-label="Perbesar kanvas" class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-white hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-600">
+						<i class="fa-solid fa-plus text-xs" aria-hidden="true"></i>
+					</button>
+					<span class="mx-0.5 h-5 w-px bg-slate-200" aria-hidden="true"></span>
+					<button type="button" onclick={() => void toggleCanvasFullscreen()} aria-pressed={isCanvasFullscreen} title="Kanvas layar penuh — hanya peta editing yang tampak, selebar layar" aria-label="Tampilkan kanvas layar penuh, hanya peta editing" class="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-bold text-slate-500 transition-colors hover:bg-white hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-600">
+						<i class="fa-solid fa-expand text-xs" aria-hidden="true"></i> Pas
+					</button>
+					<button type="button" onclick={resetZoom} title="Kembalikan zoom 100%" class="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-bold text-slate-500 transition-colors hover:bg-white hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-600">
+						<i class="fa-solid fa-rotate-left text-xs" aria-hidden="true"></i> Atur ulang
+					</button>
+				</div>
+			</div>
+		</div>
+
+		<div class="flex flex-col xl:flex-row">
+			<!-- Kanvas peta -->
+			<div class="min-w-0 flex-1">
+				{#if showPreview}
+					<div class="mx-4 mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-200 bg-blue-50 px-4 py-2.5 sm:mx-5">
+						<p class="flex items-center gap-2 text-xs font-medium text-blue-900">
+							<i class="fa-solid fa-person" aria-hidden="true"></i>
+							Pratinjau peserta aktif — tampilan ini read-only, tombol ubah disembunyikan.
+						</p>
+						<button type="button" onclick={togglePreview} class="text-xs font-bold text-blue-700 hover:underline focus-visible:outline-2 focus-visible:outline-blue-600">Keluar pratinjau</button>
+					</div>
+				{:else if pathStatus !== 'draft'}
+					<p class="mx-4 mt-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-medium text-slate-500 sm:mx-5">
+						Struktur dikunci (Path {pathStatus === 'published' ? 'sudah publish' : 'diarsip'}) — perubahan hanya lewat Path draft.
+					</p>
+				{:else}
+					<p class="mx-4 mt-4 text-xs text-slate-500 sm:mx-5">Klik kartu node untuk memilihnya: bar aksi muncul di atas kartu, panel konfigurasi di kanan mengikuti node terpilih.</p>
+				{/if}
+
+				<div bind:this={canvasEl} class="builder-canvas mt-3 px-2 pb-4 sm:px-3">
+					{#if isCanvasFullscreen}
+						<div class="sticky top-2 z-40 flex justify-end px-1 pt-1">
+							<button
+								type="button"
+								onclick={() => void exitCanvasFullscreen()}
+								title="Kembali ke tampilan normal (atau tekan Esc)"
+								class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 shadow-md transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600"
+							>
+								<i class="fa-solid fa-compress" aria-hidden="true"></i> Keluar layar penuh
+							</button>
+						</div>
 					{/if}
-				</button>
-			{:else if pathStatus === 'published'}
-				<button
-					type="button"
-					onclick={() => (showArchive = true)}
-					class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-				>
-					<i class="fa-solid fa-box-archive" aria-hidden="true"></i> Arsipkan
-				</button>
-			{:else if pathStatus === 'archived'}
-				<button
-					type="button"
-					onclick={() => (showUnarchive = true)}
-					title="Kembalikan ke draft, lalu publish ulang setelah validasi lolos"
-					class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600"
-				>
-					<i class="fa-solid fa-box-open" aria-hidden="true"></i> Pulihkan dari Arsip
-				</button>
+					<div class="pt-12" style={`zoom: ${zoom};`}>
+						{#if showPreview}
+							<PathPreview
+								nodeCount={nodes.length}
+								layers={layers()}
+								edges={edges}
+								noteFor={layerNote}
+								detailsOf={previewDetails}
+								{zoom}
+							/>
+						{:else if nodes.length === 0}
+							<div class="px-4 py-10 text-center">
+								<p class="text-sm text-slate-500">Belum ada node. Tambahkan Course sebagai node pertama — node pertama otomatis menjadi START.</p>
+								{#if pathStatus === 'draft'}
+									<button
+										type="button"
+										onclick={() => openAddModal(true)}
+										class="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+									>
+										<i class="fa-solid fa-plus" aria-hidden="true"></i> Tambah node pertama
+									</button>
+								{/if}
+							</div>
+						{:else}
+							<PathRoadmap layers={layers()} {edges} noteFor={layerNote} tone="editor" {zoom}>
+								{#snippet children(n)}
+									{@const stIcon = courseStatusIcon(n.courseId)}
+									<div class="relative">
+										<PathNodeCard
+											title={courseTitle(n.courseId)}
+											selected={selectedNodeId === n.id}
+											boxClasses={nodeBoxClasses(n)}
+											ariaLabel={`Kelola kursus ${courseTitle(n.courseId)}, instruktur: ${teacherLabel(n.courseId)}`}
+											onopen={() => openPanel(n.id)}
+											code={nodeCode(n)}
+											roleLabel={roleLabelOf(n)}
+											roleChipClasses={roleChipClassesOf(n)}
+											description={courseById.get(n.courseId)?.description ?? undefined}
+											statusIcon={stIcon.icon}
+											statusIconClasses={stIcon.classes}
+											statusLabel={stIcon.label}
+											meta={nodeMeta(n)}
+										/>
+										{#if selectedNodeId === n.id && pathStatus === 'draft'}
+											<div class="absolute -top-11 right-0 z-30 flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-1.5 py-1 shadow-md" role="toolbar" aria-label={`Aksi kursus ${courseTitle(n.courseId)}`}>
+												<button
+													type="button"
+													onclick={() => openAddModal()}
+													title="Tambah node setelah ini"
+													aria-label={`Tambah node setelah ${courseTitle(n.courseId)}`}
+													class="inline-flex h-9 w-9 items-center justify-center rounded-md text-slate-700 transition-colors hover:bg-blue-50 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600"
+												>
+													<i class="fa-solid fa-plus text-sm" aria-hidden="true"></i>
+												</button>
+												{#if options.some((o) => o.entryNodeId === n.id)}
+													<button
+														type="button"
+														onclick={() => {
+															const gid = options.find((o) => o.entryNodeId === n.id)?.groupId;
+															if (gid) openGroupAddModal(gid);
+														}}
+														title="Tambah pilihan ke grup ini"
+														aria-label={`Tambah pilihan ke grup kursus ${courseTitle(n.courseId)}`}
+														class="inline-flex h-9 w-9 items-center justify-center rounded-md text-violet-600 transition-colors hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-violet-600"
+													>
+														<i class="fa-solid fa-code-branch text-sm" aria-hidden="true"></i>
+													</button>
+												{/if}
+												<button
+													type="button"
+													onclick={focusPanel}
+													title="Ubah node / kursus ini di panel kanan"
+													aria-label={`Ubah kursus ${courseTitle(n.courseId)}`}
+													class="inline-flex h-9 w-9 items-center justify-center rounded-md text-slate-700 transition-colors hover:bg-blue-50 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600"
+												>
+													<i class="fa-solid fa-pen text-sm" aria-hidden="true"></i>
+												</button>
+												<span class="h-4 w-px bg-slate-200" aria-hidden="true"></span>
+												<button
+													type="button"
+													onclick={() => {
+														deleteNodeTarget = n;
+														showDeleteNode = true;
+													}}
+													title="Hapus node ini"
+													aria-label={`Hapus node kursus ${courseTitle(n.courseId)}`}
+													class="inline-flex h-9 w-9 items-center justify-center rounded-md text-red-500 transition-colors hover:bg-red-50 hover:text-red-600 focus-visible:outline-2 focus-visible:outline-red-600"
+												>
+													<i class="fa-solid fa-trash-can text-sm" aria-hidden="true"></i>
+												</button>
+											</div>
+										{/if}
+									</div>
+								{/snippet}
+							</PathRoadmap>
+						{/if}
+					</div>
+				</div>
+			</div>
+
+			<!-- Panel konfigurasi node (mockup: panel samping 360px) -->
+			{#if !showPreview && !panelDismissed}
+				{@const sn = selectedNodeId !== null ? nodeById.get(selectedNodeId) : undefined}
+				<aside id="node-config-panel" aria-label="Konfigurasi node" class="w-full shrink-0 border-t border-slate-200 bg-white xl:sticky xl:top-4 xl:max-h-[calc(100vh-2rem)] xl:w-[360px] xl:self-start xl:overflow-y-auto xl:border-t-0 xl:border-l">
+					{#if sn}
+						{@const sTeachers = teachersOf(sn.courseId)}
+						{@const sIncoming = incomingOf(sn)}
+						<div class="sticky top-0 z-10 flex items-start justify-between gap-2 border-b border-slate-200 bg-white px-5 py-4">
+							<div class="min-w-0">
+								<span class={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-bold ${roleChipClassesOf(sn)}`}>
+									{roleLabelOf(sn)}
+								</span>
+								<h2 class="mt-1.5 text-base font-bold text-slate-900">Konfigurasi Node</h2>
+								<p class="truncate text-xs text-slate-500">{courseTitle(sn.courseId)}</p>
+							</div>
+							<button type="button" onclick={closePanel} aria-label="Tutup panel konfigurasi" class="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-2 focus-visible:outline-blue-600">
+								<i class="fa-solid fa-xmark text-lg" aria-hidden="true"></i>
+							</button>
+						</div>
+
+						{#if pathStatus === 'draft'}
+							<form
+								class="space-y-4 px-5 py-4"
+								onsubmit={(e) => {
+									e.preventDefault();
+									void handleEditNode();
+								}}
+								aria-label="Ubah node dan kursus terpilih"
+							>
+								<div>
+									<label for="panel-course-title" class="mb-1 block text-xs font-bold text-slate-700">Nama kursus <span class="text-red-500" aria-hidden="true">*</span></label>
+									<input id="panel-course-title" bind:value={editTitle} class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm focus:border-blue-500 focus:outline-2 focus:outline-blue-600" />
+									<p class="mt-1 text-[11px] text-slate-400">{editTitle.trim().length}/120 karakter, minimal 10.</p>
+								</div>
+
+								<div>
+									<span class="mb-1 block text-xs font-bold text-slate-700">Peran node</span>
+									<div class="grid grid-cols-3 gap-1.5 rounded-xl border border-slate-200 bg-slate-50 p-1" aria-label="Peran node saat ini (ditentukan relasi)">
+										<span class={`rounded-lg px-2 py-1.5 text-center text-xs font-bold ${nodeRole(sn) === 'branch-entry' ? 'text-slate-400' : nodeRole(sn) === 'converge' ? 'text-slate-400' : 'border border-blue-200 bg-white text-blue-700 shadow-sm'}`}>Sekuensial</span>
+										<span class={`rounded-lg px-2 py-1.5 text-center text-xs font-bold ${nodeRole(sn) === 'branch-entry' ? 'border border-violet-300 bg-white text-violet-700 shadow-sm' : 'text-slate-400'}`}>Cabang</span>
+										<span class={`rounded-lg px-2 py-1.5 text-center text-xs font-bold ${nodeRole(sn) === 'converge' ? 'border border-emerald-300 bg-white text-emerald-700 shadow-sm' : 'text-slate-400'}`}>Gabung</span>
+									</div>
+									<p class="mt-1 text-[11px] text-slate-400">Peran ditentukan oleh relasi masuk node ini — atur lewat tombol tambah (lanjutan / pilihan / titik gabung).</p>
+								</div>
+
+								<div>
+									<label for="panel-course-desc" class="mb-1 block text-xs font-bold text-slate-700">Ringkasan kursus <span class="text-red-500" aria-hidden="true">*</span></label>
+									<textarea id="panel-course-desc" rows="3" bind:value={editDesc} class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm focus:border-blue-500 focus:outline-2 focus:outline-blue-600"></textarea>
+									<p class="mt-1 text-[11px] text-slate-400">{editDesc.trim().length}/5000 karakter, minimal 30.</p>
+								</div>
+
+								<div>
+									<label for="panel-node-pos" class="mb-1 block text-xs font-bold text-slate-700" title="Urutan tampil node dalam satu lapisan peta">Urutan tampil</label>
+									<input id="panel-node-pos" type="number" min="0" max="10000" step="1" bind:value={editPosition} class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm focus:border-blue-500 focus:outline-2 focus:outline-blue-600" />
+									<p class="mt-1 text-[11px] text-slate-400">0–10000, kecil tampil dulu dalam satu lapisan.</p>
+								</div>
+
+								<div class="grid grid-cols-2 gap-3">
+									<div>
+										<label for="panel-course-price" class="mb-1 block text-xs font-bold text-slate-700">Harga individual (Rp)</label>
+										<input id="panel-course-price" type="number" min="0" max="100000000" step="1" bind:value={editPrice} class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm focus:border-blue-500 focus:outline-2 focus:outline-blue-600" />
+										<p class="mt-1 text-[11px] text-slate-400">0 = gratis.</p>
+									</div>
+									<div>
+										<span class="mb-1 block text-xs font-bold text-slate-700">Status kursus</span>
+										<span class={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs font-bold ${courseStatusMeta(sn.courseId).classes}`}>
+											{courseStatusMeta(sn.courseId).label}
+										</span>
+									</div>
+								</div>
+
+								<div>
+									<span class="mb-1 block text-xs font-bold text-slate-700">Prasyarat (relasi masuk)</span>
+									{#if sIncoming.length === 0}
+										<p class="rounded-xl border border-dashed border-slate-200 px-3 py-2.5 text-xs text-slate-400">Tanpa prasyarat — node bebas / awal.</p>
+									{:else}
+										<ul class="space-y-1.5">
+											{#each sIncoming as inc (inc.fromLabel + inc.kind)}
+												<li class="flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2 text-xs">
+													<span class="font-bold text-slate-800">{inc.fromLabel}</span>
+													<span class="text-slate-500">{inc.kind === 'branch' ? 'dari titik pilihan' : inc.kind === 'converge' ? 'titik gabung' : 'prasyarat'} · {inc.dependency === 'ANY' ? 'cukup salah satu' : 'semua bersyarat'}</span>
+												</li>
+											{/each}
+										</ul>
+									{/if}
+								</div>
+
+								<div class="space-y-3 border-t border-slate-100 pt-3">
+									<label class="flex cursor-pointer items-center justify-between gap-3">
+										<span>
+											<span class="block text-xs font-bold text-slate-700">Wajib diselesaikan</span>
+											<span class="block text-[11px] text-slate-400">Peserta wajib menuntaskan sebelum lanjut</span>
+										</span>
+										<input type="checkbox" bind:checked={editRequired} class="h-4 w-4 shrink-0 accent-blue-600" />
+									</label>
+									<label class="flex cursor-pointer items-center justify-between gap-3" title="Node awal langsung terbuka begitu peserta mendaftar">
+										<span>
+											<span class="block text-xs font-bold text-slate-700">Node awal (START)</span>
+											<span class="block text-[11px] text-slate-400">Terbuka langsung saat peserta mendaftar</span>
+										</span>
+										<input type="checkbox" bind:checked={editStart} class="h-4 w-4 shrink-0 accent-blue-600" />
+									</label>
+								</div>
+
+								<div class="border-t border-slate-100 pt-3">
+									<span class="mb-1 block text-xs font-bold text-slate-700">Instruktur</span>
+									{#if sTeachers.length === 1}
+										<p class="flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-2.5 text-xs font-bold text-slate-800">
+											<i class="fa-solid fa-user-tie text-slate-400" aria-hidden="true"></i>
+											<span class="min-w-0 truncate">{sTeachers[0]?.name}</span>
+										</p>
+									{:else if sTeachers.length === 0}
+										<p class="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-[11px] font-medium text-amber-800" role="alert">
+											Belum ada instruktur — tetapkan lewat Admin &gt; Kursus agar Path ini bisa dipublish.
+										</p>
+									{:else}
+										<p class="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-[11px] font-medium text-amber-800" role="alert">
+											Ada {sTeachers.length} instruktur — Path mensyaratkan tepat satu. Sisakan satu lewat Admin &gt; Kursus.
+										</p>
+									{/if}
+									<p class="mt-1.5 text-[11px] text-slate-400">Instruktur tunggal ditetapkan saat kursus dibuat dan dikelola di Admin &gt; Kursus.</p>
+								</div>
+
+								{#if editError}
+									<p class="text-xs font-medium text-red-600" role="alert">{editError}</p>
+								{/if}
+
+								<div class="sticky bottom-0 flex items-center justify-between gap-2 border-t border-slate-100 bg-white pt-3 pb-3">
+									<button
+										type="button"
+										onclick={() => {
+											deleteNodeTarget = sn;
+											showDeleteNode = true;
+										}}
+										class="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-red-600 transition-colors hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-red-600"
+									>
+										<i class="fa-solid fa-trash-can" aria-hidden="true"></i> Hapus node
+									</button>
+									<button
+										type="submit"
+										disabled={acting === 'edit-node'}
+										class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-slate-900 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-blue-600"
+									>
+										{#if acting === 'edit-node'}
+											<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> Menyimpan…
+										{:else}
+											<i class="fa-solid fa-check" aria-hidden="true"></i> Simpan perubahan
+										{/if}
+									</button>
+								</div>
+							</form>
+						{:else}
+							<div class="space-y-3 px-5 py-4 text-xs leading-relaxed text-slate-600">
+								<p class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 font-medium text-slate-500">
+									Struktur dikunci (Path {pathStatus === 'published' ? 'published' : 'diarsip'}) — panel ini read-only.
+								</p>
+								<dl class="space-y-2">
+									<div class="flex justify-between gap-3"><dt class="font-bold text-slate-700">Urutan tampil</dt><dd>{sn.position ?? 0}</dd></div>
+									<div class="flex justify-between gap-3"><dt class="font-bold text-slate-700">Peran</dt><dd>{roleLabelOf(sn)}</dd></div>
+									<div class="flex justify-between gap-3"><dt class="font-bold text-slate-700">Status kursus</dt><dd>{courseStatusMeta(sn.courseId).label}</dd></div>
+									<div class="flex justify-between gap-3"><dt class="font-bold text-slate-700">Instruktur</dt><dd class="text-right">{teacherLabel(sn.courseId)}</dd></div>
+									<div class="flex justify-between gap-3"><dt class="font-bold text-slate-700">Wajib</dt><dd>{sn.isRequired ? 'Ya' : 'Tidak'}</dd></div>
+								</dl>
+								<div>
+									<p class="mb-1 font-bold text-slate-700">Prasyarat (relasi masuk)</p>
+									{#if sIncoming.length === 0}
+										<p class="text-slate-400">Tanpa prasyarat.</p>
+									{:else}
+										<ul class="space-y-1.5">
+											{#each sIncoming as inc (inc.fromLabel + inc.kind)}
+												<li class="flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2">
+													<span class="font-bold text-slate-800">{inc.fromLabel}</span>
+													<span class="text-slate-500">{inc.kind} · {inc.dependency}</span>
+												</li>
+											{/each}
+										</ul>
+									{/if}
+								</div>
+							</div>
+						{/if}
+					{:else}
+						<div class="relative px-5 py-8 text-center">
+							<button
+								type="button"
+								onclick={() => (panelDismissed = true)}
+								aria-label="Tutup panel"
+								title="Tutup panel"
+								class="absolute top-3 right-3 inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-2 focus-visible:outline-blue-600"
+							>
+								<i class="fa-solid fa-xmark text-lg" aria-hidden="true"></i>
+							</button>
+							<span class="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-blue-50 text-blue-600" aria-hidden="true">
+								<i class="fa-solid fa-arrow-pointer"></i>
+							</span>
+							<p class="text-sm font-bold text-slate-800">Belum ada node dipilih</p>
+							<p class="mx-auto mt-1 max-w-[260px] text-xs leading-relaxed text-slate-500">
+								Klik kartu node di peta untuk melihat prasyaratnya dan mengubah isi kursus serta harganya di sini.
+							</p>
+						</div>
+					{/if}
+				</aside>
 			{/if}
-		{/snippet}
-	</PageHeader>
+		</div>
+
+		<footer class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 px-4 py-2.5 sm:px-5">
+			<span class="font-mono text-[11px] text-slate-400">{nodes.length} Node · {groups.length} Grup cabang · {mergeNodeCount()} Titik gabung</span>
+			<span class="font-mono text-[11px] text-slate-400">/{path.slug} · v{path.version}</span>
+		</footer>
+	</section>
 
 	<!-- Kesiapan publish -->
 	<section class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5" aria-label="Kesiapan publish">
@@ -1075,273 +1625,8 @@
 		</ul>
 	</section>
 
-	<!-- Peta alur belajar -->
-	<section class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5" aria-label="Peta alur belajar">
-		<div class="flex flex-wrap items-center justify-between gap-2">
-			<h2 class="flex items-center gap-2 text-sm font-bold text-slate-900">
-				<i class="fa-solid fa-diagram-project text-blue-600" aria-hidden="true"></i> Peta alur belajar
-			</h2>
-			<PathLegend />
-		</div>
-		{#if showPreview}
-			<p class="mt-1.5 text-xs text-slate-500">Tampilan ini persis seperti yang dilihat peserta — tidak bisa diubah dari sini. Tutup pratinjau untuk kembali mengatur node.</p>
-		{:else}
-			<p class="mt-1.5 text-xs text-slate-500">Klik salah satu kotak untuk menambah lanjutan, mengubah isi node, atau menghapusnya. Node yang dipilih menampilkan tombol tambah, ubah, dan hapus.</p>
-		{/if}
-		<div class="mt-2 flex flex-wrap items-center gap-2">
-			<button
-				type="button"
-				onclick={() => (showPreview = !showPreview)}
-				aria-expanded={showPreview}
-				class="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600"
-			>
-				<i class="fa-solid fa-eye" aria-hidden="true"></i> {showPreview ? 'Tutup pratinjau peserta' : 'Pratinjau ala peserta'}
-			</button>
-			{#if pathStatus !== 'draft'}
-				<span class="text-[11px] font-medium text-slate-400">Struktur dikunci (Path {pathStatus === 'published' ? 'sudah publish' : 'diarsip'} — ubah via Path draft).</span>
-			{/if}
-		</div>
-		{#if showPreview}
-			<PathPreview
-				nodeCount={nodes.length}
-				layers={layers()}
-				edges={edges}
-				noteFor={layerNote}
-				detailsOf={previewDetails}
-			/>
-		{:else if nodes.length === 0}
-			<p class="mt-2 text-sm text-slate-500">Belum ada node. Tambahkan Course sebagai node pertama lewat tombol di bawah — node pertama otomatis menjadi START.</p>
-			{#if pathStatus === 'draft'}
-				<button
-					type="button"
-					onclick={() => openAddModal(true)}
-					class="mt-2 inline-flex min-h-11 items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
-				>
-					<i class="fa-solid fa-plus" aria-hidden="true"></i> Tambah node pertama
-				</button>
-			{/if}
-		{:else}
-			<PathRoadmap layers={layers()} {edges} noteFor={layerNote} tone="editor">
-				{#snippet children(n)}
-					<div>
-						<PathNodeCard
-							title={courseTitle(n.courseId)}
-							selected={selectedNodeId === n.id}
-							boxClasses={nodeBoxClasses(n)}
-							ariaLabel={`Kelola node ${n.nodeKey}, instruktur: ${teacherLabel(n.courseId)}`}
-							onopen={() => openPanel(n.id)}
-						/>
-									{#if selectedNodeId === n.id}
-										{#if pathStatus === 'draft'}
-										<div class="mt-1.5 flex justify-center gap-1.5" role="group" aria-label={`Aksi node ${n.nodeKey}`}>
-											<button
-												type="button"
-												onclick={() => openAddModal()}
-												title="Tambah node setelah ini"
-												aria-label={`Tambah node setelah ${n.nodeKey}`}
-												class="flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-slate-900 p-2 text-white shadow-md transition-colors hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
-											>
-												<i class="fa-solid fa-plus text-sm" aria-hidden="true"></i>
-											</button>
-											{#if options.some((o) => o.entryNodeId === n.id)}
-												<button
-													type="button"
-													onclick={() => {
-														const gid = options.find((o) => o.entryNodeId === n.id)?.groupId;
-														if (gid) openGroupAddModal(gid);
-													}}
-													title="Tambah pilihan ke grup ini"
-													aria-label={`Tambah pilihan ke grup node ${n.nodeKey}`}
-													class="flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-violet-600 p-2 text-white shadow-md transition-colors hover:bg-violet-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600"
-												>
-													<i class="fa-solid fa-code-branch text-sm" aria-hidden="true"></i>
-												</button>
-											{/if}
-											<button
-												type="button"
-												onclick={openEditModal}
-												title="Ubah node / kursus ini"
-												aria-label={`Ubah node ${n.nodeKey}`}
-												class="flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-blue-600 p-2 text-white shadow-md transition-colors hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-											>
-												<i class="fa-solid fa-pen text-sm" aria-hidden="true"></i>
-											</button>
-											<button
-												type="button"
-												onclick={() => {
-													deleteNodeTarget = n;
-													showDeleteNode = true;
-												}}
-												title="Hapus node ini"
-												aria-label={`Hapus node ${n.nodeKey}`}
-												class="flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-white p-2 text-red-600 shadow-md ring-1 ring-red-200 transition-colors hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
-											>
-												<i class="fa-solid fa-trash-can text-sm" aria-hidden="true"></i>
-											</button>
-										</div>
-										{:else}
-										<p class="mt-1.5 text-center text-[11px] font-medium text-slate-400">Struktur dikunci (Path {pathStatus === 'published' ? 'published' : 'diarsip'}).</p>
-										{/if}
-					{/if}
-					</div>
-				{/snippet}
-			</PathRoadmap>
-		{/if}
-	</section>
-
-
 {/if}
 </div>
-
-{#if showEditModal}
-	{@const en = selectedNodeId !== null ? nodeById.get(selectedNodeId) : undefined}
-	{#if en}
-		{@const eTeachers = teachersOf(en.courseId)}
-		<div class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/50 p-4" role="dialog" aria-modal="true" aria-labelledby="edit-node-title">
-			<div class="my-auto max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl sm:p-6">
-				<div class="flex items-start justify-between gap-2">
-					<div>
-						<h2 id="edit-node-title" class="text-base font-bold text-slate-900">Ubah “{en.nodeKey}”</h2>
-						<p class="mt-0.5 text-xs text-slate-500">{courseTitle(en.courseId)}</p>
-					</div>
-					<button
-						type="button"
-						onclick={() => (showEditModal = false)}
-						aria-label="Tutup dialog ubah"
-						class="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-2 focus-visible:outline-blue-600"
-					>
-						<i class="fa-solid fa-xmark text-lg" aria-hidden="true"></i>
-					</button>
-				</div>
-				<form
-					class="mt-4 space-y-4"
-					onsubmit={(e) => {
-						e.preventDefault();
-						void handleEditNode();
-					}}
-					aria-label="Ubah node dan kursus"
-				>
-					<fieldset class="rounded-xl border border-slate-100 p-3">
-						<legend class="px-1 text-xs font-bold text-slate-700">Isi node</legend>
-						<div>
-							<label for="edit-node-key" class="mb-1 block text-xs font-bold text-slate-700">Nama pendek</label>
-							<input id="edit-node-key" bind:value={editKey} placeholder="mis. js" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 font-mono text-sm focus:border-blue-500 focus:outline-2 focus:outline-blue-600" />
-						</div>
-						<div class="mt-2 flex flex-wrap gap-3">
-							<label class="flex items-center gap-1.5 text-xs font-medium text-slate-700">
-								<input type="checkbox" bind:checked={editRequired} class="h-4 w-4 accent-blue-600" /> Wajib diselesaikan
-							</label>
-							<label class="flex items-center gap-1.5 text-xs font-medium text-slate-700" title="Node awal langsung terbuka begitu peserta mendaftar">
-								<input type="checkbox" bind:checked={editStart} class="h-4 w-4 accent-blue-600" /> Node awal (START)
-							</label>
-						</div>
-					</fieldset>
-					<fieldset class="rounded-xl border border-slate-100 p-3">
-						<legend class="px-1 text-xs font-bold text-slate-700">Isi kursus</legend>
-						<div>
-							<label for="edit-course-title" class="mb-1 block text-xs font-bold text-slate-700">Nama kursus</label>
-							<input id="edit-course-title" bind:value={editTitle} class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm focus:border-blue-500 focus:outline-2 focus:outline-blue-600" />
-							<p class="mt-1 text-[11px] text-slate-400">{editTitle.trim().length}/120 karakter, minimal 10.</p>
-						</div>
-						<div>
-							<label for="edit-course-desc" class="mb-1 block text-xs font-bold text-slate-700">Deskripsi kursus</label>
-							<textarea id="edit-course-desc" rows="3" bind:value={editDesc} class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm focus:border-blue-500 focus:outline-2 focus:outline-blue-600"></textarea>
-							<p class="mt-1 text-[11px] text-slate-400">{editDesc.trim().length}/5000 karakter, minimal 30.</p>
-						</div>
-						<div class="grid gap-3 sm:grid-cols-2">
-							<div>
-								<label for="edit-course-price" class="mb-1 block text-xs font-bold text-slate-700">Harga individual (Rp)</label>
-								<input id="edit-course-price" type="number" min="0" max="100000000" step="1" bind:value={editPrice} class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm focus:border-blue-500 focus:outline-2 focus:outline-blue-600" />
-								<p class="mt-1 text-[11px] text-slate-400">0 = gratis.</p>
-							</div>
-							<div>
-								<label for="edit-node-pos" class="mb-1 block text-xs font-bold text-slate-700" title="Urutan tampil node dalam satu lapisan peta">Urutan tampil</label>
-								<input id="edit-node-pos" type="number" min="0" max="10000" step="1" bind:value={editPosition} class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm focus:border-blue-500 focus:outline-2 focus:outline-blue-600" />
-								<p class="mt-1 text-[11px] text-slate-400">0–10000, kecil tampil dulu dalam satu lapisan.</p>
-							</div>
-						</div>
-						<div class="mt-2">
-							<span class="mb-1 block text-xs font-bold text-slate-700">Instruktur kursus ini</span>
-							{#if eTeachers.length > 1}
-								<p class="mb-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-medium text-amber-800" role="alert">
-									Kursus ini punya {eTeachers.length} instruktur. Pilih satu saja di bawah agar Path bisa dipublish.
-								</p>
-							{:else}
-								<p class="mb-2 text-[11px] text-slate-500">
-									Menetapkan instruktur baru akan menggantikan yang sekarang. Pastikan kursus selalu punya satu instruktur agar bisa dipublish.
-								</p>
-							{/if}
-							{#if eTeachers.length === 0}
-								<p class="rounded-xl border border-dashed border-slate-200 p-3 text-center text-xs font-medium text-slate-400">
-									Belum ada instruktur — tetapkan di bawah.
-								</p>
-							{:else}
-								<ul class="space-y-1.5">
-									{#each eTeachers as t (t.id)}
-										<li class="flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2 text-xs">
-											<span class="min-w-0 truncate font-bold text-slate-800">{t.name}</span>
-											<button
-												type="button"
-												disabled={teacherBusy === t.id}
-												onclick={() => void handleUnassignTeacher(en.courseId, t.id, t.name)}
-												class="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg px-2.5 text-[11px] font-bold text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-red-600"
-											>
-												{#if teacherBusy === t.id}
-													<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>
-												{/if}
-												Lepas
-											</button>
-										</li>
-									{/each}
-								</ul>
-							{/if}
-							<div class="mt-2 flex gap-2">
-								<label for="edit-teacher-email" class="sr-only">Email instruktur</label>
-								<input id="edit-teacher-email" type="email" bind:value={editTeacherEmail} placeholder="email instruktur…" class="min-w-0 flex-1 rounded-xl border border-slate-200 px-3 py-2.5 text-sm focus:border-blue-500 focus:outline-2 focus:outline-blue-600" />
-								<button
-									type="button"
-									disabled={teacherBusy === 'assign'}
-									onclick={() => void handleAssignTeacher(en.courseId)}
-									class="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-bold text-white transition-colors hover:bg-blue-700 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-								>
-									{#if teacherBusy === 'assign'}
-										<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>
-									{:else}
-										<i class="fa-solid fa-plus" aria-hidden="true"></i>
-									{/if}
-									{eTeachers.length > 0 ? 'Ganti instruktur' : 'Tetapkan instruktur'}
-								</button>
-							</div>
-						</div>
-					</fieldset>
-					{#if editError}
-						<p class="text-xs font-medium text-red-600" role="alert">{editError}</p>
-					{/if}
-					<div class="flex gap-2">
-						<button
-							type="button"
-							onclick={() => (showEditModal = false)}
-							class="flex-1 rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-slate-500"
-						>
-							Batal
-						</button>
-						<button
-							type="submit"
-							disabled={acting === 'edit-node' || acting === 'assign' || typeof teacherBusy === 'number'}
-							class="flex-1 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-blue-600"
-						>
-							{#if acting === 'edit-node'}
-								<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> Menyimpan…
-							{:else}
-								<i class="fa-solid fa-check" aria-hidden="true"></i> Simpan perubahan
-							{/if}
-						</button>
-					</div>
-				</form>
-			</div>
-		</div>
-	{/if}
-{/if}
 
 {#if showAddModal}
 	{@const fn = selectedNodeId !== null ? nodeById.get(selectedNodeId) : undefined}
@@ -1357,7 +1642,7 @@
 				<div>
 					<h2 id="add-course-title" class="text-base font-bold text-slate-900">
 {#if addStep === 'intent'}
-						Tambah kursus setelah “{fn?.nodeKey ?? ''}”
+						Tambah kursus setelah “{fn ? courseTitle(fn.courseId) : ''}”
 {:else if targetGroupId !== null}
 						Tambah pilihan ke grup “{groups.find((g) => g.id === targetGroupId)?.title ?? ''}”
 {:else if nodes.length === 0}
@@ -1395,7 +1680,7 @@
 			<div class="mt-4 space-y-2">
 				<button type="button" onclick={() => { addIntent = 'next'; aKind = 'requires'; addError = ''; addStep = 'form'; }} class="flex min-h-[52px] w-full items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-left transition-colors hover:border-blue-500 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-blue-600">
 					<i class="fa-solid fa-arrow-right text-blue-600" aria-hidden="true"></i>
-					<span><span class="block text-sm font-bold text-slate-900">Lanjutan biasa</span><span class="block text-xs text-slate-500">Sesudah node ini selesai, kursus ini terbuka.</span></span>
+					<span><span class="block text-sm font-bold text-slate-900">Lanjutan biasa</span><span class="block text-xs text-slate-500">Menyisip sesudah node ini — lanjutan berikutnya tersambung melewati kursus baru ini.</span></span>
 				</button>
 				<button type="button" onclick={() => { addIntent = 'choice'; aKind = 'branch'; addError = ''; addStep = 'form'; }} class="flex min-h-[52px] w-full items-center gap-3 rounded-xl border border-violet-200 bg-violet-50/50 px-4 py-3 text-left transition-colors hover:border-violet-500 focus-visible:outline-2 focus-visible:outline-violet-600">
 					<i class="fa-solid fa-code-branch text-violet-600" aria-hidden="true"></i>
@@ -1428,7 +1713,7 @@
 						{#each nodes as n (n.id)}
 							<label class="flex min-h-[36px] cursor-pointer items-center gap-2 rounded-lg px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50">
 								<input type="checkbox" checked={mergeSources.includes(n.id)} onchange={(e) => { const checked = (e.currentTarget as HTMLInputElement).checked; mergeSources = checked ? [...mergeSources, n.id] : mergeSources.filter((x) => x !== n.id); }} class="h-4 w-4 accent-blue-600" />
-								<span class="font-mono font-bold">{n.nodeKey}</span> — {courseTitle(n.courseId)}
+								<span class="font-bold">{courseTitle(n.courseId)}</span>
 							</label>
 						{/each}
 					</div>
@@ -1449,13 +1734,54 @@
 					<p class="mt-1 text-[11px] text-slate-400">{cTitle.trim().length}/120 karakter, minimal 10.</p>
 				</div>
 				<div>
-					<label for="add-teacher" class="mb-1 block text-xs font-bold text-slate-700">Instruktur <span class="text-red-500" aria-hidden="true">*</span></label>
-					<select id="add-teacher" bind:value={cTeacherId} disabled={teachersLoading} class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm focus:border-blue-500 focus:outline-2 focus:outline-blue-600 disabled:opacity-60">
-						<option value="">Pilih instruktur...</option>
-						{#each teacherOptions as t (t.id)}
-							<option value={t.id}>{t.name} — {t.email}</option>
-						{/each}
-					</select>
+					<span id="add-teacher-label" class="mb-1 block text-xs font-bold text-slate-700">Instruktur <span class="text-red-500" aria-hidden="true">*</span></span>
+					<div class="relative">
+						<button
+							type="button"
+							id="add-teacher"
+							aria-haspopup="true"
+							aria-expanded={addTeacherOpen}
+							aria-labelledby="add-teacher-label"
+							disabled={teachersLoading}
+							onclick={async () => {
+								addTeacherOpen = !addTeacherOpen;
+								if (addTeacherOpen) {
+									await tick();
+									document.getElementById('add-teacher-query')?.focus();
+								}
+							}}
+							class="flex w-full items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-left text-sm transition-colors hover:border-slate-300 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:opacity-60"
+						>
+							<span class={`min-w-0 truncate ${cTeacherId ? 'text-slate-800' : 'text-slate-400'}`}>{selectedTeacherLabel() || 'Pilih instruktur...'}</span>
+							<i class={`fa-solid fa-chevron-down shrink-0 text-xs text-slate-400 transition-transform ${addTeacherOpen ? 'rotate-180' : ''}`} aria-hidden="true"></i>
+						</button>
+						{#if addTeacherOpen}
+							<button type="button" aria-label="Tutup daftar instruktur" class="fixed inset-0 z-30 cursor-default bg-transparent" onclick={() => (addTeacherOpen = false)}></button>
+							<div class="absolute z-40 mt-1 w-full rounded-xl border border-slate-200 bg-white p-2 shadow-lg">
+								<input id="add-teacher-query" type="search" bind:value={addTeacherQuery} placeholder="Cari instruktur…" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-2 focus:outline-blue-600" />
+								<ul class="mt-2 max-h-56 space-y-0.5 overflow-y-auto" aria-label="Daftar instruktur yang bisa dipilih">
+									{#each filteredTeacherOptions() as t (t.id)}
+										<li>
+											<button
+												type="button"
+												aria-pressed={cTeacherId === String(t.id)}
+												onclick={() => {
+													cTeacherId = String(t.id);
+													addTeacherOpen = false;
+												}}
+												class={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition-colors focus-visible:outline-2 focus-visible:outline-blue-600 ${cTeacherId === String(t.id) ? 'bg-blue-50 font-bold text-blue-800' : 'text-slate-700 hover:bg-slate-50'}`}
+											>
+												<span class="min-w-0 truncate">{t.name}</span>
+												<span class="shrink-0 text-[11px] text-slate-400">{t.email}</span>
+											</button>
+										</li>
+									{:else}
+										<li class="px-2.5 py-2 text-xs text-slate-400">Tidak ada instruktur yang cocok.</li>
+									{/each}
+								</ul>
+							</div>
+						{/if}
+					</div>
 					{#if teachersLoading}<p class="mt-1 text-[11px] text-slate-400">Memuat daftar instruktur...</p>{/if}
 					{#if !teachersLoading && teacherOptions.length === 0}<p class="mt-1 text-[11px] font-medium text-amber-600">Belum ada akun instruktur — undang dulu via Admin &gt; Undangan.</p>{/if}
 				</div>
@@ -1470,19 +1796,59 @@
 					<p class="mt-1 text-[11px] text-slate-400">{cDescription.trim().length} karakter, minimal 30.</p>
 				</div>
 			{:else}
+				{@const selPicked = selCourseId ? (selDetail ?? courseById.get(Number(selCourseId)) ?? null) : null}
 				<div>
-					<label for="sel-query" class="mb-1 block text-xs font-bold text-slate-700">Cari kursus</label>
-					<input id="sel-query" bind:value={selQuery} placeholder="ketik nama atau deskripsi…" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm focus:border-blue-500 focus:outline-2 focus:outline-blue-600" />
-					<p class="mt-1 text-[11px] text-slate-400">{selCandidates().length} ditampilkan (maks 30); kursus yang sudah ada di Path disembunyikan agar tidak duplikat.</p>
-				</div>
-				<div>
-					<label for="sel-course" class="mb-1 block text-xs font-bold text-slate-700">Kursus <span class="text-red-500" aria-hidden="true">*</span></label>
-					<select id="sel-course" bind:value={selCourseId} onchange={() => void loadSelDetail()} class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm focus:border-blue-500 focus:outline-2 focus:outline-blue-600">
-						<option value="">— Pilih kursus —</option>
-						{#each selCandidates() as c (c.id)}
-							<option value={c.id}>{c.title} · {c.status}{c.priceNominal > 0 ? ` · Rp${c.priceNominal}` : ' · GRATIS'}</option>
-						{/each}
-					</select>
+					<span id="sel-course-label" class="mb-1 block text-xs font-bold text-slate-700">Kursus <span class="text-red-500" aria-hidden="true">*</span></span>
+					<div class="relative">
+						<button
+							type="button"
+							id="sel-course"
+							aria-haspopup="true"
+							aria-expanded={selOpen}
+							aria-labelledby="sel-course-label"
+							onclick={async () => {
+								selOpen = !selOpen;
+								if (selOpen) {
+									await tick();
+									document.getElementById('sel-query')?.focus();
+								}
+							}}
+							class="flex w-full items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-left text-sm transition-colors hover:border-slate-300 focus-visible:outline-2 focus-visible:outline-blue-600"
+						>
+							<span class={`min-w-0 truncate ${selPicked ? 'text-slate-800' : 'text-slate-400'}`}>
+								{#if selPicked}{selPicked.title} · {selPicked.status}{selPicked.priceNominal > 0 ? ` · Rp${selPicked.priceNominal}` : ' · GRATIS'}{:else}— Pilih kursus —{/if}
+							</span>
+							<i class={`fa-solid fa-chevron-down shrink-0 text-xs text-slate-400 transition-transform ${selOpen ? 'rotate-180' : ''}`} aria-hidden="true"></i>
+						</button>
+						{#if selOpen}
+							<button type="button" aria-label="Tutup daftar kursus" class="fixed inset-0 z-30 cursor-default bg-transparent" onclick={() => (selOpen = false)}></button>
+							<div class="absolute z-40 mt-1 w-full rounded-xl border border-slate-200 bg-white p-2 shadow-lg">
+								<input id="sel-query" type="search" bind:value={selQuery} placeholder="Cari kursus…" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-2 focus:outline-blue-600" />
+								<ul class="mt-2 max-h-56 space-y-0.5 overflow-y-auto" aria-label="Daftar kursus yang bisa dipilih">
+									{#each selCandidates() as c (c.id)}
+										<li>
+											<button
+												type="button"
+												aria-pressed={selCourseId === String(c.id)}
+												onclick={() => {
+													selCourseId = String(c.id);
+													selOpen = false;
+													void loadSelDetail();
+												}}
+												class={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition-colors focus-visible:outline-2 focus-visible:outline-blue-600 ${selCourseId === String(c.id) ? 'bg-blue-50 font-bold text-blue-800' : 'text-slate-700 hover:bg-slate-50'}`}
+											>
+												<span class="min-w-0 truncate">{c.title}</span>
+												<span class="shrink-0 text-[11px] text-slate-400">{c.status}{c.priceNominal > 0 ? ` · Rp${c.priceNominal}` : ' · GRATIS'}</span>
+											</button>
+										</li>
+									{:else}
+										<li class="px-2.5 py-2 text-xs text-slate-400">Tidak ada kursus yang cocok.</li>
+									{/each}
+								</ul>
+								<p class="mt-2 border-t border-slate-100 px-1 pt-2 text-[11px] text-slate-400">{selCandidates().length} ditampilkan (maks 30); kursus yang sudah ada di Path disembunyikan agar tidak duplikat.</p>
+							</div>
+						{/if}
+					</div>
 				</div>
 				{#if selLoading}
 					<p class="text-xs text-slate-500">Memuat detail kursus…</p>
@@ -1620,7 +1986,7 @@
 	type="danger"
 	title="Hapus node?"
 	message={deleteNodeTarget
-		? `Node "${deleteNodeTarget.nodeKey}" dihapus beserta relasinya. Course aslinya tidak ikut terhapus; progres peserta pada Course tersebut tetap utuh.`
+		? `Node “${courseTitle(deleteNodeTarget.courseId)}” dihapus beserta relasinya. Course aslinya tidak ikut terhapus; progres peserta pada Course tersebut tetap utuh.`
 		: ''}
 	confirmText="Ya, hapus node"
 	loading={deletingNode}
@@ -1630,4 +1996,14 @@
 		showDeleteNode = false;
 	}}
 />
+
+<style>
+	/* Mode Pas: kanvas editing memenuhi layar — hanya kanvas yang tampil. */
+	.builder-canvas:fullscreen {
+		max-height: none;
+		height: 100%;
+		overflow-y: auto;
+		background-color: #f8fafc;
+	}
+</style>
 

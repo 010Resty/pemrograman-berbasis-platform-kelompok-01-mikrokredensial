@@ -75,7 +75,7 @@ ke browser. Rate-limit default in-memory; `RATE_LIMIT_STORE=db` memakai store My
 - Autentikasi nyata via backend (JWT + OTP email + undangan instruktur + refresh
   rotasi + login UNIRA backend-to-backend). Tidak ada akun demo di bundle;
   pendaftaran publik selalu peran student (K-01).
-- Backend: 22 modul, 105 endpoint di kontrak bersama `frontend/shared/`,
+- Backend: 22 modul, 111 endpoint di kontrak bersama `frontend/shared/`,
   **360/360 tes hijau** (`npm test`), migrasi s.d. `0045` (termasuk store
   rate-limit MySQL `0043`, penghapusan kolom `courses.level` `0044`, dan
   penghapusan sub-modul `0045` — hierarki kini modul → materi dengan kunci
@@ -98,5 +98,5 @@ ke browser. Rate-limit default in-memory; `RATE_LIMIT_STORE=db` memakai store My
   502 jujur bila backend offline. Lihat `frontend/web/README.md`.
 - Detail per fitur (sudah jalan / sebagian / mock / belum ada) dan skenario uji K-01–K-08:
   `frontend/web/docs/04-inventaris-fitur.md` dan `frontend/web/docs/07-risiko-dan-validasi.md`.
-- Kontrak bersama web+Android: `frontend/shared/` (contractVersion 1.7.0, sinkron
+- Kontrak bersama web+Android: `frontend/shared/` (contractVersion 1.8.0, sinkron
   dengan backend; bila beda, perilaku backend aktual yang menang).

@@ -87,7 +87,7 @@ export const id = {
 		back: 'Kembali'
 	},
 	home: {
-		badge: 'Platform Mikrokredensial Universitas Madura',
+		badge: 'Platform mikrokredensial',
 		heroTitleA: 'Belajar Hari Ini.',
 		heroTitleB: 'Bangun',
 		heroTitleAccent: 'Masa Depanmu.',
@@ -658,6 +658,8 @@ export const id = {
 		unggulEyebrow: 'Mengapa Aristoteles',
 		unggulHeroTitle: 'Kurikulum industri, mentor praktisi, sertifikat terverifikasi',
 		unggulFactLabel: 'Fakta platform',
+		unggulFeatTitle: 'Keunggulan platform',
+		unggulFeatSub: 'Empat hal yang membuat belajar di ARISTOTELES terstruktur, terukur, dan terverifikasi.',
 		unggulFormatTitle: 'Satu kurikulum, banyak format',
 		unggulFormatSub: 'Materi disajikan sesuai gaya belajarmu.',
 		unggulCtaTitle: 'Siap memulai perjalanan belajarmu?',

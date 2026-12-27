@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/app_page_route.dart';
 
 import '../../core/api_client.dart';
 import '../../core/offline_cache.dart';
@@ -300,7 +301,7 @@ class _PaymentHistoryPageState extends State<PaymentHistoryPage> {
                                         ),
                                         onTap: () => Navigator.of(context)
                                             .push(
-                                          MaterialPageRoute(
+                                          AppPageRoute(
                                             builder: (_) => p.isPathPackage
                                                 ? PathPaymentPage(
                                                     api: widget.api,

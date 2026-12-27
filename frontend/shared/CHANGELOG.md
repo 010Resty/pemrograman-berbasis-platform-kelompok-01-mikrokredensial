@@ -1,5 +1,20 @@
 # Changelog Kontrak `frontend/shared/`
 
+## 1.8.0 — 2026-12-27 (Pengajuan penerbitan kursus masuk mirror)
+
+- 6 endpoint `publish-requests` kini tercatat di `endpoints.json`
+  (total 111 entri): instruktur `POST /instructor/courses/:courseId/publish-request`
+  (catatan opsional), `GET /instructor/publish-requests`,
+  `POST /instructor/publish-requests/seen`; admin
+  `GET /admin/publish-requests?status=`, `POST .../:id/approve`
+  (kursus terbit atomik), `POST .../:id/reject` (alasan wajib).
+  Sebelumnya mirror berhenti di 1.7.0 sehingga jalur instruktur ini
+  hanya ada di `backend/docs/API_CONTRACT.md`.
+- Paritas klien: web sudah memakai keenam endpoint; Android kini juga
+  (panel pengajuan di halaman Kursusku instruktur: minta diterbitkan /
+  ajukan ulang setelah ditolak / status menunggu, menandai keputusan
+  dibaca). Sisi admin Android untuk approve/reject sudah ada sebelumnya.
+
 ## 1.7.0 — 2026-12-22 (Learning Path Graf + hapus level kursus)
 
 - Kontrak `endpoints.json` kini mencakup Learning Path (Graf): katalog/detail
@@ -17,8 +32,8 @@
 - Rate limiting terdokumentasi mengikuti backend: kelas berlapis
   (publik/terautentikasi/sensitif/pembayaran/SSR internal), store opsional
   MySQL (`RATE_LIMIT_STORE=db`, migrasi `0043`), token internal SSR
-  server-only antar web↔backend. Endpoint `publish-requests` belum masuk
-  mirror ini (acuan tetap `backend/docs/API_CONTRACT.md`).
+  server-only antar web↔backend. (Endpoint `publish-requests` masuk
+  mirror pada 1.8.0.)
 - **Sub-modul dihapus** (migrasi backend `0045_drop_submodules`): hierarki
   kini hanya modul → materi; endpoint `/submodules/*` dihapus dari kontrak
   backend. K-07 direvisi menjadi kunci sekuensial penuh modul+materi

@@ -7,9 +7,13 @@ import '../../theme/app_tokens.dart';
 import 'admin_api.dart';
 
 class AdminUsersPage extends StatefulWidget {
-  const AdminUsersPage({super.key, required this.api});
+  const AdminUsersPage(
+      {super.key, required this.api, this.initialRole = 'student'});
 
   final ApiClient api;
+
+  /// Peran awal daftar: 'student' (peserta) atau 'teacher' (instruktur).
+  final String initialRole;
 
   @override
   State<AdminUsersPage> createState() => _AdminUsersPageState();
@@ -19,10 +23,12 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
   List<AdminUser> _rows = [];
   bool _loading = true;
   String? _error;
+  late String _role;
 
   @override
   void initState() {
     super.initState();
+    _role = widget.initialRole;
     _load();
   }
 
@@ -32,7 +38,8 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
       _error = null;
     });
     try {
-      final rows = await AdminApi(widget.api).users();
+      final rows =
+          await AdminApi(widget.api).users(role: _role);
       if (!mounted) return;
       setState(() => _rows = rows);
     } on ApiException catch (e) {
@@ -46,7 +53,27 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Peserta')),
+      appBar: AppBar(
+        title: Text(_role == 'teacher' ? 'Instruktur' : 'Peserta'),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(56),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md, 0, AppSpacing.md, AppSpacing.sm),
+            child: SegmentedButton<String>(
+              segments: const [
+                ButtonSegment(value: 'student', label: Text('Peserta')),
+                ButtonSegment(value: 'teacher', label: Text('Instruktur')),
+              ],
+              selected: {_role},
+              onSelectionChanged: (sel) {
+                setState(() => _role = sel.first);
+                _load();
+              },
+            ),
+          ),
+        ),
+      ),
       body: _loading
           ? StateViews.loading()
           : _error != null
@@ -384,6 +411,14 @@ class _AdminPaymentsPageState extends State<AdminPaymentsPage> {
   bool _loading = true;
   bool _acting = false;
   String? _error;
+  String _filter = 'menunggu';
+
+  static const _filters = [
+    ('menunggu', 'Menunggu'),
+    ('berhasil', 'Berhasil'),
+    ('ditolak', 'Ditolak'),
+    ('all', 'Semua'),
+  ];
 
   @override
   void initState() {
@@ -397,7 +432,8 @@ class _AdminPaymentsPageState extends State<AdminPaymentsPage> {
       _error = null;
     });
     try {
-      final rows = await AdminApi(widget.api).pendingPayments();
+      final rows = await AdminApi(widget.api).payments(
+          status: _filter == 'all' ? null : _filter);
       if (!mounted) return;
       setState(() => _rows = rows);
     } on ApiException catch (e) {
@@ -469,7 +505,32 @@ class _AdminPaymentsPageState extends State<AdminPaymentsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final Widget body = _loading
+    final Widget body = Column(
+      children: [
+        Padding(
+          padding: EdgeInsets.fromLTRB(
+              AppSpacing.md, AppSpacing.md, AppSpacing.md, 0),
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final f in _filters) ...[
+                  ChoiceChip(
+                    label: Text(f.$2),
+                    selected: _filter == f.$1,
+                    onSelected: (_) {
+                      setState(() => _filter = f.$1);
+                      _load();
+                    },
+                  ),
+                  const SizedBox(width: AppSpacing.xs),
+                ],
+              ],
+            ),
+          ),
+        ),
+        Expanded(
+          child: _loading
           ? StateViews.loading()
           : _error != null
               ? StateViews.error(_error!, _load)
@@ -477,8 +538,8 @@ class _AdminPaymentsPageState extends State<AdminPaymentsPage> {
                   onRefresh: _load,
                   child: _rows.isEmpty
                       ? ListView(children: [
-                          StateViews.empty('Antrean bersih',
-                              'Tidak ada pembayaran menunggu verifikasi.')
+                          StateViews.empty('Tidak ada pembayaran',
+                              'Tidak ada pembayaran pada filter ini.')
                         ])
                       : ListView.builder(
                           padding: EdgeInsets.fromLTRB(
@@ -518,6 +579,7 @@ class _AdminPaymentsPageState extends State<AdminPaymentsPage> {
                                     Text(
                                         'Tagihan: ${formatIDR(r.amountExpected)}'),
                                     const SizedBox(height: AppSpacing.sm),
+                                    if (r.status == 'menunggu')
                                     Row(
                                       children: [
                                         Expanded(
@@ -564,10 +626,13 @@ class _AdminPaymentsPageState extends State<AdminPaymentsPage> {
                             );
                           },
                         ),
-                );
+                ),
+              ),
+            ],
+          );
     if (widget.showAppBar) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Verifikasi Pembayaran')),
+        appBar: AppBar(title: const Text('Pembayaran')),
         body: body,
       );
     }

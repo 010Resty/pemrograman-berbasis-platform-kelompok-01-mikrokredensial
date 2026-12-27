@@ -120,10 +120,16 @@ class PathEdge {
 
 /// Grup pilihan cabang.
 class PathGroup {
-  const PathGroup({required this.id, required this.title, this.description});
+  const PathGroup({
+    required this.id,
+    required this.title,
+    this.key = '',
+    this.description,
+  });
 
   final int id;
   final String title;
+  final String key;
   final String? description;
 
   factory PathGroup.fromJson(Object? j) {
@@ -131,6 +137,7 @@ class PathGroup {
     return PathGroup(
       id: _int(m['id']),
       title: '${m['title'] ?? ''}',
+      key: '${m['key'] ?? ''}',
       description: m['description'] as String?,
     );
   }

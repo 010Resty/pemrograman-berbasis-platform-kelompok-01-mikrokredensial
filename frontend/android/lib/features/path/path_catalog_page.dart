@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/app_page_route.dart';
 
 import '../../core/api_client.dart';
 import '../../shared_ui.dart';
@@ -104,7 +105,7 @@ class _PathCatalogPageState extends State<PathCatalogPage> {
 
   Future<void> _open(PathSummary p) async {
     await Navigator.of(context).push(
-      MaterialPageRoute(
+      AppPageRoute(
           builder: (_) => PathDetailPage(api: widget.api, pathId: p.id)),
     );
     if (mounted) _load();
@@ -112,7 +113,7 @@ class _PathCatalogPageState extends State<PathCatalogPage> {
 
   void _openStandaloneCatalog() {
     Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => CatalogPage(api: widget.api)),
+      AppPageRoute(builder: (_) => CatalogPage(api: widget.api)),
     );
   }
 

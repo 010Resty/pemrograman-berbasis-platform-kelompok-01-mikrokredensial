@@ -315,15 +315,6 @@
 						{t(lang, 'home.featMentor')}
 					</li>
 				</ul>
-				<div class="mt-9 flex animate-rise items-center gap-2" style="animation-delay:340ms" aria-hidden="true">
-					<span class="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-[11px] font-bold text-white">01</span>
-					<span class="h-px w-10 bg-white/40"></span>
-					<span class="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-500 text-[11px] font-bold text-white">02</span>
-					<span class="h-px w-10 bg-white/40"></span>
-					<span class="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-400 text-[11px] font-bold text-slate-900">03</span>
-					<span class="h-px w-10 bg-white/40"></span>
-					<span class="flex h-8 w-8 items-center justify-center rounded-lg bg-teal-600 text-[11px] font-bold text-white"><i class="fa-solid fa-flag-checkered"></i></span>
-				</div>
 			</div>
 
 			<!-- Visual produk: pratinjau katalog nyata -->
@@ -414,21 +405,6 @@
 		</div>
 	</section>
 
-	<!-- Pita judul kursus sorotan: teks berjalan, berhenti saat hover/fokus -->
-	{#if spotCourses.length > 1}
-		<div class="group overflow-hidden border-b border-white/10 bg-abyss py-3.5" aria-hidden="true">
-			<div class="flex w-max animate-marquee gap-10 group-hover:[animation-play-state:paused]">
-				{#each [...spotCourses, ...spotCourses] as c, ci (ci)}
-					<span class="flex shrink-0 items-center gap-2.5 text-sm font-semibold whitespace-nowrap text-slate-200">
-						<i class="fa-solid fa-book-open text-[11px] text-teal"></i>
-						{c.title}
-						<span class="text-xs font-bold text-teal-300">{c.priceLabel}</span>
-					</span>
-				{/each}
-			</div>
-		</div>
-	{/if}
-
 	<!-- Learning Path (data backend asli; sembunyi bila tidak ada) -->
 	{#if pathsLoading}
 		<section aria-label={t(lang, 'home.pathTitle')} class="border-b border-mist bg-white">
@@ -509,8 +485,7 @@
 			<ul class="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
 				{#each keunggulan as item, i (item.title)}
 					<li use:reveal={{ delay: i * 70 }} class="group relative overflow-hidden rounded-2xl border border-mist bg-white p-6 transition-all duration-200 hover:-translate-y-0.5 hover:border-royal/50 hover:shadow-lg hover:shadow-royal/10">
-						<span class="pointer-events-none absolute top-3 right-4 font-heading text-4xl font-extrabold text-slate-100 transition-colors group-hover:text-royal/10" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
-					<span class="flex h-11 w-11 items-center justify-center rounded-xl bg-royal text-white" aria-hidden="true">
+						<span class="flex h-11 w-11 items-center justify-center rounded-xl bg-royal text-white" aria-hidden="true">
 							<i class="fa-solid {item.icon} text-lg"></i>
 						</span>
 						<h3 class="mt-4 font-heading text-base font-bold text-abyss">{item.title}</h3>

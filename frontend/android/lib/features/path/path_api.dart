@@ -115,6 +115,138 @@ class PathApi {
     );
   }
 
+  // ---------- Admin (builder) ----------
+
+  Future<int> createPath({
+    required String title,
+    required String slug,
+    String? description,
+    String? coverImage,
+    int priceNominal = 0,
+  }) async {
+    final data = await _api.post<Map<String, Object?>>(
+      '/admin/paths',
+      body: {
+        'slug': slug,
+        'title': title,
+        if (description != null && description.isNotEmpty)
+          'description': description,
+        if (coverImage != null && coverImage.isNotEmpty)
+          'coverImage': coverImage,
+        'priceNominal': priceNominal,
+        'builderMode': 'legacy',
+      },
+      fromData: (json) =>
+          (json as Map?)?.cast<String, Object?>() ?? <String, Object?>{},
+    );
+    final v = data['id'];
+    return v is int ? v : int.tryParse('$v') ?? 0;
+  }
+
+  Future<void> publishPath(int id) async {
+    await _api.post<Object?>('/admin/paths/$id/publish',
+        body: <String, Object?>{}, fromData: (_) => null);
+  }
+
+  Future<void> archivePath(int id) async {
+    await _api.post<Object?>('/admin/paths/$id/archive',
+        body: <String, Object?>{}, fromData: (_) => null);
+  }
+
+  Future<void> unarchivePath(int id) async {
+    await _api.post<Object?>('/admin/paths/$id/unarchive',
+        body: <String, Object?>{}, fromData: (_) => null);
+  }
+
+  Future<void> deletePath(int id) => _api.delete('/admin/paths/$id');
+
+  Future<int> addCourseNode(
+    int pathId, {
+    required int courseId,
+    required String nodeKey,
+    bool isStart = false,
+    bool isRequired = true,
+    int? position,
+  }) async {
+    final data = await _api.post<Map<String, Object?>>(
+      '/admin/paths/$pathId/courses',
+      body: {
+        'courseId': courseId,
+        'nodeKey': nodeKey,
+        'isStart': isStart,
+        'isRequired': isRequired,
+        'position': ?position,
+      },
+      fromData: (json) =>
+          (json as Map?)?.cast<String, Object?>() ?? <String, Object?>{},
+    );
+    final v = data['id'];
+    return v is int ? v : int.tryParse('$v') ?? 0;
+  }
+
+  Future<int> addPathEdge(
+    int pathId, {
+    required int fromNodeId,
+    required int toNodeId,
+    String kind = 'requires',
+    String dependency = 'ALL',
+    int? branchGroupId,
+  }) async {
+    final data = await _api.post<Map<String, Object?>>(
+      '/admin/paths/$pathId/graph/edges',
+      body: {
+        'fromNodeId': fromNodeId,
+        'toNodeId': toNodeId,
+        'kind': kind,
+        'dependency': dependency,
+        'branchGroupId': ?branchGroupId,
+      },
+      fromData: (json) =>
+          (json as Map?)?.cast<String, Object?>() ?? <String, Object?>{},
+    );
+    final v = data['id'];
+    return v is int ? v : int.tryParse('$v') ?? 0;
+  }
+
+  Future<void> removePathEdge(int pathId, int edgeId) =>
+      _api.delete('/admin/paths/$pathId/graph/edges/$edgeId');
+
+  Future<void> removePathNode(int pathId, int nodeId) =>
+      _api.delete('/admin/paths/$pathId/nodes/$nodeId');
+
+  Future<int> createBranchGroup(
+    int pathId, {
+    required String key,
+    required String title,
+  }) async {
+    final data = await _api.post<Map<String, Object?>>(
+      '/admin/paths/$pathId/branches/groups',
+      body: {'key': key, 'title': title},
+      fromData: (json) =>
+          (json as Map?)?.cast<String, Object?>() ?? <String, Object?>{},
+    );
+    final v = data['id'];
+    return v is int ? v : int.tryParse('$v') ?? 0;
+  }
+
+  Future<void> createBranchOption(
+    int pathId,
+    int groupId, {
+    required int fromNodeId,
+    required int entryNodeId,
+    required String title,
+  }) async {
+    await _api.post<Object?>(
+      '/admin/paths/$pathId/branches/groups/$groupId/options',
+      body: {
+        'fromNodeId': fromNodeId,
+        'entryNodeId': entryNodeId,
+        'title': title,
+      },
+      fromData: (_) => null,
+    );
+  }
+
   static List<Object?> _listOf(Object? json, List<String> keys) {
     if (json is List) return json.cast<Object?>();
     final m = (json as Map?)?.cast<String, Object?>();

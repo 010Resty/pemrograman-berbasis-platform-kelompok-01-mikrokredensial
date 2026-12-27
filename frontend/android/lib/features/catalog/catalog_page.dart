@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/app_page_route.dart';
 
 import '../../core/api_client.dart';
 import '../../core/file_url.dart';
@@ -138,7 +139,7 @@ class _CatalogPageState extends State<CatalogPage> {
               AppSpacing.md, AppSpacing.md, AppSpacing.md, AppSpacing.sm),
           child: OutlinedButton.icon(
             onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => PathCatalogPage(api: widget.api)),
+              AppPageRoute(builder: (_) => PathCatalogPage(api: widget.api)),
             ),
             icon: const Icon(Icons.route_outlined),
             label: const Text('Lihat Learning Path (paket)'),
@@ -308,7 +309,7 @@ class _CatalogPageState extends State<CatalogPage> {
     final p = _promo!;
     return InkWell(
       onTap: () => Navigator.of(context).push(
-        MaterialPageRoute(
+        AppPageRoute(
             builder: (_) =>
                 PromoPage(api: widget.api)),
       ),
@@ -395,7 +396,7 @@ class _CatalogPageState extends State<CatalogPage> {
 
   void _open(int id) {
     Navigator.of(context).push(
-      MaterialPageRoute(
+      AppPageRoute(
         builder: (_) =>
             CatalogDetailPage(api: widget.api, courseId: id),
       ),

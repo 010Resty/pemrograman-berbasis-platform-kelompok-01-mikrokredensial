@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/app_page_route.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../core/api_client.dart';
@@ -234,12 +235,12 @@ class _ProfilePageState extends State<ProfilePage> {
 
   void _openPasswordReset() {
     Navigator.of(context).push(
-      MaterialPageRoute(
+      AppPageRoute(
         builder: (_) => ForgotPasswordPage(
           authApi: AuthApi(widget.api),
           onCodeSent: (email) {
             Navigator.of(context).push(
-              MaterialPageRoute(
+              AppPageRoute(
                 builder: (_) => ResetPasswordPage(
                   authApi: AuthApi(widget.api),
                   email: email,

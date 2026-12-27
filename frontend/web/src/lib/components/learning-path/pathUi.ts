@@ -1,15 +1,31 @@
 import type { PathNodeRole } from './types';
 
 /**
- * Warna cerah solid untuk node ramping di peta admin (bukan putih/kaca):
- * awal biru, cabang ungu, gabungan hijau, biasa kuning terang — teks kontras
- * mengikuti latarnya (putih di atas biru/ungu/hijau, gelap di atas kuning).
+ * Kartu node admin mengikuti mockup builder: kartu putih dengan aksen
+ * warna per peran (awal biru, cabang ungu, gabungan hijau, biasa slate).
+ * Teks tetap gelap di atas putih agar terbaca dan konsisten design system.
  */
-export function brightNodeBoxClasses(role: PathNodeRole): string {
-	if (role === 'start') return 'border-blue-700 bg-blue-600 text-white shadow-lg shadow-blue-600/25';
-	if (role === 'branch-entry') return 'border-violet-700 bg-violet-600 text-white shadow-lg shadow-violet-600/25';
-	if (role === 'converge') return 'border-teal-800 bg-teal-700 text-white shadow-lg shadow-teal-700/25';
-	return 'border-amber-500 bg-amber-400 text-slate-900 shadow-lg shadow-amber-400/30';
+export function adminNodeBoxClasses(role: PathNodeRole): string {
+	if (role === 'start') return 'border-blue-600/50 bg-white';
+	if (role === 'branch-entry') return 'border-violet-400/60 bg-white';
+	if (role === 'converge') return 'border-emerald-500/60 bg-white';
+	return 'border-slate-300 bg-white';
+}
+
+/** Label peran node (dipakai chip di kartu + badge panel konfigurasi). */
+export function adminRoleLabel(role: PathNodeRole, isRequired: boolean): string {
+	if (role === 'start') return 'Awal';
+	if (role === 'branch-entry') return 'Pilihan cabang';
+	if (role === 'converge') return 'Titik gabung';
+	return isRequired ? 'Tahap wajib' : 'Tahap';
+}
+
+/** Kelas chip kode/label kecil di kartu node menurut perannya. */
+export function adminRoleChipClasses(role: PathNodeRole): string {
+	if (role === 'start') return 'bg-blue-50 text-blue-700';
+	if (role === 'branch-entry') return 'bg-violet-50 text-violet-700';
+	if (role === 'converge') return 'bg-emerald-50 text-emerald-700';
+	return 'bg-slate-100 text-slate-600';
 }
 
 /** Warna kotak node menurut perannya (dipakai pratinjau peserta). */

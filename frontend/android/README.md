@@ -40,7 +40,7 @@ lib/
     payment/           # bayar QRIS, unggah bukti, polling
     certificate/       # sertifikat saya, unduh PDF, verifikasi publik
     profile/           # lihat + ubah profil (+ avatar, kata sandi, keluar)
-    instructor/        # kursusku, antrean penilaian + rubrik, sertifikat
+    instructor/        # kursusku (+ panel ajukan penerbitan untuk kursus draft), antrean penilaian + rubrik, sertifikat, pendapatan, ajukan promo
     admin/             # dasbor, laporan, peserta, undangan, voucher, verifikasi bayar
 test/
   envelope_test.dart   # unit parser envelope + model (tanpa jaringan)
@@ -55,7 +55,7 @@ test/
   ...
 ```
 
-Kontrak acuan: `frontend/shared/` (envelope, 105 endpoint, skenario K-01–K-08, contractVersion 1.7.0).
+Kontrak acuan: `frontend/shared/` (envelope, 111 endpoint, skenario K-01–K-08, contractVersion 1.8.0 — termasuk 6 endpoint `publish-requests` untuk pengajuan penerbitan instruktur).
 
 Navigasi peserta: tab tengah kini **Path** (`PathCatalogPage`: Path Saya +
 katalog Path terbit) menggantikan tab Jelajahi/semua kursus satuan — katalog

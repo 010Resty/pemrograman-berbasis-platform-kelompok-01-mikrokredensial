@@ -144,6 +144,49 @@ class PromoApi {
     }
   }
 
+  /// Riwayat pengajuan promo milikku (instruktur).
+  Future<List<PromoProposal>> myProposals() async {
+    try {
+      final data = await _api.get<List<Object?>>(
+        '/instructor/promo-proposals',
+        (json) => apiList(json),
+      );
+      return data.map(PromoProposal.fromJson).toList();
+    } on ApiException {
+      return [];
+    }
+  }
+
+  /// Ajukan kursus milikku ke sebuah kampanye (butuh approve admin).
+  Future<PromoProposal> propose(
+    String slug, {
+    required int courseId,
+    String? customBadge,
+    int? patunganPrice,
+    String? note,
+  }) {
+    return _api.post<PromoProposal>(
+      '/instructor/promos/${Uri.encodeComponent(slug)}/proposals',
+      body: {
+        'courseId': courseId,
+        if (customBadge != null && customBadge.isNotEmpty)
+          'customBadge': customBadge,
+        'patunganPrice': ?patunganPrice,
+        if (note != null && note.isNotEmpty) 'note': note,
+      },
+      fromData: PromoProposal.fromJson,
+    );
+  }
+
+  /// Tandai semua keputusan pengajuanku sudah dibaca.
+  Future<void> markProposalsSeen() async {
+    await _api.post<Object?>(
+      '/instructor/promo-proposals/seen',
+      body: <String, Object?>{},
+      fromData: (_) => null,
+    );
+  }
+
   /// Detail kampanye + kursus (publik; 404 bila kedaluwarsa/draft).
   Future<PromoCampaign?> detail(String slug) async {
     try {
@@ -156,5 +199,54 @@ class PromoApi {
     } on ApiException {
       return null;
     }
+  }
+}
+
+/// Pengajuan kursus instruktur ke kampanye promo (cermin web `PromoProposal`).
+class PromoProposal {
+  PromoProposal({
+    required this.id,
+    required this.campaignSlug,
+    this.campaignTitle = '',
+    this.courseId = 0,
+    this.courseTitle = '',
+    this.customBadge,
+    this.patunganPrice,
+    this.note,
+    this.status = 'pending',
+    this.decidedNote,
+    this.createdAt,
+  });
+
+  final int id;
+  final String campaignSlug;
+  final String campaignTitle;
+  final int courseId;
+  final String courseTitle;
+  final String? customBadge;
+  final int? patunganPrice;
+  final String? note;
+  final String status;
+  final String? decidedNote;
+  final String? createdAt;
+
+  factory PromoProposal.fromJson(Object? json) {
+    final m = (json as Map?)?.cast<String, Object?>() ?? {};
+    int asInt(Object? v) => v is int ? v : int.tryParse('$v') ?? 0;
+    int? asIntN(Object? v) =>
+        v == null ? null : (v is int ? v : int.tryParse('$v'));
+    return PromoProposal(
+      id: asInt(m['id']),
+      campaignSlug: '${m['campaignSlug'] ?? ''}',
+      campaignTitle: '${m['campaignTitle'] ?? ''}',
+      courseId: asInt(m['courseId']),
+      courseTitle: '${m['courseTitle'] ?? ''}',
+      customBadge: m['customBadge'] as String?,
+      patunganPrice: asIntN(m['patunganPrice']),
+      note: m['note'] as String?,
+      status: '${m['status'] ?? 'pending'}',
+      decidedNote: m['decidedNote'] as String?,
+      createdAt: m['createdAt'] as String?,
+    );
   }
 }

@@ -6,12 +6,26 @@ class InstructorCourse {
     required this.title,
     this.studentCount = 0,
     this.pendingCount = 0,
+    this.image,
+    this.category,
+    this.status,
+    this.priceLabel,
+    this.priceNominal = 0,
   });
 
   final int id;
   final String title;
   final int studentCount;
   final int pendingCount;
+
+  /// Field opsional dari baris kursus penuh (`select()` backend).
+  final String? image;
+  final String? category;
+  final String? status;
+  final String? priceLabel;
+  final int priceNominal;
+
+  bool get isFree => priceNominal <= 0;
 
   factory InstructorCourse.fromJson(Object? json) {
     final m = (json as Map?)?.cast<String, Object?>() ?? {};
@@ -21,6 +35,56 @@ class InstructorCourse {
       title: '${m['title'] ?? ''}',
       studentCount: asInt(m['studentCount']),
       pendingCount: asInt(m['pendingCount']),
+      image: m['image'] as String?,
+      category: m['category'] as String?,
+      status: m['status'] as String?,
+      priceLabel: m['priceLabel'] as String?,
+      priceNominal: asInt(m['priceNominal']),
+    );
+  }
+}
+
+/// Baris riwayat pengajuan penerbitan milik instruktur
+/// (cermin web `PublishRequest`; endpoint `publish.*` kontrak 1.8.0).
+class InstructorPublishRequest {
+  InstructorPublishRequest({
+    required this.id,
+    required this.courseId,
+    this.courseTitle = '',
+    this.courseStatus = '',
+    this.note,
+    this.status = 'pending',
+    this.decidedNote,
+    this.seenAt,
+    this.createdAt,
+    this.decidedAt,
+  });
+
+  final int id;
+  final int courseId;
+  final String courseTitle;
+  final String courseStatus;
+  final String? note;
+  final String status;
+  final String? decidedNote;
+  final String? seenAt;
+  final String? createdAt;
+  final String? decidedAt;
+
+  factory InstructorPublishRequest.fromJson(Object? json) {
+    final m = (json as Map?)?.cast<String, Object?>() ?? {};
+    int asInt(Object? v) => v is int ? v : int.tryParse('$v') ?? 0;
+    return InstructorPublishRequest(
+      id: asInt(m['id']),
+      courseId: asInt(m['courseId']),
+      courseTitle: '${m['courseTitle'] ?? ''}',
+      courseStatus: '${m['courseStatus'] ?? ''}',
+      note: m['note'] as String?,
+      status: '${m['status'] ?? 'pending'}',
+      decidedNote: m['decidedNote'] as String?,
+      seenAt: m['seenAt'] as String?,
+      createdAt: m['createdAt'] as String?,
+      decidedAt: m['decidedAt'] as String?,
     );
   }
 }
@@ -245,6 +309,39 @@ class InstructorApi {
     return data.map(InstructorCourse.fromJson).toList();
   }
 
+  /// Minta kursus draft yang saya ampu diterbitkan
+  /// (`POST /instructor/courses/:id/publish-request`; catatan opsional).
+  Future<InstructorPublishRequest> requestCoursePublish(
+    int courseId, {
+    String? note,
+  }) {
+    return _api.post<InstructorPublishRequest>(
+      '/instructor/courses/$courseId/publish-request',
+      body: note == null || note.isEmpty ? <String, Object?>{} : {'note': note},
+      fromData: InstructorPublishRequest.fromJson,
+    );
+  }
+
+  /// Riwayat pengajuan penerbitan milik sendiri
+  /// (`GET /instructor/publish-requests`).
+  Future<List<InstructorPublishRequest>> myPublishRequests() async {
+    final data = await _api.get<List<Object?>>(
+      '/instructor/publish-requests',
+      apiList,
+    );
+    return data.map(InstructorPublishRequest.fromJson).toList();
+  }
+
+  /// Tandai semua keputusan penerbitan (approved/rejected) yang belum
+  /// dibaca sebagai dibaca (`POST /instructor/publish-requests/seen`).
+  Future<void> markPublishRequestsSeen() async {
+    await _api.post<Object?>(
+      '/instructor/publish-requests/seen',
+      body: <String, Object?>{},
+      fromData: (_) => null,
+    );
+  }
+
   Future<List<ReviewQueueCourse>> reviewQueue() async {
     final data = await _api.get<List<Object?>>(
       '/instructor/review-queue',
@@ -339,6 +436,142 @@ class InstructorApi {
 
   Future<void> removeSignature() {
     return _api.delete('/instructor/signature');
+  }
+
+  /// Ringkasan pendapatan milik instruktur (`GET /me/earnings`).
+  Future<Earnings> earnings() {
+    return _api.get<Earnings>('/me/earnings', Earnings.fromJson);
+  }
+
+  /// Riwayat penarikan milik instruktur (`GET /me/payouts`).
+  Future<List<PayoutRow>> payouts({String? status, int limit = 50}) async {
+    final q = status == null ? 'limit=$limit' : 'status=$status&limit=$limit';
+    final data = await _api.get<Map<String, Object?>>(
+      '/me/payouts?$q',
+      (json) => (json as Map?)?.cast<String, Object?>() ?? <String, Object?>{},
+    );
+    final items = data['items'];
+    if (items is! List) return [];
+    return items.map(PayoutRow.fromJson).toList();
+  }
+
+  /// Ajukan penarikan dengan rekening (`POST /me/payouts`).
+  Future<Map<String, Object?>> requestPayout({
+    required int amount,
+    required String bankName,
+    required String accountNumber,
+    required String accountName,
+  }) {
+    return _api.post<Map<String, Object?>>(
+      '/me/payouts',
+      body: {
+        'amount': amount,
+        'bankName': bankName,
+        'accountNumber': accountNumber,
+        'accountName': accountName,
+      },
+      fromData: (json) =>
+          (json as Map?)?.cast<String, Object?>() ?? <String, Object?>{},
+    );
+  }
+}
+
+/// Ringkasan pendapatan instruktur (cermin web `Earnings`).
+class Earnings {
+  Earnings({
+    required this.totalEarned,
+    required this.available,
+    required this.pending,
+    required this.paid,
+    required this.percent,
+    required this.minWithdrawal,
+    this.courses = const [],
+  });
+
+  final int totalEarned;
+  final int available;
+  final int pending;
+  final int paid;
+  final int percent;
+  final int minWithdrawal;
+  final List<EarningsCourse> courses;
+
+  factory Earnings.fromJson(Object? json) {
+    final m = (json as Map?)?.cast<String, Object?>() ?? {};
+    int asInt(Object? v) => v is int ? v : int.tryParse('$v') ?? 0;
+    final cs = m['courses'];
+    return Earnings(
+      totalEarned: asInt(m['totalEarned']),
+      available: asInt(m['available']),
+      pending: asInt(m['pending']),
+      paid: asInt(m['paid']),
+      percent: asInt(m['percent']),
+      minWithdrawal: asInt(m['minWithdrawal']),
+      courses: cs is List ? cs.map(EarningsCourse.fromJson).toList() : const [],
+    );
+  }
+}
+
+class EarningsCourse {
+  EarningsCourse({
+    required this.courseId,
+    required this.title,
+    required this.earned,
+    required this.payments,
+  });
+
+  final int courseId;
+  final String title;
+  final int earned;
+  final int payments;
+
+  factory EarningsCourse.fromJson(Object? json) {
+    final m = (json as Map?)?.cast<String, Object?>() ?? {};
+    int asInt(Object? v) => v is int ? v : int.tryParse('$v') ?? 0;
+    return EarningsCourse(
+      courseId: asInt(m['courseId']),
+      title: '${m['title'] ?? ''}',
+      earned: asInt(m['earned']),
+      payments: asInt(m['payments']),
+    );
+  }
+}
+
+/// Satu baris penarikan (cermin web `PayoutRow`).
+class PayoutRow {
+  PayoutRow({
+    required this.id,
+    required this.amount,
+    this.bankName = '',
+    this.accountName = '',
+    this.status = '',
+    this.rejectReason,
+    this.createdAt,
+    this.decidedAt,
+  });
+
+  final int id;
+  final int amount;
+  final String bankName;
+  final String accountName;
+  final String status;
+  final String? rejectReason;
+  final String? createdAt;
+  final String? decidedAt;
+
+  factory PayoutRow.fromJson(Object? json) {
+    final m = (json as Map?)?.cast<String, Object?>() ?? {};
+    int asInt(Object? v) => v is int ? v : int.tryParse('$v') ?? 0;
+    return PayoutRow(
+      id: asInt(m['id']),
+      amount: asInt(m['amount']),
+      bankName: '${m['bankName'] ?? ''}',
+      accountName: '${m['accountName'] ?? ''}',
+      status: '${m['status'] ?? ''}',
+      rejectReason: m['rejectReason'] as String?,
+      createdAt: m['createdAt'] as String?,
+      decidedAt: m['decidedAt'] as String?,
+    );
   }
 }
 

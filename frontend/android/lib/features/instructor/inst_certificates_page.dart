@@ -1,18 +1,23 @@
 import 'package:flutter/material.dart';
+import '../../core/app_page_route.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../core/api_client.dart';
 import '../../core/file_url.dart';
 import '../../shared_ui.dart';
 import '../../theme/app_tokens.dart';
+import '../../widgets/metric_tile.dart';
 import '../learning/submission_api.dart';
 import 'instructor_api.dart';
 
 /// Sertifikat instruktur: ringkasan, riwayat, detail, cabut.
 class InstCertificatesPage extends StatefulWidget {
-  const InstCertificatesPage({super.key, required this.api});
+  const InstCertificatesPage({super.key, required this.api, this.showAppBar = true});
 
   final ApiClient api;
+
+  /// False bila dipakai sebagai tab (header global sudah ada).
+  final bool showAppBar;
 
   @override
   State<InstCertificatesPage> createState() => _InstCertificatesPageState();
@@ -120,9 +125,7 @@ class _InstCertificatesPageState extends State<InstCertificatesPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Sertifikat')),
-      body: _loading
+    final Widget body = _loading
           ? StateViews.loading()
           : _error != null
               ? StateViews.error(_error!, _load)
@@ -149,23 +152,19 @@ class _InstCertificatesPageState extends State<InstCertificatesPage> {
                       if (_summary != null)
                         Row(
                           children: [
-                            Expanded(
-                                child: _StatCard(
-                                    label: 'Aktif',
-                                    value:
-                                        '${_summary!.issuedActiveCount}')),
+                            MetricTile(
+                                value: '${_summary!.issuedActiveCount}',
+                                label: 'Aktif',
+                                color: AppColors.success),
                             const SizedBox(width: AppSpacing.sm),
-                            Expanded(
-                                child: _StatCard(
-                                    label: 'Memenuhi',
-                                    value:
-                                        '${_summary!.eligibleCount}')),
+                            MetricTile(
+                                value: '${_summary!.eligibleCount}',
+                                label: 'Memenuhi'),
                             const SizedBox(width: AppSpacing.sm),
-                            Expanded(
-                                child: _StatCard(
-                                    label: 'Dicabut',
-                                    value:
-                                        '${_summary!.revokedCount}')),
+                            MetricTile(
+                                value: '${_summary!.revokedCount}',
+                                label: 'Dicabut',
+                                color: AppColors.rose),
                           ],
                         ),
                       const SizedBox(height: AppSpacing.sm),
@@ -215,7 +214,7 @@ class _InstCertificatesPageState extends State<InstCertificatesPage> {
                                   color: AppColors.muted),
                               onTap: () async {
                                 await Navigator.of(context).push(
-                                  MaterialPageRoute(
+                                  AppPageRoute(
                                     builder: (_) =>
                                         _InstCertDetailPage(
                                             api: widget.api,
@@ -228,7 +227,11 @@ class _InstCertificatesPageState extends State<InstCertificatesPage> {
                           ),
                     ],
                   ),
-                ),
+                );
+    if (!widget.showAppBar) return body;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Sertifikat')),
+      body: body,
     );
   }
 }
@@ -340,35 +343,6 @@ class _SignatureCard extends StatelessWidget {
                 ],
               ],
             ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _StatCard extends StatelessWidget {
-  const _StatCard({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        side: BorderSide(color: AppColors.border),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Column(
-          children: [
-            Text(value,
-                style: const TextStyle(
-                    fontSize: 22, fontWeight: FontWeight.bold)),
-            Text(label, style: AppText.small),
           ],
         ),
       ),

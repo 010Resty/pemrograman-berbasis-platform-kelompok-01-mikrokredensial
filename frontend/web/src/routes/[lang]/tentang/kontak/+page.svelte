@@ -14,8 +14,6 @@
 	import { TENTANG_SUBPAGES } from '$lib/data/tentang';
 
 	const CONTACT_EMAIL = 'admineraristoteles@gmail.com';
-	const CONTACT_PHONE = '+6285142521198';
-	const CONTACT_PHONE_LABEL = '+62 851-4252-1198';
 	const MAPS_URL =
 		'https://www.google.com/maps/place/Universitas+Madura/@-7.1916232,113.4755811,17z/data=!3m1!4b1!4m6!3m5!1s0x2dd77e81a24e13b1:0x933c68261d6703ff!8m2!3d-7.1916232!4d113.4755811!16s%2Fg%2F11bw8fv_fx?entry=ttu';
 	const MAPS_EMBED = 'https://www.google.com/maps?q=-7.1916232,113.4755811&z=17&output=embed';
@@ -41,7 +39,7 @@
 	let phone = $state('');
 	let message = $state('');
 	let formError = $state('');
-	let copied = $state<'email' | 'phone' | null>(null);
+	let copied = $state<'email' | null>(null);
 	let copyTimer: number | undefined;
 
 	onDestroy(() => {
@@ -53,7 +51,7 @@
 	}
 
 	/** Salin ke clipboard dengan fallback untuk browser lama/non-HTTPS. */
-	async function copyText(key: 'email' | 'phone', value: string): Promise<void> {
+	async function copyText(key: 'email', value: string): Promise<void> {
 		try {
 			if (navigator.clipboard?.writeText) {
 				await navigator.clipboard.writeText(value);
@@ -181,13 +179,6 @@
 							<i class="fa-solid fa-envelope text-sm"></i>
 						</span>
 						<span class="break-all">{CONTACT_EMAIL}</span>
-					</a>
-					<a
-						href={`tel:${CONTACT_PHONE}`}
-						class="inline-flex min-h-[52px] items-center justify-center gap-2.5 rounded-full border border-white/25 bg-white/5 px-7 font-heading text-sm font-bold text-white backdrop-blur transition-all duration-200 hover:-translate-y-0.5 hover:border-white/60 hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-					>
-						<i class="fa-solid fa-phone text-sm text-teal" aria-hidden="true"></i>
-						{CONTACT_PHONE_LABEL}
 					</a>
 				</div>
 			</div>
@@ -359,7 +350,7 @@
 	<!-- Info kontak -->
 	<section aria-label="Informasi kontak" class="border-y border-mist bg-ice/60">
 		<div class="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
-			<div class="grid grid-cols-1 gap-5 md:grid-cols-3">
+			<div class="grid grid-cols-1 gap-5 md:grid-cols-2">
 				<div use:reveal class="group flex flex-col rounded-3xl border border-mist bg-white p-6 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-xl hover:shadow-slate-900/10">
 					<div class="flex items-center gap-3">
 						<span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-royal to-royal-hover text-xl text-white shadow-md shadow-royal/30" aria-hidden="true">
@@ -386,31 +377,6 @@
 					</div>
 				</div>
 				<div use:reveal={{ delay: 80 }} class="group flex flex-col rounded-3xl border border-mist bg-white p-6 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-xl hover:shadow-slate-900/10">
-					<div class="flex items-center gap-3">
-						<span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-teal to-royal text-xl text-white shadow-md shadow-teal/30" aria-hidden="true">
-							<i class="fa-solid fa-phone"></i>
-						</span>
-						<p class="font-heading text-xs font-bold tracking-[0.14em] text-slate-500 uppercase">{t(lang, 'about.kontakPhoneLabel')}</p>
-					</div>
-					<a
-						href={`tel:${CONTACT_PHONE}`}
-						class="mt-4 flex min-h-[44px] items-center rounded-xl bg-teal/10 px-4 text-sm font-bold text-teal transition-colors hover:bg-teal/15 focus-visible:outline-2 focus-visible:outline-teal"
-					>
-						{CONTACT_PHONE_LABEL}
-					</a>
-					<p class="mt-2 text-xs text-slate-500">{t(lang, 'about.kontakPhoneCardDesc')}</p>
-					<div class="mt-auto pt-4" aria-live="polite">
-						<button
-							type="button"
-							onclick={() => void copyText('phone', CONTACT_PHONE)}
-							class="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-mist px-4 text-xs font-bold text-slate-700 transition-colors hover:border-teal hover:text-teal focus-visible:outline-2 focus-visible:outline-teal"
-						>
-							<i class={`fa-solid ${copied === 'phone' ? 'fa-check text-teal' : 'fa-copy'}`} aria-hidden="true"></i>
-							{copied === 'phone' ? t(lang, 'about.kontakCopied') : t(lang, 'about.kontakCopyPhone')}
-						</button>
-					</div>
-				</div>
-				<div use:reveal={{ delay: 160 }} class="group flex flex-col rounded-3xl border border-mist bg-white p-6 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-xl hover:shadow-slate-900/10">
 					<div class="flex items-center gap-3">
 						<span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-xl text-white shadow-md shadow-orange-500/30" aria-hidden="true">
 							<i class="fa-solid fa-location-dot"></i>

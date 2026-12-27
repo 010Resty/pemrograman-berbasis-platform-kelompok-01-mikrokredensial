@@ -247,12 +247,13 @@ const ROADMAP_PAD = 64;
 const ROADMAP_SIDE_GAP = 48;
 const ROADMAP_SUB_STEP = 78;
 const ROADMAP_MODULE_GAP = 76;
-const ROADMAP_ELBOW_R = 14;
+const ROADMAP_CURVE_BOW = 14;
 
 /**
  * Hitung posisi node + garis canvas roadmap dari data modul.
  * Modul mengalir vertikal di sumbu tengah: Modul 1 → Modul 2 →
- * seterusnya, dihubungkan garis siku melengkung. Deterministik.
+ * seterusnya, dihubungkan kurva Bezier halus yang sedikit
+ * melengkung (bukan garis lurus kaku / siku). Deterministik.
  */
 export function computeRoadmapLayout(modules: CourseModule[]): RoadmapLayout {
 	const cx = ROADMAP_PAD + ROADMAP_NODE_W / 2;
@@ -272,10 +273,13 @@ export function computeRoadmapLayout(modules: CourseModule[]): RoadmapLayout {
 		if (i > 0) {
 			connections.push([modules[i - 1].id, m.id]);
 			const prevCy = modCy - ROADMAP_MODULE_GAP - ROADMAP_NODE_H;
-			const r = ROADMAP_ELBOW_R;
+			const y1 = prevCy + ROADMAP_NODE_H / 2;
+			const y2 = modCy - ROADMAP_NODE_H / 2;
+			const midY = (y1 + y2) / 2;
+			const bow = ROADMAP_CURVE_BOW;
 			curves.push({
 				key: `m${i}`,
-				d: `M ${cx} ${prevCy + ROADMAP_NODE_H / 2} V ${modCy - ROADMAP_NODE_H / 2 - r} Q ${cx} ${modCy - ROADMAP_NODE_H / 2} ${cx + r} ${modCy - ROADMAP_NODE_H / 2} H ${cx + r}`
+				d: `M ${cx} ${y1} C ${cx + bow} ${midY}, ${cx + bow} ${midY}, ${cx} ${y2}`
 			});
 		}
 		cursor = modCy + ROADMAP_NODE_H / 2 + ROADMAP_MODULE_GAP;

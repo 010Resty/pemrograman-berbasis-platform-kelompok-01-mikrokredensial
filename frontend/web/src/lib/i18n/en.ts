@@ -87,7 +87,7 @@ export const en = {
 		back: 'Back'
 	},
 	home: {
-		badge: 'University of Madura Micro-credentials',
+		badge: 'Micro-credentials platform',
 		heroTitleA: 'Learn Today.',
 		heroTitleB: 'Shape',
 		heroTitleAccent: 'Your Future.',
@@ -657,6 +657,8 @@ export const en = {
 		unggulEyebrow: 'Why Aristoteles',
 		unggulHeroTitle: 'Industry curriculum, expert mentors, verified certificates',
 		unggulFactLabel: 'Platform facts',
+		unggulFeatTitle: 'Platform advantages',
+		unggulFeatSub: 'Four things that make learning at ARISTOTELES structured, measurable, and verified.',
 		unggulFormatTitle: 'One curriculum, many formats',
 		unggulFormatSub: 'Materials presented to match your learning style.',
 		unggulCtaTitle: 'Ready to start your learning journey?',

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/app_page_route.dart';
 
 import '../../core/api_client.dart';
 import '../../core/offline_cache.dart';
@@ -328,7 +329,7 @@ class _KursuskuPageState extends State<KursuskuPage> {
   /// (modul → materi + progres), seperti web user/kursusku/[courseId].
   void _open(int courseId) async {
     await Navigator.of(context).push(
-      MaterialPageRoute(
+      AppPageRoute(
         builder: (_) => CourseDetailPage(
             api: widget.api, courseId: courseId),
       ),
