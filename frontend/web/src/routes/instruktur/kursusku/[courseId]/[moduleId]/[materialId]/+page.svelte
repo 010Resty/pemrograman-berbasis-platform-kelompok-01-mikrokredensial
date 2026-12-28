@@ -736,7 +736,7 @@
 			</p>
 			<a
 				href="/instruktur/kursusku"
-				class="mt-5 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600"
+				class="min-h-11 mt-5 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600"
 			>
 				<i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Kembali ke Kursusku
 			</a>
@@ -748,7 +748,7 @@
 			<p class="mt-1 text-sm text-slate-500">Modul “{moduleId}” tidak ada di “{course.title}”.</p>
 			<a
 				href={`/instruktur/kursusku/${courseId}`}
-				class="mt-5 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600"
+				class="min-h-11 mt-5 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600"
 			>
 				<i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Kembali ke daftar modul
 			</a>
@@ -762,7 +762,7 @@
 			</p>
 			<a
 				href={`/instruktur/kursusku/${courseId}/${moduleId}`}
-				class="mt-5 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600"
+				class="min-h-11 mt-5 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600"
 			>
 				<i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Kembali ke daftar materi
 			</a>
@@ -873,7 +873,7 @@
 							aria-selected={mode === 'tulis'}
 							aria-controls="panel-tulis"
 							onclick={() => (mode = 'tulis')}
-							class="inline-flex min-h-10 items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all focus-visible:outline-2 focus-visible:outline-blue-600 {mode === 'tulis' ? 'bg-violet-700 text-white shadow-lg shadow-violet-700/25' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'}"
+							class="inline-flex min-h-11 items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all focus-visible:outline-2 focus-visible:outline-blue-600 {mode === 'tulis' ? 'bg-violet-700 text-white shadow-lg shadow-violet-700/25' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'}"
 						>
 							<i class="fa-solid fa-pen" aria-hidden="true"></i> {kind === 'kuis'
 							? 'Buat soal'
@@ -888,7 +888,7 @@
 							aria-selected={mode === 'pratinjau'}
 							aria-controls="panel-pratinjau"
 							onclick={() => (mode = 'pratinjau')}
-							class="inline-flex min-h-10 items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all focus-visible:outline-2 focus-visible:outline-blue-600 {mode === 'pratinjau' ? 'bg-violet-700 text-white shadow-lg shadow-violet-700/25' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'}"
+							class="inline-flex min-h-11 items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all focus-visible:outline-2 focus-visible:outline-blue-600 {mode === 'pratinjau' ? 'bg-violet-700 text-white shadow-lg shadow-violet-700/25' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'}"
 						>
 							<i class="fa-solid fa-eye" aria-hidden="true"></i> Pratinjau
 						</button>
@@ -1013,7 +1013,7 @@
 							<button
 								type="button"
 								onclick={() => void loadServerQuiz(Number(materialId))}
-								class="mt-2 inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-slate-500"
+								class="mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-slate-500"
 							>
 								<i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Coba lagi
 							</button>
@@ -1027,7 +1027,7 @@
 							<button
 								type="button"
 								onclick={importServerQuiz}
-								class="mt-2 inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-violet-300 bg-white px-3 py-1 text-[11px] font-bold text-violet-700 hover:bg-violet-100 focus-visible:outline-2 focus-visible:outline-violet-600"
+								class="mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-violet-300 bg-white px-3 py-1 text-[11px] font-bold text-violet-700 hover:bg-violet-100 focus-visible:outline-2 focus-visible:outline-violet-600"
 							>
 								<i class="fa-solid fa-download" aria-hidden="true"></i> Muat soal server ke editor
 							</button>

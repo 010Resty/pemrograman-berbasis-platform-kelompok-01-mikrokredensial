@@ -119,9 +119,7 @@
 							onkeydown={(e) => {
 								if (e.key === 'Escape') promoOpen = false;
 							}}
-							class="relative flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-lg px-4 py-2 transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-royal {active === link.id
-								? 'text-royal'
-								: 'text-slate-600 hover:text-abyss'}"
+							class="relative flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl px-4 py-2 transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-royal {active === link.id ? 'text-royal' : 'text-slate-600 hover:text-abyss'}"
 						>
 							{link.label}
 							<i class={`fa-solid fa-chevron-down text-xs transition-transform duration-200 ${promoOpen ? 'rotate-180' : ''}`} aria-hidden="true"></i>
@@ -177,9 +175,7 @@
 							onkeydown={(e) => {
 								if (e.key === 'Escape') tentangOpen = false;
 							}}
-							class="relative flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-lg px-4 py-2 transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-royal {active === link.id
-								? 'text-royal'
-								: 'text-slate-600 hover:text-abyss'}"
+							class="relative flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl px-4 py-2 transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-royal {active === link.id ? 'text-royal' : 'text-slate-600 hover:text-abyss'}"
 						>
 							{link.label}
 							<i class={`fa-solid fa-chevron-down text-xs transition-transform duration-200 ${tentangOpen ? 'rotate-180' : ''}`} aria-hidden="true"></i>
@@ -236,14 +232,14 @@
 			<LanguageSwitcher {lang} />
 			<a
 				href={lp(lang, '/login')}
-				class="group inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-mist bg-white px-5 font-heading text-sm font-bold text-abyss shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-royal/60 hover:text-royal hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-royal"
+				class="group inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-mist bg-white px-5 font-heading text-sm font-bold text-abyss shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-royal/60 hover:text-royal hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-royal"
 			>
 				<i class="fa-solid fa-arrow-right-to-bracket text-xs opacity-60 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true"></i>
 				{t(lang, 'nav.signin')}
 			</a>
 			<a
 				href={lp(lang, '/register')}
-				class="group inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-royal to-teal px-5 font-heading text-sm font-bold text-white shadow-md shadow-royal/25 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-royal/35 hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-royal"
+				class="group inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-royal to-teal px-5 font-heading text-sm font-bold text-white shadow-md shadow-royal/25 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-royal/35 hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-royal"
 			>
 				{t(lang, 'nav.signup')}
 				<i class="fa-solid fa-arrow-right text-xs transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true"></i>
@@ -276,7 +272,7 @@
 								type="button"
 								aria-expanded={mobilePromoOpen}
 								onclick={() => (mobilePromoOpen = !mobilePromoOpen)}
-								class="flex w-full items-center justify-between rounded-lg px-2 py-3 transition-colors duration-200 hover:bg-ice focus-visible:outline-2 focus-visible:outline-royal {active === 'promo' ? 'text-royal' : 'text-slate-700'}"
+								class="min-h-11 flex w-full items-center justify-between rounded-xl px-2 py-3 transition-colors duration-200 hover:bg-ice focus-visible:outline-2 focus-visible:outline-royal {active === 'promo' ? 'text-royal' : 'text-slate-700'}"
 							>
 								{link.label}
 								<i class={`fa-solid fa-chevron-down text-xs transition-transform duration-200 ${mobilePromoOpen ? 'rotate-180' : ''}`} aria-hidden="true"></i>
@@ -312,7 +308,7 @@
 								type="button"
 								aria-expanded={mobileTentangOpen}
 								onclick={() => (mobileTentangOpen = !mobileTentangOpen)}
-								class="flex w-full items-center justify-between rounded-lg px-2 py-3 transition-colors duration-200 hover:bg-ice focus-visible:outline-2 focus-visible:outline-royal {active === 'tentang' ? 'text-royal' : 'text-slate-700'}"
+								class="min-h-11 flex w-full items-center justify-between rounded-xl px-2 py-3 transition-colors duration-200 hover:bg-ice focus-visible:outline-2 focus-visible:outline-royal {active === 'tentang' ? 'text-royal' : 'text-slate-700'}"
 							>
 								{link.label}
 								<i class={`fa-solid fa-chevron-down text-xs transition-transform duration-200 ${mobileTentangOpen ? 'rotate-180' : ''}`} aria-hidden="true"></i>
@@ -354,14 +350,14 @@
 			<div class="mt-3 grid grid-cols-2 gap-2.5 sm:hidden">
 				<a
 					href={lp(lang, '/login')}
-					class="group inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-mist px-4 font-heading text-sm font-bold text-abyss transition-all duration-200 hover:border-royal/60 hover:text-royal"
+					class="group inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-mist px-4 font-heading text-sm font-bold text-abyss transition-all duration-200 hover:border-royal/60 hover:text-royal"
 				>
 					<i class="fa-solid fa-arrow-right-to-bracket text-xs opacity-60" aria-hidden="true"></i>
 					{t(lang, 'nav.signin')}
 				</a>
 				<a
 					href={lp(lang, '/register')}
-					class="group inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-royal to-teal px-4 font-heading text-sm font-bold text-white shadow-md shadow-royal/25 transition-all duration-200 hover:brightness-110"
+					class="group inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-royal to-teal px-4 font-heading text-sm font-bold text-white shadow-md shadow-royal/25 transition-all duration-200 hover:brightness-110"
 				>
 					{t(lang, 'nav.signup')}
 					<i class="fa-solid fa-arrow-right text-xs transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true"></i>

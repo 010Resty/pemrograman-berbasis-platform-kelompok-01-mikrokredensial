@@ -497,7 +497,7 @@
 				type="button"
 				bind:this={addBtn}
 				onclick={openAdd}
-				class="inline-flex items-center justify-center gap-2 rounded-xl bg-orange-600 px-5 py-2.5 text-xs font-bold text-white shadow-lg shadow-orange-600/25 transition-colors hover:bg-orange-700 focus-visible:outline-2 focus-visible:outline-orange-600"
+				class="min-h-11 inline-flex items-center justify-center gap-2 rounded-xl bg-orange-600 px-5 py-2.5 text-xs font-bold text-white shadow-lg shadow-orange-600/25 transition-colors hover:bg-orange-700 focus-visible:outline-2 focus-visible:outline-orange-600"
 			>
 				<i class="fa-solid fa-ticket" aria-hidden="true"></i> Tambah Voucher
 			</button>
@@ -637,7 +637,7 @@
 				<button
 					type="button"
 					onclick={() => void load()}
-					class="mt-3 rounded-xl bg-orange-600 px-5 py-2 text-xs font-bold text-white hover:bg-orange-700 focus-visible:outline-2 focus-visible:outline-orange-600"
+					class="min-h-11 mt-3 rounded-xl bg-orange-600 px-5 py-2 text-xs font-bold text-white hover:bg-orange-700 focus-visible:outline-2 focus-visible:outline-orange-600"
 				>
 					Coba lagi
 				</button>
@@ -658,14 +658,14 @@
 						</div>
 						<p class="mt-1.5 text-[11px] text-slate-500">Terpakai {v.usedCount}/{v.maxUses}{#if v.expiresAt} · s.d. {formatDate(v.expiresAt)}{:else} · tanpa batas{/if}</p>
 						<div class="mt-2.5 flex gap-2">
-							<button type="button" onclick={() => void openDetail(v)} class="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-orange-600">
+							<button type="button" onclick={() => void openDetail(v)} class="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-orange-600">
 								<i class="fa-solid fa-eye" aria-hidden="true"></i> Detail
 							</button>
-							<button type="button" onclick={() => copyCode(v.code)} class="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600">
+							<button type="button" onclick={() => copyCode(v.code)} class="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600">
 								<i class={`fa-solid ${copiedId === v.code ? 'fa-check text-emerald-600' : 'fa-copy'}`} aria-hidden="true"></i> Salin
 							</button>
 							{#if st === 'Aktif'}
-								<button type="button" onclick={() => askCancel(v)} disabled={actionBusy === v.code} class="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-xl border border-red-200 px-3 py-2 text-xs font-bold text-red-600 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-red-500 disabled:cursor-not-allowed disabled:opacity-60">
+								<button type="button" onclick={() => askCancel(v)} disabled={actionBusy === v.code} class="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-red-200 px-3 py-2 text-xs font-bold text-red-600 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-red-500 disabled:cursor-not-allowed disabled:opacity-60">
 									<i class="fa-solid fa-ban" aria-hidden="true"></i> Nonaktif
 								</button>
 							{/if}
@@ -744,7 +744,7 @@
 											onclick={() => void openDetail(v)}
 											aria-label={`Lihat detail voucher ${v.code}`}
 											title="Lihat detail + riwayat"
-											class="flex min-h-9 min-w-9 items-center justify-center rounded-lg border border-slate-200 p-2 text-slate-500 transition-colors hover:bg-slate-50 hover:text-orange-600 focus-visible:outline-2 focus-visible:outline-orange-600"
+											class="flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-slate-200 p-2 text-slate-500 transition-colors hover:bg-slate-50 hover:text-orange-600 focus-visible:outline-2 focus-visible:outline-orange-600"
 										>
 											<i class="fa-solid fa-eye text-sm" aria-hidden="true"></i>
 										</button>
@@ -753,7 +753,7 @@
 											onclick={() => copyCode(v.code)}
 											aria-label={`Salin kode voucher ${v.code}`}
 											title="Salin kode voucher"
-											class="flex min-h-9 min-w-9 items-center justify-center rounded-lg border border-slate-200 p-2 text-slate-500 transition-colors hover:bg-slate-50 hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-blue-600"
+											class="flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-slate-200 p-2 text-slate-500 transition-colors hover:bg-slate-50 hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-blue-600"
 										>
 											<i class={`fa-solid ${copiedId === v.code ? 'fa-check text-emerald-600' : 'fa-copy'} text-sm`} aria-hidden="true"></i>
 										</button>
@@ -764,7 +764,7 @@
 												disabled={actionBusy === v.code}
 												aria-label={`Nonaktifkan voucher ${v.code}`}
 												title="Nonaktifkan voucher"
-												class="flex min-h-9 min-w-9 items-center justify-center rounded-lg border border-slate-200 p-2 text-slate-500 transition-colors hover:bg-red-50 hover:text-red-600 focus-visible:outline-2 focus-visible:outline-red-500 disabled:cursor-not-allowed disabled:opacity-60"
+												class="flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-slate-200 p-2 text-slate-500 transition-colors hover:bg-red-50 hover:text-red-600 focus-visible:outline-2 focus-visible:outline-red-500 disabled:cursor-not-allowed disabled:opacity-60"
 											>
 												<i class="fa-solid fa-ban text-sm" aria-hidden="true"></i>
 											</button>
@@ -775,7 +775,7 @@
 												disabled={actionBusy === v.code}
 												aria-label={`Aktifkan kembali voucher ${v.code}`}
 												title="Aktifkan kembali"
-												class="flex min-h-9 min-w-9 items-center justify-center rounded-lg border border-slate-200 p-2 text-slate-500 transition-colors hover:bg-emerald-50 hover:text-emerald-600 focus-visible:outline-2 focus-visible:outline-emerald-500 disabled:cursor-not-allowed disabled:opacity-60"
+												class="flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-slate-200 p-2 text-slate-500 transition-colors hover:bg-emerald-50 hover:text-emerald-600 focus-visible:outline-2 focus-visible:outline-emerald-500 disabled:cursor-not-allowed disabled:opacity-60"
 											>
 												<i class="fa-solid fa-rotate-left text-sm" aria-hidden="true"></i>
 											</button>
@@ -1015,14 +1015,14 @@
 					<button
 						type="button"
 						onclick={closeAdd}
-						class="flex-1 rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50"
+						class="min-h-11 flex-1 rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50"
 					>
 						Batal
 					</button>
 					<button
 						type="submit"
 						disabled={isSubmitting}
-						class="flex-1 rounded-xl bg-orange-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-60"
+						class="min-h-11 flex-1 rounded-xl bg-orange-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-60"
 					>
 						{isSubmitting ? 'Menyimpan…' : 'Buat Voucher'}
 					</button>
@@ -1117,7 +1117,7 @@
 							<button
 								type="button"
 								onclick={() => detail && copyCode(detail.code)}
-								class="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-slate-500"
+								class="min-h-11 inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-slate-500"
 							>
 								<i class={`fa-solid ${copiedId === detail.code ? 'fa-check text-emerald-600' : 'fa-copy'}`} aria-hidden="true"></i>
 								{copiedId === detail.code ? 'Tersalin!' : 'Salin kode'}
@@ -1125,7 +1125,7 @@
 							<button
 								type="button"
 								onclick={() => detail && copyInfo(detail)}
-								class="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-slate-500"
+								class="min-h-11 inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-slate-500"
 							>
 								<i class={`fa-solid ${copiedId === `info-${detail.code}` ? 'fa-check text-emerald-600' : 'fa-clipboard-list'}`} aria-hidden="true"></i>
 								{copiedId === `info-${detail.code}` ? 'Tersalin!' : 'Salin info'}
@@ -1133,7 +1133,7 @@
 							<button
 								type="button"
 								onclick={closeDetail}
-								class="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-orange-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-orange-700 focus-visible:outline-2 focus-visible:outline-orange-600"
+								class="min-h-11 inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-orange-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-orange-700 focus-visible:outline-2 focus-visible:outline-orange-600"
 							>
 								Tutup
 							</button>

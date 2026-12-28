@@ -222,7 +222,7 @@
 										<a
 											href={`/admin/peserta/${u.id}`}
 											aria-label={`Lihat detail ${u.name}`}
-											class="flex min-h-9 min-w-9 items-center justify-center rounded-lg border border-slate-200 p-2 text-slate-500 shadow-xs transition-all hover:-translate-y-px hover:bg-slate-50 hover:text-blue-600 hover:shadow-sm focus-visible:outline-2 focus-visible:outline-blue-600"
+											class="flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-slate-200 p-2 text-slate-500 shadow-xs transition-all hover:-translate-y-px hover:bg-slate-50 hover:text-blue-600 hover:shadow-sm focus-visible:outline-2 focus-visible:outline-blue-600"
 										>
 											<i class="fa-solid fa-eye text-sm" aria-hidden="true"></i>
 										</a>

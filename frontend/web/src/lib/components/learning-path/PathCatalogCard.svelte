@@ -56,7 +56,7 @@
 		<div class="mt-3 flex flex-wrap gap-2 pt-1">
 			<a
 				href={detailHref}
-				class="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600"
+				class="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600"
 			>
 				<i class="fa-solid fa-eye" aria-hidden="true"></i> Lihat alur
 			</a>
@@ -64,7 +64,7 @@
 				type="button"
 				disabled={enrolling}
 				onclick={onenroll}
-				class="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-bold text-white transition-colors hover:bg-slate-700 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+				class="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-bold text-white transition-colors hover:bg-slate-700 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
 			>
 				{#if enrolling}
 					<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> Mendaftar…
@@ -75,7 +75,7 @@
 			{#if showBuy}
 				<a
 					href={buyHref}
-					class="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-emerald-600 px-3.5 py-2 text-xs font-bold text-emerald-700 transition-colors hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-emerald-600"
+					class="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-emerald-600 px-3.5 py-2 text-xs font-bold text-emerald-700 transition-colors hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-emerald-600"
 				>
 					<i class="fa-solid fa-tag" aria-hidden="true"></i> Beli paket
 				</a>

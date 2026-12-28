@@ -163,7 +163,7 @@
 			<button
 				type="submit"
 				disabled={isLoading}
-				class="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-blue-600/25 transition-all duration-200 hover:bg-blue-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-blue-400"
+				class="min-h-11 flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-blue-600/25 transition-all duration-200 hover:bg-blue-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-blue-400"
 			>
 				{#if isLoading}
 					<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>
@@ -192,7 +192,7 @@
 					type="button"
 					onclick={handleResend}
 					disabled={isResending}
-					class="rounded font-bold text-blue-600 hover:text-blue-700 hover:underline focus-visible:outline-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-60"
+					class="rounded-xl font-bold text-blue-600 hover:text-blue-700 hover:underline focus-visible:outline-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-60"
 				>
 					{#if isResending}
 						<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> {t(lang, 'verify.resending')}

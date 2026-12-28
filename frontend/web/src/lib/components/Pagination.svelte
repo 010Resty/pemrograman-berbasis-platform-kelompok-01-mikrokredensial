@@ -71,7 +71,7 @@
 				onclick={() => go(safePage - 1)}
 				disabled={safePage <= 1}
 				aria-label="Halaman sebelumnya"
-				class="flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-slate-200 bg-white px-2 text-slate-600 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-40"
+				class="flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-slate-200 bg-white px-2 text-slate-600 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-40"
 			>
 				<i class="fa-solid fa-chevron-left text-xs" aria-hidden="true"></i>
 			</button>
@@ -99,7 +99,7 @@
 				onclick={() => go(safePage + 1)}
 				disabled={safePage >= totalPages}
 				aria-label="Halaman berikutnya"
-				class="flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-slate-200 bg-white px-2 text-slate-600 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-40"
+				class="flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-slate-200 bg-white px-2 text-slate-600 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-40"
 			>
 				<i class="fa-solid fa-chevron-right text-xs" aria-hidden="true"></i>
 			</button>

@@ -338,7 +338,7 @@
 										<a
 											href={moduleHref(mod, mi)}
 											aria-label={`Buka halaman kelola materi Modul ${mi + 1}`}
-											class="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-[11px] font-bold text-white transition-all hover:bg-blue-700 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-blue-600"
+											class="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-[11px] font-bold text-white transition-all hover:bg-blue-700 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-blue-600"
 										>
 											<i class="fa-solid fa-list-check" aria-hidden="true"></i>
 											Kelola
@@ -353,7 +353,7 @@
 										aria-controls="lp-menu-open"
 										aria-label={`Opsi lain Modul ${mi + 1}`}
 										title="Opsi lain"
-										class="flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition-all hover:border-slate-300 hover:bg-slate-50 hover:text-slate-800 focus-visible:outline-2 focus-visible:outline-blue-600"
+										class="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition-all hover:border-slate-300 hover:bg-slate-50 hover:text-slate-800 focus-visible:outline-2 focus-visible:outline-blue-600"
 										>
 											<i class="fa-solid fa-ellipsis-vertical text-sm" aria-hidden="true"></i>
 										</button>
@@ -403,7 +403,7 @@
 											type="button"
 											onclick={() => saveModuleDraft(mod.id)}
 											aria-label={`Simpan perubahan Modul ${mi + 1}`}
-											class="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-[11px] font-bold text-white transition-all hover:bg-blue-700 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-blue-600"
+											class="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-[11px] font-bold text-white transition-all hover:bg-blue-700 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-blue-600"
 										>
 											<i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
 											Simpan
@@ -428,7 +428,7 @@
 					<button
 						type="button"
 						onclick={() => addModule()}
-						class="flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-4 py-3 text-xs font-bold text-slate-600 transition-all hover:border-slate-900 hover:bg-white hover:text-slate-900 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-slate-900"
+						class="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-3 text-xs font-bold text-slate-600 transition-all hover:border-slate-900 hover:bg-white hover:text-slate-900 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-slate-900"
 					>
 						<i class="fa-solid fa-plus" aria-hidden="true"></i>
 						Tambah Modul {modules.length + 1}
@@ -487,7 +487,7 @@
 			aria-expanded={menuOpen}
 			aria-controls={`lp-mod-panel-${menuFor}`}
 			onclick={() => { togglePatch(menuFor); closeMenu(); }}
-			class="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:bg-slate-50 focus-visible:outline-none"
+			class="min-h-11 flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:bg-slate-50 focus-visible:outline-none"
 		>
 			<i class="fa-solid fa-sliders w-4 shrink-0 text-center text-slate-400" aria-hidden="true"></i>
 			Edit nama & deskripsi
@@ -501,7 +501,7 @@
 			role="menuitem"
 			onclick={() => { moveModule(menuFor, -1); closeMenu(); }}
 			disabled={menuModuleIndex === 0}
-			class="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:bg-slate-50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40"
+			class="min-h-11 flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:bg-slate-50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40"
 		>
 			<i class="fa-solid fa-arrow-up w-4 shrink-0 text-center text-slate-400" aria-hidden="true"></i>
 			Pindah ke atas
@@ -511,7 +511,7 @@
 			role="menuitem"
 			onclick={() => { moveModule(menuFor, 1); closeMenu(); }}
 			disabled={menuModuleIndex === modules.length - 1}
-			class="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:bg-slate-50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40"
+			class="min-h-11 flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:bg-slate-50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40"
 		>
 			<i class="fa-solid fa-arrow-down w-4 shrink-0 text-center text-slate-400" aria-hidden="true"></i>
 			Pindah ke bawah
@@ -521,7 +521,7 @@
 			type="button"
 			role="menuitem"
 			onclick={() => { askDeleteMenuModule(); closeMenu(); }}
-			class="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-xs font-semibold text-red-600 transition-colors hover:bg-red-50 focus-visible:bg-red-50 focus-visible:outline-none"
+			class="min-h-11 flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-xs font-semibold text-red-600 transition-colors hover:bg-red-50 focus-visible:bg-red-50 focus-visible:outline-none"
 		>
 			<i class="fa-solid fa-trash w-4 shrink-0 text-center" aria-hidden="true"></i>
 			Hapus modul

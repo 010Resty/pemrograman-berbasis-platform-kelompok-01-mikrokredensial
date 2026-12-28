@@ -244,7 +244,7 @@
 				<div class="flex flex-wrap gap-2">
 					<a
 						href={`/admin/instrukturs/${user.id}/edit`}
-						class="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-violet-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-violet-700 focus-visible:outline-2 focus-visible:outline-violet-600"
+						class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-violet-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-violet-700 focus-visible:outline-2 focus-visible:outline-violet-600"
 					>
 						<i class="fa-solid fa-pen" aria-hidden="true"></i> Ubah
 					</a>
@@ -252,7 +252,7 @@
 						type="button"
 						onclick={() => void toggleActive()}
 						disabled={toggling}
-						class="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-slate-500"
+						class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-slate-500"
 					>
 						{#if toggling}
 							<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> Menyimpan…
@@ -332,7 +332,7 @@
 					<button
 						type="button"
 						onclick={() => user && void loadCourses(user.id)}
-						class="mt-3 inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-violet-600"
+						class="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-violet-600"
 					>
 						<i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Muat ulang kursus
 					</button>

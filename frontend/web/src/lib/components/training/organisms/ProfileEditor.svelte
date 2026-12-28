@@ -676,14 +676,14 @@
 							<button
 								type="button"
 								onclick={() => cancelIdentityEdit()}
-								class="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-xs font-bold text-slate-500 transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-slate-500"
+								class="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-xs font-bold text-slate-500 transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-slate-500"
 							>
 								Batal
 							</button>
 							<button
 								type="submit"
 								disabled={saving}
-								class="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-blue-600 px-4 text-xs font-bold text-white transition-colors hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-70"
+								class="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-blue-600 px-4 text-xs font-bold text-white transition-colors hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-70"
 							>
 								{#if saving}
 									<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> Menyimpan…

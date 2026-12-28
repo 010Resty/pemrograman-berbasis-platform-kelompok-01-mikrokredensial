@@ -278,7 +278,7 @@
 					</div>
 					<a
 						href={lp(lang, '/menjadi-instruktur')}
-						class="mt-6 inline-flex min-h-[52px] items-center justify-center gap-2 rounded-xl bg-abyss px-8 font-heading text-sm font-bold text-white transition-colors duration-200 hover:bg-royal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-royal"
+						class="mt-6 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-abyss px-8 font-heading text-sm font-bold text-white transition-colors duration-200 hover:bg-royal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-royal"
 					>
 						Kembali ke halaman promosi instruktur
 					</a>
@@ -394,7 +394,7 @@
 											type="button"
 											onclick={hapusCv}
 											aria-label={`Hapus CV ${cvName}`}
-											class="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-red-200 px-4 text-xs font-bold text-red-600 transition-colors hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-red-500"
+											class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-red-200 px-4 text-xs font-bold text-red-600 transition-colors hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-red-500"
 										>
 											<i class="fa-solid fa-trash-can" aria-hidden="true"></i> Hapus
 										</button>
@@ -412,7 +412,7 @@
 					<button
 						type="submit"
 						disabled={isSubmitting}
-						class="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-royal px-8 font-heading text-sm font-bold text-white transition-colors duration-200 hover:bg-royal-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-royal disabled:cursor-not-allowed disabled:opacity-70"
+						class="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-royal px-8 font-heading text-sm font-bold text-white transition-colors duration-200 hover:bg-royal-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-royal disabled:cursor-not-allowed disabled:opacity-70"
 					>
 						{#if isSubmitting}
 							<i class="fa-solid fa-circle-notch fa-spin text-xs" aria-hidden="true"></i>

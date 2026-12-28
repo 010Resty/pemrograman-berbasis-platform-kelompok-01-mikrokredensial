@@ -133,7 +133,7 @@
 					{#if selected}
 						<a
 							href={lp(lang, `/patungan/setup/${selected.id}?n=${anggota}`)}
-							class="mt-6 flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-royal px-5 text-sm font-extrabold text-white shadow-lg shadow-royal/25 transition duration-200 hover:bg-royal-hover active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ice"
+							class="mt-6 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-royal px-5 text-sm font-extrabold text-white shadow-lg shadow-royal/25 transition duration-200 hover:bg-royal-hover active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ice"
 						>
 							<i class="fa-solid fa-people-group" aria-hidden="true"></i>
 							Lanjut Buat Grup Patungan

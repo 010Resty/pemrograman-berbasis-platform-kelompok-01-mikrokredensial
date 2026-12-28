@@ -474,7 +474,7 @@
 							{#if enrollmentId !== null && st !== 'locked'}
 								<a
 									href={`/user/kursusku/${n.courseId}?pathEnrollmentId=${enrollmentId}`}
-									class="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-blue-600 px-3 text-[11px] font-bold text-blue-700 transition-colors hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-blue-600"
+									class="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-blue-600 px-3 text-[11px] font-bold text-blue-700 transition-colors hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-blue-600"
 								>
 									<i class="fa-solid fa-arrow-right" aria-hidden="true"></i> Masuk
 								</a>
@@ -484,7 +484,7 @@
 									type="button"
 									disabled={claimingId === n.courseId}
 									onclick={() => void handleClaim(n.courseId)}
-									class="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[11px] font-bold text-slate-600 transition-colors hover:bg-slate-50 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-blue-600"
+									class="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-[11px] font-bold text-slate-600 transition-colors hover:bg-slate-50 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-blue-600"
 								>
 									{#if claimingId === n.courseId}
 										<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>

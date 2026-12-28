@@ -491,7 +491,7 @@
 										type="button"
 										onclick={() => void downloadServerFile(r)}
 										disabled={srvDownloadingIds.has(r.id)}
-										class="mt-2.5 inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-violet-200 bg-violet-50 px-3 py-2 text-xs font-bold text-violet-700 hover:bg-violet-100 focus-visible:outline-2 focus-visible:outline-violet-600 disabled:cursor-not-allowed disabled:opacity-60"
+										class="mt-2.5 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-violet-200 bg-violet-50 px-3 py-2 text-xs font-bold text-violet-700 hover:bg-violet-100 focus-visible:outline-2 focus-visible:outline-violet-600 disabled:cursor-not-allowed disabled:opacity-60"
 									>
 										<i class="fa-solid fa-file-pdf text-red-500" aria-hidden="true"></i>
 										<span class="max-w-56 truncate">{r.originalName ?? 'Unduh PDF'}</span>
@@ -528,7 +528,7 @@
 											type="button"
 											onclick={() => startEditRow(r)}
 											aria-label={`Ubah nilai ${r.studentName ?? 'peserta'}`}
-											class="mt-2 inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600"
+											class="mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600"
 										>
 											<i class="fa-solid fa-pen text-[11px]" aria-hidden="true"></i> Ubah
 										</button>
@@ -582,7 +582,7 @@
 													onclick={() => void downloadServerFile(r)}
 													disabled={srvDownloadingIds.has(r.id)}
 													title={r.originalName ?? 'Unduh PDF'}
-													class="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-violet-200 bg-violet-50 px-3 py-2 text-xs font-bold text-violet-700 transition-colors duration-200 ease-smooth hover:bg-violet-100 focus-visible:outline-2 focus-visible:outline-violet-600 disabled:cursor-not-allowed disabled:opacity-60"
+													class="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-violet-200 bg-violet-50 px-3 py-2 text-xs font-bold text-violet-700 transition-colors duration-200 ease-smooth hover:bg-violet-100 focus-visible:outline-2 focus-visible:outline-violet-600 disabled:cursor-not-allowed disabled:opacity-60"
 												>
 													{#if srvDownloadingIds.has(r.id)}
 														<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>
@@ -616,7 +616,7 @@
 															delete draftDecisions[String(r.id)];
 															delete draftFeedback[String(r.id)];
 														}}
-														class="self-start rounded-lg px-1 py-0.5 text-xs font-semibold text-slate-500 hover:text-slate-800 focus-visible:outline-2 focus-visible:outline-blue-600"
+														class="min-h-11 self-start rounded-xl px-1 py-0.5 text-xs font-semibold text-slate-500 hover:text-slate-800 focus-visible:outline-2 focus-visible:outline-blue-600"
 													>
 														Batal
 													</button>
@@ -643,7 +643,7 @@
 												<button
 													type="button"
 													onclick={() => void submitServerScore(r.id)}
-													class="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white transition-all duration-200 ease-smooth hover:bg-blue-700 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-blue-600"
+													class="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white transition-all duration-200 ease-smooth hover:bg-blue-700 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-blue-600"
 												>
 													<i class="fa-solid fa-check" aria-hidden="true"></i> Simpan Nilai
 												</button>
@@ -652,7 +652,7 @@
 													type="button"
 													onclick={() => startEditRow(r)}
 													aria-label={`Ubah nilai ${r.studentName ?? 'peserta'}`}
-													class="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-600 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600"
+													class="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-600 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600"
 												>
 													<i class="fa-solid fa-pen text-[11px]" aria-hidden="true"></i> Ubah
 												</button>

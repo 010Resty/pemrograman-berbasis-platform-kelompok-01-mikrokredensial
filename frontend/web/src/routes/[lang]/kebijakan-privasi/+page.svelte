@@ -246,14 +246,14 @@
 		<div class="mt-8 flex flex-wrap items-center justify-between gap-3">
 			<a
 				href={lp(lang, '/register')}
-				class="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-blue-600/25 transition hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+				class="min-h-11 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-blue-600/25 transition hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
 			>
 				<i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
 				Kembali ke Pendaftaran
 			</a>
 			<a
 				href={lp(lang, '/')}
-				class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600"
+				class="min-h-11 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600"
 			>
 				<i class="fa-solid fa-house" aria-hidden="true"></i>
 				Beranda

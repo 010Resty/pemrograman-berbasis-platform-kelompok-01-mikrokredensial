@@ -119,7 +119,7 @@
 		{#snippet actions()}
 			<a
 				href={resolve('/admin/invitations')}
-				class="inline-flex items-center justify-center gap-2 rounded-xl bg-violet-600 px-5 py-2.5 text-xs font-bold text-white shadow-lg shadow-violet-600/25 transition-colors hover:bg-violet-700 focus-visible:outline-2 focus-visible:outline-violet-600"
+				class="min-h-11 inline-flex items-center justify-center gap-2 rounded-xl bg-violet-600 px-5 py-2.5 text-xs font-bold text-white shadow-lg shadow-violet-600/25 transition-colors hover:bg-violet-700 focus-visible:outline-2 focus-visible:outline-violet-600"
 			>
 				<i class="fa-solid fa-envelope-open-text" aria-hidden="true"></i> Undang Instruktur
 			</a>
@@ -207,7 +207,7 @@
 							<a
 								href={`/admin/instrukturs/${u.id}`}
 								aria-label={`Lihat profil ${u.name}`}
-								class="flex flex-1 items-center justify-center gap-2 rounded-xl bg-violet-600 px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-violet-700 focus-visible:outline-2 focus-visible:outline-violet-600"
+								class="min-h-11 flex flex-1 items-center justify-center gap-2 rounded-xl bg-violet-600 px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-violet-700 focus-visible:outline-2 focus-visible:outline-violet-600"
 							>
 								<i class="fa-solid fa-eye" aria-hidden="true"></i> Profil
 							</a>

@@ -94,7 +94,7 @@
 					aria-expanded={isOpen}
 					aria-controls={panelId}
 					onclick={() => toggle(i)}
-					class="flex w-full items-center gap-4 p-5 text-left transition-colors hover:bg-slate-50/70 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 sm:px-6"
+					class="min-h-11 flex w-full items-center gap-4 p-5 text-left transition-colors hover:bg-slate-50/70 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 sm:px-6"
 				>
 					<span
 						class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl {flow.tile}"

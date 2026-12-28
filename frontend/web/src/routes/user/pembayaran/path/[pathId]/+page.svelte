@@ -228,7 +228,7 @@
 					<label class="text-sm"><input type="radio" name="gw" value="manual" checked={gateway === 'manual'} onchange={() => (gateway = 'manual')} /> Manual (verifikasi admin)</label>
 				</fieldset>
 				{#if formError}<p role="alert" class="mt-2 text-sm text-red-600">{formError}</p>{/if}
-				<button class="mt-3 rounded bg-emerald-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-60" disabled={creating} onclick={handleCreate}>
+				<button class="min-h-11 mt-3 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-60" disabled={creating} onclick={handleCreate}>
 					{creating ? 'Membuat…' : `Bayar ${priceLabel}`}
 				</button>
 				<p class="mt-2 text-xs text-slate-500">Beli paket setelah punya sebagian Course individual: sisanya ikut ter-grant, tanpa refund otomatis (kebijakan menyusul).</p>
@@ -240,7 +240,7 @@
 			{#if payment.gateway === 'doku'}
 				{#if qrLoading}<p class="mt-2 text-sm">Memuat QR…</p>
 				{:else if qrUrl}<img src={qrUrl} alt="QRIS paket" class="mt-2 h-56 w-56 border" />{/if}
-				<button class="mt-2 rounded border px-3 py-1 text-sm" onclick={() => payment && refreshDokuQr(payment.id).then((p) => (payment = p)).then(loadQr)}>Refresh QR</button>
+				<button class="min-h-11 mt-2 rounded-xl border px-3 py-1 text-sm" onclick={() => payment && refreshDokuQr(payment.id).then((p) => (payment = p)).then(loadQr)}>Refresh QR</button>
 			{:else}
 				<p class="mt-2 text-sm text-slate-600">
 					Antrean manual dibuat. Unggah bukti transfer di bawah, lalu tunggu verifikasi admin
@@ -266,7 +266,7 @@
 					/>
 					{#if proofError}<p role="alert" class="mt-1 text-xs font-semibold text-red-600">{proofError}</p>{/if}
 					<button
-						class="mt-2 rounded bg-blue-600 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-60"
+						class="min-h-11 mt-2 rounded-xl bg-blue-600 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-60"
 						disabled={!proofFile || proofUploading}
 						onclick={handleProofUpload}
 					>
@@ -276,8 +276,8 @@
 			{/if}
 			{#if formError}<p role="alert" class="mt-2 text-sm text-red-600">{formError}</p>{/if}
 			<div class="mt-3 flex gap-2">
-				<button class="rounded border px-3 py-1 text-sm" onclick={checkStatus}>Cek status</button>
-				<button class="rounded border border-red-300 px-3 py-1 text-sm text-red-600" onclick={handleCancel}>Batalkan antrean</button>
+				<button class="min-h-11 rounded-xl border px-3 py-1 text-sm" onclick={checkStatus}>Cek status</button>
+				<button class="min-h-11 rounded-xl border border-red-300 px-3 py-1 text-sm text-red-600" onclick={handleCancel}>Batalkan antrean</button>
 			</div>
 		</div>
 	{:else}

@@ -225,7 +225,7 @@
 					<div class="rounded-2xl border border-dashed border-mist bg-white p-8 text-center">
 						<p class="font-heading text-sm font-bold text-abyss">Kursus ini tidak masuk promo patungan.</p>
 						<p class="mx-auto mt-1 max-w-md text-sm text-slate-500">Hanya kursus yang dipilih admin yang bisa ikut patungan.</p>
-						<a href={lp(lang, '/promo/patungan')} class="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-royal px-6 py-2.5 font-heading text-xs font-bold text-white hover:bg-royal-hover">
+						<a href={lp(lang, '/promo/patungan')} class="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-royal px-6 py-2.5 font-heading text-xs font-bold text-white hover:bg-royal-hover">
 							Lihat promo patungan
 						</a>
 					</div>
@@ -233,7 +233,7 @@
 					<div class="rounded-2xl border border-dashed border-mist bg-white p-8 text-center">
 						<p class="font-heading text-sm font-bold text-abyss">Masuk dulu untuk buat grup.</p>
 						<p class="mx-auto mt-1 max-w-md text-sm text-slate-500">Pembuat grup otomatis jadi anggota #1, jadi kami perlu tahu siapa kamu. Setelah masuk, kamu kembali ke sini.</p>
-						<a href={lp(lang, `/login?returnTo=${encodeURIComponent(lp(lang, `/patungan/setup/${params.courseId}?n=${anggota}`))}`)} class="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-royal px-6 py-2.5 font-heading text-xs font-bold text-white hover:bg-royal-hover">
+						<a href={lp(lang, `/login?returnTo=${encodeURIComponent(lp(lang, `/patungan/setup/${params.courseId}?n=${anggota}`))}`)} class="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-royal px-6 py-2.5 font-heading text-xs font-bold text-white hover:bg-royal-hover">
 							Masuk & kembali ke setup <i class="fa-solid fa-arrow-right text-xs" aria-hidden="true"></i>
 						</a>
 					</div>
@@ -331,7 +331,7 @@
 						type="button"
 						onclick={() => void submit()}
 						disabled={!ready || submitting}
-						class="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-royal px-5 font-heading text-sm font-bold text-white transition-colors duration-200 hover:bg-royal-hover disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-royal"
+						class="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-royal px-5 font-heading text-sm font-bold text-white transition-colors duration-200 hover:bg-royal-hover disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-royal"
 					>
 						{#if submitting}
 							<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> Membuat grup…

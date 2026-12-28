@@ -155,7 +155,7 @@
 	{#if preview}
 		<a
 			href={`/user/kursusku/${courseId}`}
-			class="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-bold text-white shadow-lg shadow-primary/25 transition-all duration-200 ease-smooth hover:bg-primary-hover active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-primary"
+			class="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-bold text-white shadow-lg shadow-primary/25 transition-all duration-200 ease-smooth hover:bg-primary-hover active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-primary"
 		>
 			<i class="fa-solid fa-eye" aria-hidden="true"></i>
 			Buka halaman kursus
@@ -170,7 +170,7 @@
 		{#if fallback}
 			<a
 				href={materialHref(fallback.module.id, fallback.material.id)}
-				class="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-bold text-white shadow-lg shadow-primary/25 transition-all duration-200 ease-smooth hover:bg-primary-hover active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-primary"
+				class="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-bold text-white shadow-lg shadow-primary/25 transition-all duration-200 ease-smooth hover:bg-primary-hover active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-primary"
 			>
 				<i class="fa-solid fa-play" aria-hidden="true"></i>
 				Kerjakan: {fallback.material.title}
@@ -187,7 +187,7 @@
 		{#if nextMat}
 			<a
 				href={materialHref(sel.module.id, nextMat.id)}
-				class="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-navy px-4 py-3 text-sm font-bold text-white shadow-lg shadow-navy/25 transition-all duration-200 ease-smooth hover:bg-slate-800 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-navy"
+				class="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-navy px-4 py-3 text-sm font-bold text-white shadow-lg shadow-navy/25 transition-all duration-200 ease-smooth hover:bg-slate-800 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-navy"
 			>
 				<i class="fa-solid fa-play" aria-hidden="true"></i>
 				{prog && prog.percent === 100 ? 'Tinjau ulang' : 'Lanjutkan belajar'}

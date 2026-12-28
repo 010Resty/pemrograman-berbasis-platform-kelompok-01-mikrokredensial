@@ -132,14 +132,14 @@
 					<button
 						type="button"
 						onclick={() => void load()}
-						class="inline-flex items-center gap-2 rounded-xl bg-violet-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-violet-700 focus-visible:outline-2 focus-visible:outline-violet-600"
+						class="min-h-11 inline-flex items-center gap-2 rounded-xl bg-violet-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-violet-700 focus-visible:outline-2 focus-visible:outline-violet-600"
 					>
 						Coba lagi
 					</button>
 				{/if}
 				<a
 					href="/admin/instrukturs"
-					class="inline-flex items-center gap-2 rounded-xl bg-violet-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-violet-700 focus-visible:outline-2 focus-visible:outline-violet-600"
+					class="min-h-11 inline-flex items-center gap-2 rounded-xl bg-violet-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-violet-700 focus-visible:outline-2 focus-visible:outline-violet-600"
 				>
 					<i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Kembali ke Instruktur
 				</a>
@@ -242,14 +242,14 @@
 				<div class="mt-5 flex gap-2">
 					<a
 						href={`/admin/instrukturs/${user.id}`}
-						class="inline-flex flex-1 items-center justify-center rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-slate-500"
+						class="min-h-11 inline-flex flex-1 items-center justify-center rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-slate-500"
 					>
 						Batal
 					</a>
 					<button
 						type="submit"
 						disabled={isSubmitting}
-						class="flex-1 rounded-xl bg-violet-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-60"
+						class="min-h-11 flex-1 rounded-xl bg-violet-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-60"
 					>
 						{isSubmitting ? 'Menyimpan…' : 'Simpan Perubahan'}
 					</button>

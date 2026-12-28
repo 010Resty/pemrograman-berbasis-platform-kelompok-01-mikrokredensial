@@ -78,7 +78,7 @@
 		{:else if mode === 'public'}
 			<a
 				href={resolve('/login')}
-				class="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-blue-600/25 transition-all duration-200 ease-smooth hover:bg-blue-700 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-blue-600"
+				class="min-h-11 flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-blue-600/25 transition-all duration-200 ease-smooth hover:bg-blue-700 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-blue-600"
 			>
 				<i class="fa-solid fa-arrow-right-to-bracket" aria-hidden="true"></i>
 				{meta.period === 'upcoming'
@@ -116,7 +116,7 @@
 				href={mode === 'user'
 					? resolve(`/user/pembayaran/${course.id}`)
 					: resolve('/login')}
-				class="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-blue-600/25 transition-all duration-200 ease-smooth hover:bg-blue-700 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-blue-600"
+				class="min-h-11 flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-blue-600/25 transition-all duration-200 ease-smooth hover:bg-blue-700 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-blue-600"
 			>
 				<i class="fa-solid fa-credit-card" aria-hidden="true"></i> Lanjut ke Pembayaran
 			</a>
@@ -133,7 +133,7 @@
 				type="button"
 				onclick={onEnroll}
 				disabled={enrolling}
-				class="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-600/25 transition-all duration-200 ease-smooth hover:bg-emerald-700 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-emerald-600 disabled:cursor-not-allowed disabled:bg-emerald-400"
+				class="min-h-11 flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-600/25 transition-all duration-200 ease-smooth hover:bg-emerald-700 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-emerald-600 disabled:cursor-not-allowed disabled:bg-emerald-400"
 			>
 				{#if enrolling}
 					<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>
@@ -169,7 +169,7 @@
 		{:else}
 			<a
 				href={resolve(`/user/kursusku/${course.id}`)}
-				class="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-blue-600/25 transition-all duration-200 ease-smooth hover:bg-blue-700 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-blue-600"
+				class="min-h-11 flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-blue-600/25 transition-all duration-200 ease-smooth hover:bg-blue-700 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-blue-600"
 			>
 				<i class="fa-solid fa-play" aria-hidden="true"></i> Lanjut Belajar
 			</a>

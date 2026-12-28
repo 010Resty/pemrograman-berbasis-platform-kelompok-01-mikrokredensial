@@ -179,7 +179,7 @@
 							<button
 								type="button"
 								onclick={() => void copyCode()}
-								class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600"
+								class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600"
 								aria-label={copied ? 'Kode tersalin' : 'Salin kode sertifikat'}
 							>
 								<i class="fa-solid {copied ? 'fa-check text-emerald-600' : 'fa-copy'}" aria-hidden="true"></i>

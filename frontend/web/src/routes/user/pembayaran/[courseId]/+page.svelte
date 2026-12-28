@@ -532,7 +532,7 @@
 			<p class="mt-1 text-sm text-slate-500">Tautan pembayaran tidak valid atau sudah kedaluwarsa.</p>
 			<a
 				href={resolve('/user/paths')}
-				class="mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-bold text-white transition-all hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600"
+				class="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-bold text-white transition-all hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600"
 			>
 				<i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Kembali ke katalog
 			</a>
@@ -546,7 +546,7 @@
 			</p>
 			<a
 				href={resolve(`/user/kursusku/${course.id}`)}
-				class="mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-bold text-white transition-all hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600"
+				class="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-bold text-white transition-all hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600"
 			>
 				<i class="fa-solid fa-play" aria-hidden="true"></i> Mulai Belajar
 			</a>
@@ -561,13 +561,13 @@
 			<div class="mt-5 flex flex-col gap-2 sm:flex-row sm:justify-center">
 				<a
 					href={resolve(`/user/kursusku/${course.id}`)}
-					class="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600"
+					class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600"
 				>
 					<i class="fa-solid fa-play" aria-hidden="true"></i> Lanjut Belajar
 				</a>
 				<a
 					href={resolve('/user/paths')}
-					class="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-slate-200 px-5 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600"
+					class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 px-5 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600"
 				>
 					Jelajah roadmap lain
 				</a>
@@ -582,7 +582,7 @@
 			</p>
 			<a
 				href={resolve('/user/paths')}
-				class="mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600"
+				class="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600"
 			>
 				<i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Kembali ke katalog
 			</a>
@@ -811,7 +811,7 @@
 								<button
 									type="button"
 									onclick={() => void checkPaymentStatus(true)}
-									class="shrink-0 rounded-lg px-2 py-1 font-bold underline hover:text-amber-900 focus-visible:outline-2 focus-visible:outline-amber-600"
+									class="min-h-11 shrink-0 rounded-xl px-2 py-1 font-bold underline hover:text-amber-900 focus-visible:outline-2 focus-visible:outline-amber-600"
 								>
 									Periksa sekarang
 								</button>
@@ -843,7 +843,7 @@
 						<button
 							type="button"
 							onclick={() => copyText(String(displayTotal), 'nominal')}
-							class="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-xs font-bold text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600"
+							class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-xs font-bold text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600"
 						>
 							<i class="fa-regular fa-copy" aria-hidden="true"></i>
 							{copied === 'nominal' ? 'Nominal tersalin!' : 'Salin nominal'}
@@ -1051,7 +1051,7 @@
 							onclick={startPayment}
 							disabled={!canPay}
 							aria-describedby="bayar-hint"
-							class="mt-4 flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl px-5 text-sm font-extrabold text-white shadow-lg transition-all active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 {canPay ? 'bg-blue-600 shadow-blue-600/25 hover:bg-blue-700' : 'cursor-not-allowed bg-slate-300 shadow-none'}"
+							class="mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-5 text-sm font-extrabold text-white shadow-lg transition-all active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 {canPay ? 'bg-blue-600 shadow-blue-600/25 hover:bg-blue-700' : 'cursor-not-allowed bg-slate-300 shadow-none'}"
 						>
 							<i class="fa-solid fa-lock" aria-hidden="true"></i>
 							{#if creatingPayment}Membuat pengajuan…{:else}Bayar {formatIDR(total)}{/if}

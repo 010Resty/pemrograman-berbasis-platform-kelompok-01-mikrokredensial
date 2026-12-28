@@ -194,7 +194,7 @@
 						type="button"
 						onclick={() => void toggleActive()}
 						disabled={toggling}
-						class="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-slate-500"
+						class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-slate-500"
 					>
 						{#if toggling}
 							<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> Menyimpan…

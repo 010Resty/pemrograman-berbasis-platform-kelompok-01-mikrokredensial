@@ -331,7 +331,7 @@
 			<button
 				type="button"
 				onclick={() => void load()}
-				class="mt-4 inline-flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2 text-xs font-bold text-white hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-red-600"
+				class="min-h-11 mt-4 inline-flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2 text-xs font-bold text-white hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-red-600"
 			>
 				<i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Coba lagi
 			</button>

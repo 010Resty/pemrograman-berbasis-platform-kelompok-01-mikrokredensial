@@ -264,7 +264,7 @@
 					<button
 						type="button"
 						onclick={() => void loadPaths()}
-						class="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-red-600 px-5 font-heading text-xs font-bold text-white transition-colors duration-200 hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-red-600"
+						class="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-red-600 px-5 font-heading text-xs font-bold text-white transition-colors duration-200 hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-red-600"
 					>
 						<i class="fa-solid fa-rotate-right" aria-hidden="true"></i> {t(lang, 'catalog.retry')}
 					</button>
@@ -284,7 +284,7 @@
 						<button
 							type="button"
 							onclick={resetSearch}
-							class="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-mist bg-white px-5 font-heading text-xs font-bold text-slate-600 transition-colors duration-200 hover:border-royal hover:text-royal focus-visible:outline-2 focus-visible:outline-royal"
+							class="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl border border-mist bg-white px-5 font-heading text-xs font-bold text-slate-600 transition-colors duration-200 hover:border-royal hover:text-royal focus-visible:outline-2 focus-visible:outline-royal"
 						>
 							<i class="fa-solid fa-rotate-left" aria-hidden="true"></i> {t(lang, 'catalog.reset')}
 						</button>

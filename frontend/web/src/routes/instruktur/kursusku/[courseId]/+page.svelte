@@ -279,7 +279,7 @@
 			</p>
 			<a
 				href="/instruktur/kursusku"
-				class="mt-5 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-bold text-white transition-all duration-200 ease-smooth hover:bg-blue-700 active:scale-[0.98]"
+				class="min-h-11 mt-5 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-bold text-white transition-all duration-200 ease-smooth hover:bg-blue-700 active:scale-[0.98]"
 			>
 				<i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Kembali ke Kursusku
 			</a>
@@ -354,7 +354,7 @@
 								aria-haspopup="menu"
 								aria-label="Aksi lainnya"
 								title="Aksi lainnya"
-								class="flex min-h-10 min-w-10 items-center justify-center rounded-xl border border-slate-200 bg-white p-2.5 text-slate-600 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-slate-500"
+								class="flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-slate-200 bg-white p-2.5 text-slate-600 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-slate-500"
 							>
 								<i class="fa-solid fa-ellipsis-vertical" aria-hidden="true"></i>
 							</button>
@@ -382,7 +382,7 @@
 												? void verifySaved()
 												: markSaved('Draf kurikulum tersimpan (simulasi sisi klien).');
 										}}
-										class="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-xs font-bold text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-slate-500"
+										class="min-h-11 flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-xs font-bold text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-slate-500"
 									>
 										<i class="fa-solid fa-floppy-disk w-4 text-center text-slate-400" aria-hidden="true"></i>
 										Simpan Kurikulum
@@ -395,7 +395,7 @@
 				<div class="flex shrink-0 flex-wrap items-center gap-2">
 					<a
 						href="/instruktur/penilaian"
-						class="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 transition-all hover:bg-slate-50 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-slate-500"
+						class="min-h-11 inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 transition-all hover:bg-slate-50 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-slate-500"
 					>
 						<i class="fa-solid fa-clipboard-check" aria-hidden="true"></i> Penilaian
 					</a>
@@ -405,7 +405,7 @@
 							serverMode
 								? void verifySaved()
 								: markSaved('Draf kurikulum tersimpan (simulasi sisi klien).')}
-						class="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white transition-all hover:bg-blue-700 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-blue-600"
+						class="min-h-11 inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white transition-all hover:bg-blue-700 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-blue-600"
 					>
 						<i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Simpan Kurikulum
 					</button>
@@ -480,7 +480,7 @@
 			<div class="flex gap-2">
 				<a
 					href="/instruktur/kursusku"
-					class="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-xs font-bold text-slate-700 transition-all duration-200 ease-smooth hover:bg-slate-50 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-slate-500"
+					class="min-h-11 inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-xs font-bold text-slate-700 transition-all duration-200 ease-smooth hover:bg-slate-50 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-slate-500"
 				>
 					<i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Kursusku
 				</a>
@@ -490,7 +490,7 @@
 						serverMode
 							? void verifySaved()
 							: markSaved('Draf kurikulum tersimpan (simulasi sisi klien).')}
-					class="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-bold text-white transition-all duration-200 ease-smooth hover:bg-blue-700 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-blue-600"
+					class="min-h-11 inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-bold text-white transition-all duration-200 ease-smooth hover:bg-blue-700 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-blue-600"
 				>
 					<i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Simpan Kurikulum
 				</button>
@@ -560,14 +560,14 @@
 					<button
 						type="button"
 						onclick={downloadBackup}
-						class="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600"
+						class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600"
 					>
 						<i class="fa-solid fa-download" aria-hidden="true"></i> Unduh cadangan
 					</button>
 					<button
 						type="button"
 						onclick={() => backupInput?.click()}
-						class="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600"
+						class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600"
 					>
 						<i class="fa-solid fa-upload" aria-hidden="true"></i> Pulihkan cadangan
 					</button>

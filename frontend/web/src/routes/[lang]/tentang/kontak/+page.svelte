@@ -173,7 +173,7 @@
 				<div class="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
 					<a
 						href={`mailto:${CONTACT_EMAIL}`}
-						class="group inline-flex min-h-[52px] items-center justify-center gap-2.5 rounded-full bg-white px-7 font-heading text-sm font-bold text-abyss shadow-xl shadow-black/30 transition-all duration-200 hover:-translate-y-0.5 hover:bg-ice focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+						class="group inline-flex min-h-11 items-center justify-center gap-2.5 rounded-full bg-white px-7 font-heading text-sm font-bold text-abyss shadow-xl shadow-black/30 transition-all duration-200 hover:-translate-y-0.5 hover:bg-ice focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
 					>
 						<span class="flex h-8 w-8 items-center justify-center rounded-full bg-royal/10 text-royal" aria-hidden="true">
 							<i class="fa-solid fa-envelope text-sm"></i>
@@ -280,7 +280,7 @@
 					{/if}
 					<button
 						type="submit"
-						class="group mt-5 inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-royal to-teal px-8 font-heading text-sm font-bold text-white shadow-lg shadow-royal/25 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-royal"
+						class="group mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-royal to-teal px-8 font-heading text-sm font-bold text-white shadow-lg shadow-royal/25 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-royal"
 					>
 						{t(lang, 'about.kontakSubmit')} <i class="fa-solid fa-paper-plane text-xs transition-transform duration-200 group-hover:translate-x-1 group-hover:-translate-y-0.5" aria-hidden="true"></i>
 					</button>
@@ -298,7 +298,7 @@
 							<li>
 								<a
 									href={lp(lang, '/register')}
-									class="group flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-3 backdrop-blur transition-all duration-200 hover:-translate-y-0.5 hover:border-teal/50 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white"
+									class="min-h-11 group flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-4 py-3 backdrop-blur transition-all duration-200 hover:-translate-y-0.5 hover:border-teal/50 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white"
 								>
 									<span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-royal to-teal text-base text-white" aria-hidden="true">
 										<i class="fa-solid fa-user-plus"></i>
@@ -313,7 +313,7 @@
 							<li>
 								<a
 									href="/user/pembayaran"
-									class="group flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-3 backdrop-blur transition-all duration-200 hover:-translate-y-0.5 hover:border-teal/50 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white"
+									class="min-h-11 group flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-4 py-3 backdrop-blur transition-all duration-200 hover:-translate-y-0.5 hover:border-teal/50 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white"
 								>
 									<span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/10 text-base text-teal" aria-hidden="true">
 										<i class="fa-solid fa-ticket"></i>
@@ -328,7 +328,7 @@
 							<li>
 								<a
 									href={lp(lang, '/verifikasi')}
-									class="group flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-3 backdrop-blur transition-all duration-200 hover:-translate-y-0.5 hover:border-teal/50 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white"
+									class="min-h-11 group flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-4 py-3 backdrop-blur transition-all duration-200 hover:-translate-y-0.5 hover:border-teal/50 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white"
 								>
 									<span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/10 text-base text-teal" aria-hidden="true">
 										<i class="fa-solid fa-award"></i>
@@ -360,7 +360,7 @@
 					</div>
 					<a
 						href={`mailto:${CONTACT_EMAIL}`}
-						class="mt-4 flex min-h-[44px] items-center rounded-xl bg-royal/5 px-4 text-sm font-bold break-all text-royal transition-colors hover:bg-royal/10 focus-visible:outline-2 focus-visible:outline-royal"
+						class="mt-4 flex min-h-11 items-center rounded-xl bg-royal/5 px-4 text-sm font-bold break-all text-royal transition-colors hover:bg-royal/10 focus-visible:outline-2 focus-visible:outline-royal"
 					>
 						{CONTACT_EMAIL}
 					</a>
@@ -369,7 +369,7 @@
 						<button
 							type="button"
 							onclick={() => void copyText('email', CONTACT_EMAIL)}
-							class="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-mist px-4 text-xs font-bold text-slate-700 transition-colors hover:border-royal hover:text-royal focus-visible:outline-2 focus-visible:outline-royal"
+							class="inline-flex min-h-11 items-center gap-2 rounded-full border border-mist px-4 text-xs font-bold text-slate-700 transition-colors hover:border-royal hover:text-royal focus-visible:outline-2 focus-visible:outline-royal"
 						>
 							<i class={`fa-solid ${copied === 'email' ? 'fa-check text-teal' : 'fa-copy'}`} aria-hidden="true"></i>
 							{copied === 'email' ? t(lang, 'about.kontakCopied') : t(lang, 'about.kontakCopyEmail')}
@@ -392,7 +392,7 @@
 							href={MAPS_URL}
 							target="_blank"
 							rel="noopener"
-							class="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-mist px-4 text-xs font-bold text-slate-700 transition-colors hover:border-amber-500 hover:text-amber-600 focus-visible:outline-2 focus-visible:outline-amber-500"
+							class="inline-flex min-h-11 items-center gap-2 rounded-full border border-mist px-4 text-xs font-bold text-slate-700 transition-colors hover:border-amber-500 hover:text-amber-600 focus-visible:outline-2 focus-visible:outline-amber-500"
 						>
 							<i class="fa-solid fa-map-location-dot" aria-hidden="true"></i>
 							{t(lang, 'about.kontakMapsOpen')}
@@ -449,7 +449,7 @@
 					<a
 						use:reveal={{ delay: i * 70 }}
 						href={lp(lang, sib.href)}
-						class="group flex items-center gap-4 rounded-2xl border border-mist bg-white p-5 transition-all duration-200 hover:-translate-y-1 hover:border-royal/40 hover:shadow-xl hover:shadow-slate-900/10 focus-visible:outline-2 focus-visible:outline-royal"
+						class="min-h-11 group flex items-center gap-4 rounded-xl border border-mist bg-white p-5 transition-all duration-200 hover:-translate-y-1 hover:border-royal/40 hover:shadow-xl hover:shadow-slate-900/10 focus-visible:outline-2 focus-visible:outline-royal"
 					>
 						<span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-ice text-royal transition-colors duration-200 group-hover:bg-royal group-hover:text-white" aria-hidden="true">
 							<i class="fa-solid {sib.icon} text-lg"></i>

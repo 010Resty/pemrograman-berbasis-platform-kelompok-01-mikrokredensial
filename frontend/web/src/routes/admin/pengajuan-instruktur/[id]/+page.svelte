@@ -314,7 +314,7 @@
 					<button
 						type="button"
 						onclick={() => void copyToken()}
-						class="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-teal-600 px-3.5 text-[11px] font-bold text-white hover:bg-teal-700 focus-visible:outline-2 focus-visible:outline-teal-600"
+						class="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-teal-600 px-3.5 text-[11px] font-bold text-white hover:bg-teal-700 focus-visible:outline-2 focus-visible:outline-teal-600"
 					>
 						<i class={`fa-solid ${copiedToken ? 'fa-check' : 'fa-copy'}`} aria-hidden="true"></i>
 						{copiedToken ? 'Disalin' : 'Salin token'}
@@ -358,7 +358,7 @@
 						type="button"
 						onclick={() => void copyEmail()}
 						disabled={actionLoading}
-						class="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-teal-600 disabled:opacity-60"
+						class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-teal-600 disabled:opacity-60"
 					>
 						<i class={`fa-solid ${copied ? 'fa-check text-emerald-600' : 'fa-copy'}`} aria-hidden="true"></i>
 						{copied ? 'Disalin' : 'Salin email'}
@@ -367,7 +367,7 @@
 						type="button"
 						onclick={() => void setStatus('approved')}
 						disabled={actionLoading || data.status === 'approved'}
-						class="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-emerald-700 focus-visible:outline-2 focus-visible:outline-emerald-600 disabled:opacity-60"
+						class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-emerald-700 focus-visible:outline-2 focus-visible:outline-emerald-600 disabled:opacity-60"
 					>
 						<i class="fa-solid fa-check" aria-hidden="true"></i> Setujui
 					</button>
@@ -375,7 +375,7 @@
 						type="button"
 						onclick={() => void setStatus('rejected')}
 						disabled={actionLoading || data.status === 'rejected'}
-						class="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-amber-300 px-4 py-2.5 text-xs font-bold text-amber-700 hover:bg-amber-50 focus-visible:outline-2 focus-visible:outline-amber-500 disabled:opacity-60"
+						class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-amber-300 px-4 py-2.5 text-xs font-bold text-amber-700 hover:bg-amber-50 focus-visible:outline-2 focus-visible:outline-amber-500 disabled:opacity-60"
 					>
 						<i class="fa-solid fa-xmark" aria-hidden="true"></i> Tolak
 					</button>
@@ -384,14 +384,14 @@
 						onclick={() => (showInvite = true)}
 						disabled={actionLoading}
 						title="Setujui dan terbitkan undangan resmi + kirim email (K-01)"
-						class="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-teal-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-teal-700 focus-visible:outline-2 focus-visible:outline-teal-600 disabled:opacity-60"
+						class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-teal-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-teal-700 focus-visible:outline-2 focus-visible:outline-teal-600 disabled:opacity-60"
 					>
 						<i class="fa-solid fa-envelope-open-text" aria-hidden="true"></i> Undang 1-klik
 					</button>
 					<a
 						href="/admin/invitations"
 						title="Kelola undangan resmi (K-01)"
-						class="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-teal-600"
+						class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-teal-600"
 					>
 						<i class="fa-solid fa-list" aria-hidden="true"></i> Undangan
 					</a>
@@ -399,7 +399,7 @@
 						type="button"
 						onclick={() => (showDelete = true)}
 						disabled={actionLoading}
-						class="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-red-200 px-4 py-2.5 text-xs font-bold text-red-600 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-red-500 disabled:opacity-60"
+						class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-red-200 px-4 py-2.5 text-xs font-bold text-red-600 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-red-500 disabled:opacity-60"
 					>
 						<i class="fa-solid fa-trash-can" aria-hidden="true"></i> Hapus
 					</button>
@@ -525,7 +525,7 @@
 									<button
 										type="button"
 										onclick={() => void unduhCv()}
-										class="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-teal-600 px-3.5 text-[11px] font-bold text-white hover:bg-teal-700 focus-visible:outline-2 focus-visible:outline-teal-600"
+										class="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-teal-600 px-3.5 text-[11px] font-bold text-white hover:bg-teal-700 focus-visible:outline-2 focus-visible:outline-teal-600"
 									>
 										<i class="fa-solid fa-download" aria-hidden="true"></i> Unduh
 									</button>

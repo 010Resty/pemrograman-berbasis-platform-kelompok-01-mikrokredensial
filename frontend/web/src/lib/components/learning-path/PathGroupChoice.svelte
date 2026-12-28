@@ -62,7 +62,7 @@
 							disabled={busyId === o.id}
 							onclick={() => onleave(o.id)}
 							aria-label={`Batalkan pilihan ${o.title}`}
-							class="inline-flex min-h-9 shrink-0 items-center rounded-lg px-2.5 text-[11px] font-bold text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-red-600"
+							class="inline-flex min-h-11 shrink-0 items-center rounded-xl px-2.5 text-[11px] font-bold text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-red-600"
 						>
 							{#if busyId === o.id}
 								<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>
@@ -77,7 +77,7 @@
 							onclick={() => onpick(o.id)}
 							aria-pressed="false"
 							aria-label={`Pilih ${o.title}`}
-							class="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg bg-violet-600 px-3 text-[11px] font-bold text-white transition-colors hover:bg-violet-700 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600"
+							class="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xl bg-violet-600 px-3 text-[11px] font-bold text-white transition-colors hover:bg-violet-700 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600"
 						>
 							{#if busyId === o.id}
 								<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>

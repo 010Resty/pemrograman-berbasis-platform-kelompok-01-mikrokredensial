@@ -229,7 +229,7 @@
 				<div class="rounded-2xl border border-dashed border-mist bg-white p-8 text-center">
 					<p class="font-heading text-sm font-bold text-abyss">Masuk dulu untuk melihat grup ini.</p>
 					<p class="mx-auto mt-1 max-w-md text-sm text-slate-500">Detail grup hanya bisa dilihat anggotanya.</p>
-					<a href={lp(lang, `/login?returnTo=${encodeURIComponent(lp(lang, `/patungan/${params.groupId}`))}`)} class="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-royal px-6 py-2.5 font-heading text-xs font-bold text-white hover:bg-royal-hover">
+					<a href={lp(lang, `/login?returnTo=${encodeURIComponent(lp(lang, `/patungan/${params.groupId}`))}`)} class="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-royal px-6 py-2.5 font-heading text-xs font-bold text-white hover:bg-royal-hover">
 						Masuk & kembali ke grup <i class="fa-solid fa-arrow-right text-xs" aria-hidden="true"></i>
 					</a>
 				</div>
@@ -237,7 +237,7 @@
 				<div role="alert" class="rounded-2xl border border-red-200 bg-red-50 p-8 text-center">
 					<p class="font-heading text-sm font-bold text-red-700">Grup tidak dapat dimuat</p>
 					<p class="mx-auto mt-1 max-w-md text-xs text-red-600">{loadError || 'Grup tidak ditemukan.'}</p>
-					<button type="button" onclick={() => void load()} class="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-royal px-5 py-2.5 font-heading text-xs font-bold text-white hover:bg-royal-hover">
+					<button type="button" onclick={() => void load()} class="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-royal px-5 py-2.5 font-heading text-xs font-bold text-white hover:bg-royal-hover">
 						<i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Coba lagi
 					</button>
 				</div>
@@ -300,11 +300,11 @@
 								Menolak mengeluarkanmu dari grup dan iuran anggota lain dihitung ulang.
 							</p>
 							<div class="mt-3 flex flex-wrap gap-2">
-								<button type="button" onclick={() => void respondInvite(true)} disabled={inviteBusy} class="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-royal px-6 py-2.5 font-heading text-xs font-bold text-white hover:bg-royal-hover disabled:opacity-50">
+								<button type="button" onclick={() => void respondInvite(true)} disabled={inviteBusy} class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-royal px-6 py-2.5 font-heading text-xs font-bold text-white hover:bg-royal-hover disabled:opacity-50">
 									{#if inviteBusy}<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>{:else}<i class="fa-solid fa-check" aria-hidden="true"></i>{/if}
 									Terima undangan
 								</button>
-								<button type="button" onclick={() => void respondInvite(false)} disabled={inviteBusy} class="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-mist bg-white px-6 py-2.5 font-heading text-xs font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-50">
+								<button type="button" onclick={() => void respondInvite(false)} disabled={inviteBusy} class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-mist bg-white px-6 py-2.5 font-heading text-xs font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-50">
 									Tolak
 								</button>
 							</div>
@@ -365,7 +365,7 @@
 							{/if}
 							<p class="mt-1 text-xs text-slate-500">Transfer via QRIS sesuai nominal iuranmu, lalu unggah buktinya. Tanpa voucher/promo.</p>
 							{#if !myPayment}
-								<button type="button" onclick={() => void startPay()} disabled={payBusy} class="mt-3 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-royal px-6 py-2.5 font-heading text-xs font-bold text-white hover:bg-royal-hover disabled:opacity-50">
+								<button type="button" onclick={() => void startPay()} disabled={payBusy} class="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl bg-royal px-6 py-2.5 font-heading text-xs font-bold text-white hover:bg-royal-hover disabled:opacity-50">
 									{#if payBusy}<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>{:else}<i class="fa-solid fa-qrcode" aria-hidden="true"></i>{/if}
 									Buat Tagihan Iuran
 								</button>
@@ -375,7 +375,7 @@
 									<p class="mt-1 font-heading text-lg font-extrabold text-abyss">{formatIDR(myPayment.amountExpected)}</p>
 									<label for="grup-proof" class="mt-3 mb-1.5 block text-xs font-bold tracking-wide text-slate-500 uppercase">Bukti bayar (gambar ≤ 5 MB)</label>
 									<input id="grup-proof" type="file" accept="image/*" onchange={(e) => { proofFile = (e.target as HTMLInputElement).files?.[0] ?? null; }} class="w-full text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-abyss file:px-4 file:py-2 file:text-xs file:font-bold file:text-white hover:file:bg-royal" />
-									<button type="button" onclick={() => void uploadProof()} disabled={uploading || !proofFile} class="mt-3 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-abyss px-6 py-2.5 font-heading text-xs font-bold text-white hover:bg-royal disabled:opacity-50">
+									<button type="button" onclick={() => void uploadProof()} disabled={uploading || !proofFile} class="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl bg-abyss px-6 py-2.5 font-heading text-xs font-bold text-white hover:bg-royal disabled:opacity-50">
 										{#if uploading}<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>{:else}<i class="fa-solid fa-upload" aria-hidden="true"></i>{/if}
 										Unggah Bukti
 									</button>
@@ -394,7 +394,7 @@
 
 					<!-- Aksi grup -->
 					<div class="flex flex-wrap items-center gap-3 border-t border-mist pt-5">
-						<button type="button" onclick={copyLink} class="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-mist px-4 py-2 font-heading text-xs font-bold text-abyss hover:border-royal hover:text-royal">
+						<button type="button" onclick={copyLink} class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-mist px-4 py-2 font-heading text-xs font-bold text-abyss hover:border-royal hover:text-royal">
 							<i class="fa-solid fa-link text-[11px]" aria-hidden="true"></i> Salin tautan grup
 						</button>
 						{#if canCancel}
@@ -405,7 +405,7 @@
 								{#if isAdmin && !isCreator}
 									<p class="mt-2 text-[11px] text-slate-500">Sebagai admin, pembatalan tetap menyimpan iuran yang sudah masuk — penanganannya manual.</p>
 								{/if}
-								<button type="button" onclick={() => void cancel()} disabled={cancelBusy} class="mt-3 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-red-600 px-5 py-2.5 font-heading text-xs font-bold text-white hover:bg-red-500 disabled:opacity-50">
+								<button type="button" onclick={() => void cancel()} disabled={cancelBusy} class="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl bg-red-600 px-5 py-2.5 font-heading text-xs font-bold text-white hover:bg-red-500 disabled:opacity-50">
 									{#if cancelBusy}<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>{/if}
 									Ya, batalkan grup
 								</button>

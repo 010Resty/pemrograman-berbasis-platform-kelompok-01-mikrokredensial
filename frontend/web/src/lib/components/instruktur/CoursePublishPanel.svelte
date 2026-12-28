@@ -124,7 +124,7 @@
 				type="button"
 				disabled={busy}
 				onclick={() => void handleRequest()}
-				class="mt-2 inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-slate-700 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-slate-900"
+				class="mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-slate-700 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-slate-900"
 			>
 				{#if busy}<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> Mengirim…{:else}<i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Ajukan ulang{/if}
 			</button>
@@ -155,7 +155,7 @@
 				type="button"
 				disabled={busy}
 				onclick={() => void handleRequest()}
-				class="mt-2 inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-blue-700 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-blue-600"
+				class="mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-blue-700 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-blue-600"
 			>
 				{#if busy}<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> Mengirim…{:else}<i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Minta diterbitkan{/if}
 			</button>

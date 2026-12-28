@@ -190,7 +190,7 @@ import { buildSrcSet } from '$lib/api/responsive';
 		<h1 class="text-xl font-bold text-slate-900">Kursus tidak ditemukan</h1>
 		<a
 			href={backHref}
-			class="mt-5 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-bold text-white transition-all duration-200 ease-smooth hover:bg-blue-700 active:scale-[0.98]"
+			class="min-h-11 mt-5 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-bold text-white transition-all duration-200 ease-smooth hover:bg-blue-700 active:scale-[0.98]"
 		>
 			<i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Kembali ke {backLabel}
 		</a>

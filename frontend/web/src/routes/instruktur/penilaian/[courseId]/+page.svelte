@@ -298,7 +298,7 @@
 					<a
 						href={`/instruktur/penilaian/${courseId}/${row.materialId}`}
 						aria-label={`Buka tugas ${row.title}: ${row.pending} menunggu dari ${row.total} pengumpulan`}
-						class="group flex flex-col rounded-2xl border border-slate-200/70 bg-white p-5 transition-all duration-300 ease-smooth hover:-translate-y-0.5 hover:shadow-xl focus-visible:outline-2 focus-visible:outline-blue-600"
+						class="min-h-11 group flex flex-col rounded-xl border border-slate-200/70 bg-white p-5 transition-all duration-300 ease-smooth hover:-translate-y-0.5 hover:shadow-xl focus-visible:outline-2 focus-visible:outline-blue-600"
 					>
 						<div class="mb-2 flex items-center justify-between gap-2">
 							<span

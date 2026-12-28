@@ -700,7 +700,7 @@
 								<span class="block text-[11px] text-slate-600">Kode <span class="font-mono font-bold text-slate-800">{courseCert.code}</span> — kursus ini tuntas.</span>
 							</span>
 						</p>
-						<a href="/user/sertifikat" class="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-[11px] font-bold text-white hover:bg-emerald-700">
+						<a href="/user/sertifikat" class="min-h-11 inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-[11px] font-bold text-white hover:bg-emerald-700">
 							<i class="fa-solid fa-download text-[10px]" aria-hidden="true"></i> Lihat sertifikat
 						</a>
 					</div>
@@ -763,7 +763,7 @@
 								onclick={() => toggleModule(mod.id)}
 								aria-expanded={modOpen}
 								aria-controls={`mod-panel-${mod.id}`}
-								class="flex w-full items-center gap-4 p-4 text-left transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 sm:p-5"
+								class="min-h-11 flex w-full items-center gap-4 p-4 text-left transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 sm:p-5"
 							>
 								<span
 									class={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-sm font-extrabold ring-4 ring-white ${modComplete ? 'bg-emerald-100 text-emerald-700' : badgeClass(moduleIndex)}`}
@@ -847,7 +847,7 @@
 									{#if mode === 'server' && courseCert?.code}
 										<a
 											href="/user/sertifikat"
-											class="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-[11px] font-bold text-white hover:bg-emerald-700"
+											class="min-h-11 inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-[11px] font-bold text-white hover:bg-emerald-700"
 										>
 											<i class="fa-solid fa-download text-[10px]" aria-hidden="true"></i> Lihat sertifikat
 										</a>

@@ -459,14 +459,14 @@
 					<button
 						type="button"
 						onclick={retryCode}
-						class="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-blue-600/25 transition-all duration-200 hover:bg-blue-700 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-blue-600"
+						class="min-h-11 flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-blue-600/25 transition-all duration-200 hover:bg-blue-700 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-blue-600"
 					>
 						<i class="fa-solid fa-rotate-left" aria-hidden="true"></i> {t(lang, 'reset.retryCode')}
 					</button>
 					<a
 						href={lp(lang, '/lupa-password')}
 						onclick={requestNewCode}
-						class="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 px-6 py-3 text-sm font-bold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600"
+						class="min-h-11 flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 px-6 py-3 text-sm font-bold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600"
 					>
 						<i class="fa-solid fa-paper-plane" aria-hidden="true"></i> {t(lang, 'reset.newCode')}
 					</a>
@@ -506,7 +506,7 @@
 						type="button"
 						onclick={resendCode}
 						disabled={isResending || resendCooldownSec > 0}
-						class="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-blue-600/25 transition-all duration-200 hover:bg-blue-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-blue-400"
+						class="min-h-11 flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-blue-600/25 transition-all duration-200 hover:bg-blue-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-blue-400"
 					>
 						{#if isResending}
 							<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>
@@ -521,7 +521,7 @@
 					</button>
 					<a
 						href={lp(lang, '/lupa-password')}
-						class="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 px-6 py-3 text-sm font-bold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600"
+						class="min-h-11 flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 px-6 py-3 text-sm font-bold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600"
 					>
 						<i class="fa-solid fa-envelope" aria-hidden="true"></i> {t(lang, 'reset.changeEmail')}
 					</a>
@@ -634,7 +634,7 @@
 						<button
 							type="submit"
 							disabled={!isValidCode(code) || isVerifying}
-							class="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-blue-600/25 transition-all duration-200 hover:bg-blue-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-blue-400"
+							class="min-h-11 flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-blue-600/25 transition-all duration-200 hover:bg-blue-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-blue-400"
 						>
 							{#if isVerifying}
 								<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>
@@ -651,7 +651,7 @@
 						<button
 							type="button"
 							onclick={retryCode}
-							class="ml-1 rounded font-bold text-blue-600 hover:text-blue-700 hover:underline focus-visible:outline-2 focus-visible:outline-blue-600"
+							class="ml-1 rounded-xl font-bold text-blue-600 hover:text-blue-700 hover:underline focus-visible:outline-2 focus-visible:outline-blue-600"
 						>
 							{t(lang, 'reset.changeCode')}
 						</button>
@@ -704,7 +704,7 @@
 						<button
 							type="submit"
 							disabled={isLoading}
-							class="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-blue-600/25 transition-all duration-200 hover:bg-blue-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-blue-400"
+							class="min-h-11 flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-blue-600/25 transition-all duration-200 hover:bg-blue-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-blue-400"
 						>
 							{#if isLoading}
 								<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>

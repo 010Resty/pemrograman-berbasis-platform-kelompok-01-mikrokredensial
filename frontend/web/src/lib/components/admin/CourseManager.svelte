@@ -766,13 +766,13 @@
 								</td>
 								<td class="px-6 py-3.5">
 									<div class="flex justify-end gap-2">
-										<button type="button" onclick={(e) => void openDetail(c.id, e.currentTarget)} aria-label={`Lihat detail ${c.title}`} title="Lihat detail" class="flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-slate-200 p-2 text-slate-500 transition-colors hover:bg-slate-50 hover:text-emerald-600 focus-visible:outline-2 focus-visible:outline-emerald-600">
+										<button type="button" onclick={(e) => void openDetail(c.id, e.currentTarget)} aria-label={`Lihat detail ${c.title}`} title="Lihat detail" class="flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-slate-200 p-2 text-slate-500 transition-colors hover:bg-slate-50 hover:text-emerald-600 focus-visible:outline-2 focus-visible:outline-emerald-600">
 											<i class="fa-solid fa-eye text-sm" aria-hidden="true"></i>
 										</button>
-										<button type="button" onclick={(e) => void openEdit(c.id, e.currentTarget)} aria-label={`Ubah ${c.title}`} title="Ubah kursus" class="flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-slate-200 p-2 text-slate-500 transition-colors hover:bg-slate-50 hover:text-amber-600 focus-visible:outline-2 focus-visible:outline-amber-600">
+										<button type="button" onclick={(e) => void openEdit(c.id, e.currentTarget)} aria-label={`Ubah ${c.title}`} title="Ubah kursus" class="flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-slate-200 p-2 text-slate-500 transition-colors hover:bg-slate-50 hover:text-amber-600 focus-visible:outline-2 focus-visible:outline-amber-600">
 											<i class="fa-solid fa-pen text-sm" aria-hidden="true"></i>
 										</button>
-										<button type="button" onclick={(e) => askDelete(c, e.currentTarget)} aria-label={`Hapus ${c.title}`} title="Hapus kursus" class="flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-slate-200 p-2 text-slate-500 transition-colors hover:bg-red-50 hover:text-red-600 focus-visible:outline-2 focus-visible:outline-red-500">
+										<button type="button" onclick={(e) => askDelete(c, e.currentTarget)} aria-label={`Hapus ${c.title}`} title="Hapus kursus" class="flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-slate-200 p-2 text-slate-500 transition-colors hover:bg-red-50 hover:text-red-600 focus-visible:outline-2 focus-visible:outline-red-500">
 											<i class="fa-solid fa-trash text-sm" aria-hidden="true"></i>
 										</button>
 									</div>
@@ -823,7 +823,7 @@
 										document.getElementById('course-teacher-query')?.focus();
 									}
 								}}
-								class="flex w-full items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-left text-sm transition-colors hover:border-slate-300 focus-visible:outline-2 focus-visible:outline-emerald-600 disabled:opacity-60"
+								class="min-h-11 flex w-full items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-left text-sm transition-colors hover:border-slate-300 focus-visible:outline-2 focus-visible:outline-emerald-600 disabled:opacity-60"
 							>
 								<span class={`min-w-0 truncate ${cTeacherId ? 'text-slate-800' : 'text-slate-400'}`}>{selectedTeacherLabel() || 'Pilih instruktur...'}</span>
 								<i class={`fa-solid fa-chevron-down shrink-0 text-xs text-slate-400 transition-transform ${cTeacherOpen ? 'rotate-180' : ''}`} aria-hidden="true"></i>
@@ -870,10 +870,10 @@
 					</div>
 				</div>
 				<div class="mt-5 flex gap-2">
-					<button type="button" onclick={closeAdd} class="flex-1 rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50">
+					<button type="button" onclick={closeAdd} class="min-h-11 flex-1 rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50">
 						Batal
 					</button>
-					<button type="submit" disabled={isSubmitting} class="flex-1 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60">
+					<button type="submit" disabled={isSubmitting} class="min-h-11 flex-1 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60">
 						{isSubmitting ? 'Menyimpan…' : 'Simpan Draf'}
 					</button>
 				</div>
@@ -988,7 +988,7 @@
 									closeDetail();
 									void openEdit(id, null);
 								}}
-								class="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-emerald-700 focus-visible:outline-2 focus-visible:outline-emerald-600"
+								class="min-h-11 inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-emerald-700 focus-visible:outline-2 focus-visible:outline-emerald-600"
 							>
 								<i class="fa-solid fa-pen" aria-hidden="true"></i> Ubah
 							</button>
@@ -996,7 +996,7 @@
 								<button
 									type="button"
 									onclick={() => askPhase(dc)}
-									class="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-amber-300 bg-white px-4 py-2.5 text-xs font-bold text-amber-700 hover:bg-amber-50 focus-visible:outline-2 focus-visible:outline-amber-600"
+									class="min-h-11 inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-amber-300 bg-white px-4 py-2.5 text-xs font-bold text-amber-700 hover:bg-amber-50 focus-visible:outline-2 focus-visible:outline-amber-600"
 								>
 									<i
 										class="fa-solid {dc.period === 'upcoming' ? 'fa-play' : 'fa-flag-checkered'}"
@@ -1009,7 +1009,7 @@
 								type="button"
 								bind:this={detailCloseBtn}
 								onclick={closeDetail}
-								class="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-slate-500"
+								class="min-h-11 inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-slate-500"
 							>
 								Tutup
 							</button>
@@ -1048,7 +1048,7 @@
 						{editError}
 					</p>
 					<div class="mt-5 flex gap-2">
-						<button type="button" onclick={closeEdit} class="flex-1 rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50">
+						<button type="button" onclick={closeEdit} class="min-h-11 flex-1 rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50">
 							Tutup
 						</button>
 					</div>
@@ -1121,7 +1121,7 @@
 										</div>
 									{/each}
 									{#if eOutcomes.length < 20}
-										<button type="button" onclick={() => { eOutcomes = [...eOutcomes, '']; }} class="inline-flex items-center gap-1.5 rounded-xl border border-dashed border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-600 hover:bg-slate-50">
+										<button type="button" onclick={() => { eOutcomes = [...eOutcomes, '']; }} class="min-h-11 inline-flex items-center gap-1.5 rounded-xl border border-dashed border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-600 hover:bg-slate-50">
 											<i class="fa-solid fa-plus" aria-hidden="true"></i> Tambah capaian
 										</button>
 									{/if}
@@ -1139,7 +1139,7 @@
 										</div>
 									{/each}
 									{#if eTools.length < 20}
-										<button type="button" onclick={() => { eTools = [...eTools, '']; }} class="inline-flex items-center gap-1.5 rounded-xl border border-dashed border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-600 hover:bg-slate-50">
+										<button type="button" onclick={() => { eTools = [...eTools, '']; }} class="min-h-11 inline-flex items-center gap-1.5 rounded-xl border border-dashed border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-600 hover:bg-slate-50">
 											<i class="fa-solid fa-plus" aria-hidden="true"></i> Tambah alat
 										</button>
 									{/if}
@@ -1162,10 +1162,10 @@
 							</div>
 						</div>
 						<div class="mt-5 flex gap-2">
-							<button type="button" onclick={closeEdit} class="flex-1 rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50">
+							<button type="button" onclick={closeEdit} class="min-h-11 flex-1 rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50">
 								Batal
 							</button>
-							<button type="submit" disabled={isEditing} class="flex-1 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60">
+							<button type="submit" disabled={isEditing} class="min-h-11 flex-1 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60">
 								{isEditing ? 'Menyimpan…' : 'Simpan Perubahan'}
 							</button>
 						</div>

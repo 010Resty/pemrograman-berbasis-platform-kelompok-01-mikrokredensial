@@ -206,7 +206,7 @@
 		>
 			<button
 				type="button"
-				class="flex min-h-11 min-w-11 items-center justify-center rounded-lg p-2 text-slate-600 transition-colors hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+				class="flex min-h-11 min-w-11 items-center justify-center rounded-xl p-2 text-slate-600 transition-colors hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
 				onclick={() => (sidebarOpen = !sidebarOpen)}
 				aria-label={sidebarOpen ? 'Tutup sidebar' : 'Buka sidebar'}
 				aria-expanded={sidebarOpen}
@@ -263,7 +263,7 @@
 									</div>
 									<button
 										type="button"
-										class="flex min-h-9 min-w-9 items-center justify-center rounded-lg p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 focus-visible:outline-2 focus-visible:outline-blue-600"
+										class="flex min-h-11 min-w-11 items-center justify-center rounded-xl p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 focus-visible:outline-2 focus-visible:outline-blue-600"
 										onclick={() => void loadBadges()}
 										aria-label="Muat ulang notifikasi"
 										title="Muat ulang"
@@ -325,7 +325,7 @@
 					<div class="relative">
 						<button
 							type="button"
-							class="flex items-center gap-2.5 rounded-xl p-1.5 pr-3 transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+							class="min-h-11 flex items-center gap-2.5 rounded-xl p-1.5 pr-3 transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
 							onclick={toggleProfileMenu}
 							aria-label={`Menu profil ${displayName}`}
 							aria-expanded={showProfileMenu}
@@ -425,7 +425,7 @@
 				<button
 					type="button"
 					onclick={() => void runVerify()}
-					class="mt-3 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600"
+					class="min-h-11 mt-3 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600"
 				>
 					<i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Coba lagi
 				</button>

@@ -392,7 +392,7 @@
 								<div class="flex justify-end gap-1.5">
 									<a
 										href={`/admin/learning-paths/${p.id}`}
-										class="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-slate-200 px-3 text-xs font-bold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+										class="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-200 px-3 text-xs font-bold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
 									>
 										<i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Kelola
 									</a>
@@ -401,7 +401,7 @@
 											type="button"
 											disabled={actingId === p.id}
 											onclick={() => void handlePublish(p)}
-											class="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-emerald-600 px-3 text-xs font-bold text-white transition-colors hover:bg-emerald-700 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+											class="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-emerald-600 px-3 text-xs font-bold text-white transition-colors hover:bg-emerald-700 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
 										>
 											{#if actingId === p.id}
 												<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>
@@ -417,7 +417,7 @@
 												archiveTarget = p;
 												showArchive = true;
 											}}
-											class="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-slate-200 px-3 text-xs font-bold text-slate-600 transition-colors hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+											class="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-200 px-3 text-xs font-bold text-slate-600 transition-colors hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
 										>
 											<i class="fa-solid fa-box-archive" aria-hidden="true"></i> Arsipkan
 										</button>
@@ -429,7 +429,7 @@
 												showUnarchive = true;
 											}}
 											title="Kembalikan ke draft, lalu publish ulang setelah validasi lolos"
-											class="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-slate-200 px-3 text-xs font-bold text-slate-600 transition-colors hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+											class="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-200 px-3 text-xs font-bold text-slate-600 transition-colors hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
 										>
 											<i class="fa-solid fa-box-open" aria-hidden="true"></i> Pulihkan
 										</button>
@@ -440,7 +440,7 @@
 											disabled={deleting}
 											onclick={() => { deleteTarget = p; showDelete = true; }}
 											title="Hapus permanen (draft/arsip tanpa peserta terdaftar)"
-											class="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-red-200 px-3 text-xs font-bold text-red-600 transition-colors hover:border-red-300 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 disabled:opacity-50"
+											class="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-red-200 px-3 text-xs font-bold text-red-600 transition-colors hover:border-red-300 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 disabled:opacity-50"
 										>
 											<i class="fa-solid fa-trash-can" aria-hidden="true"></i> Hapus
 										</button>
@@ -568,14 +568,14 @@
 					<button
 						type="button"
 						onclick={() => (showCreate = false)}
-						class="flex-1 rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-slate-500"
+						class="min-h-11 flex-1 rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-slate-500"
 					>
 						Batal
 					</button>
 					<button
 						type="submit"
 						disabled={creating}
-						class="flex-1 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-slate-700 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-blue-600"
+						class="min-h-11 flex-1 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-slate-700 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-blue-600"
 					>
 						{#if creating}
 							<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> Menyimpan…

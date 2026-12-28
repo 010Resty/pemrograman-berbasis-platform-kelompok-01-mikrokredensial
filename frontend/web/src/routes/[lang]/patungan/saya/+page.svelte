@@ -83,7 +83,7 @@
 			{:else if getAccessToken() === null}
 				<div class="rounded-2xl border border-dashed border-mist bg-white p-12 text-center">
 					<p class="font-heading text-sm font-bold text-abyss">Masuk dulu untuk melihat grupmu.</p>
-					<a href={lp(lang, `/login?returnTo=${encodeURIComponent(lp(lang, '/patungan/saya'))}`)} class="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-royal px-6 py-2.5 font-heading text-xs font-bold text-white hover:bg-royal-hover">
+					<a href={lp(lang, `/login?returnTo=${encodeURIComponent(lp(lang, '/patungan/saya'))}`)} class="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-royal px-6 py-2.5 font-heading text-xs font-bold text-white hover:bg-royal-hover">
 						Masuk & kembali ke sini <i class="fa-solid fa-arrow-right text-xs" aria-hidden="true"></i>
 					</a>
 				</div>
@@ -91,7 +91,7 @@
 				<div role="alert" class="rounded-2xl border border-red-200 bg-red-50 p-8 text-center">
 					<p class="font-heading text-sm font-bold text-red-700">Grup belum dapat dimuat</p>
 					<p class="mx-auto mt-1 max-w-md text-xs text-red-600">{loadError}</p>
-					<button type="button" onclick={() => void load()} class="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-royal px-5 py-2.5 font-heading text-xs font-bold text-white hover:bg-royal-hover">
+					<button type="button" onclick={() => void load()} class="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-royal px-5 py-2.5 font-heading text-xs font-bold text-white hover:bg-royal-hover">
 						<i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Coba lagi
 					</button>
 				</div>
@@ -99,7 +99,7 @@
 				<div class="rounded-2xl border border-dashed border-mist bg-white p-12 text-center">
 					<p class="font-heading text-sm font-bold text-abyss">Belum ada grup patungan.</p>
 					<p class="mx-auto mt-1 max-w-md text-sm text-slate-500">Buat grup baru dari halaman promo patungan.</p>
-					<a href={lp(lang, '/promo/patungan')} class="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-royal px-6 py-2.5 font-heading text-xs font-bold text-white hover:bg-royal-hover">
+					<a href={lp(lang, '/promo/patungan')} class="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-royal px-6 py-2.5 font-heading text-xs font-bold text-white hover:bg-royal-hover">
 						Lihat promo patungan
 					</a>
 				</div>
@@ -107,7 +107,7 @@
 				<ul class="space-y-4">
 					{#each groups as g (g.id)}
 						<li use:reveal>
-							<a href={lp(lang, `/patungan/${g.id}`)} class="group flex items-center gap-4 rounded-2xl border border-mist bg-white p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-teal/50 hover:shadow-xl hover:shadow-slate-900/10">
+							<a href={lp(lang, `/patungan/${g.id}`)} class="min-h-11 group flex items-center gap-4 rounded-xl border border-mist bg-white p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-teal/50 hover:shadow-xl hover:shadow-slate-900/10">
 								<div class="min-w-0 flex-1">
 									<div class="flex flex-wrap items-center gap-2">
 										<span class="font-mono text-xs font-bold text-teal">{g.code}</span>

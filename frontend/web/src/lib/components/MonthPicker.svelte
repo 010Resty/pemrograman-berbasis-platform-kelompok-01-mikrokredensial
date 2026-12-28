@@ -134,7 +134,7 @@
 					onclick={() => stepYear(-1)}
 					disabled={viewYear <= MIN_YEAR}
 					aria-label="Tahun sebelumnya"
-					class="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-600 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-blue-600"
+					class="flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-slate-200 text-slate-600 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-blue-600"
 				>
 					<i class="fa-solid fa-chevron-left text-xs" aria-hidden="true"></i>
 				</button>
@@ -144,7 +144,7 @@
 					onclick={() => stepYear(1)}
 					disabled={viewYear >= MAX_YEAR}
 					aria-label="Tahun berikutnya"
-					class="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-600 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-blue-600"
+					class="flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-slate-200 text-slate-600 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-blue-600"
 				>
 					<i class="fa-solid fa-chevron-right text-xs" aria-hidden="true"></i>
 				</button>

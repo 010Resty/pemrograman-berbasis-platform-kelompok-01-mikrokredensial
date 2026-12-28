@@ -372,7 +372,7 @@
 								aria-label={showPassword ? t(lang, 'auth.hidePw') : t(lang, 'auth.showPw')}
 								aria-pressed={showPassword}
 								onclick={togglePassword}
-								class="absolute inset-y-0 right-0 flex min-w-[44px] items-center justify-center px-3 text-slate-500 transition-colors hover:text-slate-600 focus-visible:outline-2 focus-visible:outline-blue-600"
+								class="min-h-11 absolute inset-y-0 right-0 flex min-w-[44px] items-center justify-center px-3 text-slate-500 transition-colors hover:text-slate-600 focus-visible:outline-2 focus-visible:outline-blue-600"
 							>
 								<i class={`fa-solid ${showPassword ? 'fa-eye-slash' : 'fa-eye'}`} aria-hidden="true"></i>
 							</button>
@@ -406,7 +406,7 @@
 					<button
 						type="submit"
 						disabled={isLoading}
-						class="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-blue-600/25 transition-all duration-200 hover:bg-blue-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-blue-400"
+						class="min-h-11 flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-blue-600/25 transition-all duration-200 hover:bg-blue-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-blue-400"
 					>
 						{#if isLoading}
 							<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>
@@ -428,7 +428,7 @@
 
 					<a
 						href={lp(lang, '/with_UNIRA')}
-						class="flex w-full items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-white px-6 py-2.5 text-sm font-semibold text-slate-700 transition-all duration-200 hover:border-slate-300 hover:bg-slate-50 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-blue-600"
+						class="min-h-11 flex w-full items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-white px-6 py-2.5 text-sm font-semibold text-slate-700 transition-all duration-200 hover:border-slate-300 hover:bg-slate-50 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-blue-600"
 						aria-label={t(lang, 'auth.uniraAria')}
 						title={t(lang, 'auth.uniraTitle')}
 					>

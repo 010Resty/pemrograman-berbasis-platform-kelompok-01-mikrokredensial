@@ -388,14 +388,14 @@
 							<button
 								type="button"
 								onclick={() => void loadSorotan()}
-								class="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-full bg-white px-5 font-heading text-sm font-bold text-abyss transition-all duration-200 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+								class="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-5 font-heading text-sm font-bold text-abyss transition-all duration-200 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
 							>
 								<i class="fa-solid fa-rotate-right text-xs" aria-hidden="true"></i> {t(lang, 'home.spotRetry')}
 							</button>
 						{:else}
 							<p class="font-heading text-sm font-bold text-white">{t(lang, 'home.spotEmptyTitle')}</p>
 							<p class="mx-auto mt-1 max-w-sm text-sm text-slate-300">{t(lang, 'home.spotEmptySub')}</p>
-							<a href={lp(lang, '/pelatihan')} class="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-full bg-white px-5 font-heading text-sm font-bold text-abyss transition-all duration-200 hover:-translate-y-0.5">
+							<a href={lp(lang, '/pelatihan')} class="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-5 font-heading text-sm font-bold text-abyss transition-all duration-200 hover:-translate-y-0.5">
 								{t(lang, 'home.spotOpenCatalog')} <i class="fa-solid fa-arrow-right text-xs" aria-hidden="true"></i>
 							</a>
 						{/if}
@@ -440,7 +440,7 @@
 					</div>
 					<a
 						href="/user/paths"
-						class="group inline-flex min-h-[44px] items-center gap-2 rounded-full border border-mist bg-white px-5 font-heading text-sm font-bold text-abyss transition-all duration-200 hover:-translate-y-0.5 hover:border-royal hover:text-royal focus-visible:outline-2 focus-visible:outline-royal"
+						class="group inline-flex min-h-11 items-center gap-2 rounded-full border border-mist bg-white px-5 font-heading text-sm font-bold text-abyss transition-all duration-200 hover:-translate-y-0.5 hover:border-royal hover:text-royal focus-visible:outline-2 focus-visible:outline-royal"
 					>
 						{t(lang, 'home.pathCtaAll')} <i class="fa-solid fa-arrow-right text-xs transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true"></i>
 					</a>
@@ -613,7 +613,7 @@
 				<div class="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
 					<a
 						href={lp(lang, '/menjadi-instruktur')}
-						class="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-xl bg-royal px-8 font-heading text-sm font-bold text-white transition-colors duration-200 hover:bg-royal-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-royal"
+						class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-royal px-8 font-heading text-sm font-bold text-white transition-colors duration-200 hover:bg-royal-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-royal"
 					>
 						{t(lang, 'home.inspCta')}
 						<i class="fa-solid fa-arrow-right text-xs" aria-hidden="true"></i>

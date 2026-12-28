@@ -762,7 +762,7 @@
 								aria-controls="modul-nav"
 								aria-label={toggleLabel}
 								title={toggleLabel}
-								class="flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-xl p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-2 focus-visible:outline-blue-600"
+								class="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-2 focus-visible:outline-blue-600"
 							>
 								<i class={`fa-solid ${toggleIcon} text-base`} aria-hidden="true"></i>
 							</button>
@@ -960,7 +960,7 @@
 						{#if prev}
 							<a
 								href={`/user/kursusku/${course.id}/${prevLoc?.module.id}/${prev.id}`}
-								class="group flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 transition-shadow hover:shadow-md focus-visible:outline-2 focus-visible:outline-blue-600"
+								class="min-h-11 group flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 transition-shadow hover:shadow-md focus-visible:outline-2 focus-visible:outline-blue-600"
 							>
 								<i
 									class="fa-solid fa-arrow-left shrink-0 text-slate-400 transition-transform group-hover:-translate-x-0.5"
@@ -980,7 +980,7 @@
 							<a
 								href={`/user/kursusku/${course.id}/${nextLoc?.module.id}/${next.id}`}
 								onclick={() => void serverMarkDone(material.id)}
-								class="group flex items-center justify-end gap-3 rounded-2xl bg-blue-600 p-4 text-right text-white shadow-lg shadow-blue-600/25 transition-colors hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600"
+								class="min-h-11 group flex items-center justify-end gap-3 rounded-xl bg-blue-600 p-4 text-right text-white shadow-lg shadow-blue-600/25 transition-colors hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600"
 								aria-label={nextLocked
 									? `Lanjutkan dan buka: ${next.title}`
 									: `Lanjut ke: ${next.title}`}
@@ -1000,7 +1000,7 @@
 							<a
 								href={`/user/kursusku/${course.id}/${nextModule.id}/${nextModuleFirst.id}`}
 								onclick={() => void serverMarkDone(material.id)}
-								class="group flex items-center justify-end gap-3 rounded-2xl bg-indigo-600 p-4 text-right text-white shadow-lg shadow-indigo-600/25 transition-colors hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-indigo-600"
+								class="min-h-11 group flex items-center justify-end gap-3 rounded-xl bg-indigo-600 p-4 text-right text-white shadow-lg shadow-indigo-600/25 transition-colors hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-indigo-600"
 								aria-label={`Lanjut ke Modul ${(moduleIndex ?? 0) + 2}: ${nextModuleFirst.title}`}
 							>
 								<span class="min-w-0">
@@ -1018,7 +1018,7 @@
 							<a
 								href={`/user/kursusku/${course.id}`}
 								onclick={() => void serverMarkDone(material.id)}
-								class="flex items-center justify-end gap-3 rounded-2xl bg-emerald-600 p-4 text-right text-white shadow-lg shadow-emerald-600/25 transition-colors hover:bg-emerald-700 focus-visible:outline-2 focus-visible:outline-emerald-600"
+								class="min-h-11 flex items-center justify-end gap-3 rounded-xl bg-emerald-600 p-4 text-right text-white shadow-lg shadow-emerald-600/25 transition-colors hover:bg-emerald-700 focus-visible:outline-2 focus-visible:outline-emerald-600"
 							>
 								<span class="min-w-0">
 									<span class="block text-[10px] font-bold tracking-wide text-emerald-200 uppercase"

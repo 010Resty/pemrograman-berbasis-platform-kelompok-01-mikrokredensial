@@ -115,13 +115,13 @@
 			<div class="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
 				<a
 					href={lp(lang, '/pelatihan')}
-					class="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-xl bg-royal px-8 font-heading text-sm font-bold text-white transition-colors duration-200 hover:bg-royal-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+					class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-royal px-8 font-heading text-sm font-bold text-white transition-colors duration-200 hover:bg-royal-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
 				>
 					{t(lang, 'about.artiCtaCourses')} <i class="fa-solid fa-arrow-right text-xs" aria-hidden="true"></i>
 				</a>
 				<a
 					href={lp(lang, '/verifikasi')}
-					class="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/5 px-8 font-heading text-sm font-bold text-white backdrop-blur transition-colors duration-200 hover:border-white/60 hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+					class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/5 px-8 font-heading text-sm font-bold text-white backdrop-blur transition-colors duration-200 hover:border-white/60 hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
 				>
 					{t(lang, 'about.artiCtaVerify')}
 				</a>
@@ -239,13 +239,13 @@
 				<div class="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
 					<a
 						href={lp(lang, '/register')}
-						class="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-xl bg-white px-8 font-heading text-sm font-bold text-abyss transition-all duration-200 hover:-translate-y-0.5 hover:bg-ice focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+						class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-white px-8 font-heading text-sm font-bold text-abyss transition-all duration-200 hover:-translate-y-0.5 hover:bg-ice focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
 					>
 						{t(lang, 'about.artiCtaStart')} <i class="fa-solid fa-arrow-right text-xs" aria-hidden="true"></i>
 					</a>
 					<a
 						href={lp(lang, '/pelatihan')}
-						class="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/5 px-8 font-heading text-sm font-bold text-white backdrop-blur transition-all duration-200 hover:-translate-y-0.5 hover:border-white/60 hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+						class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/5 px-8 font-heading text-sm font-bold text-white backdrop-blur transition-all duration-200 hover:-translate-y-0.5 hover:border-white/60 hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
 					>
 						{t(lang, 'about.artiCtaCatalog')}
 					</a>
@@ -265,7 +265,7 @@
 					<a
 						use:reveal={{ delay: i * 70 }}
 						href={lp(lang, sib.href)}
-						class="group flex items-center gap-4 rounded-2xl border border-mist bg-white p-5 transition-all duration-200 hover:-translate-y-1 hover:border-royal/40 hover:shadow-xl hover:shadow-slate-900/10 focus-visible:outline-2 focus-visible:outline-royal"
+						class="min-h-11 group flex items-center gap-4 rounded-xl border border-mist bg-white p-5 transition-all duration-200 hover:-translate-y-1 hover:border-royal/40 hover:shadow-xl hover:shadow-slate-900/10 focus-visible:outline-2 focus-visible:outline-royal"
 					>
 						<span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-ice text-royal transition-colors duration-200 group-hover:bg-royal group-hover:text-white" aria-hidden="true">
 							<i class="fa-solid {sib.icon} text-lg"></i>

@@ -211,7 +211,7 @@ import CertificateLightbox from '$lib/components/training/molecules/CertificateL
 							<button
 								type="submit"
 								disabled={verifyLoading}
-								class="group inline-flex min-h-[52px] shrink-0 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-royal to-teal px-8 font-heading text-sm font-bold text-white shadow-lg shadow-royal/25 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-royal"
+								class="group inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-royal to-teal px-8 font-heading text-sm font-bold text-white shadow-lg shadow-royal/25 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-royal"
 							>
 								{#if verifyLoading}
 									<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> {t(lang, 'verifyCert.checking')}

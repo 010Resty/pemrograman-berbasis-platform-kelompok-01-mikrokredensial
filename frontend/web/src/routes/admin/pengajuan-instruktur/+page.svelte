@@ -243,7 +243,7 @@
 			<button
 				type="button"
 				onclick={retry}
-				class="rounded-lg bg-red-600 px-3.5 py-2 font-bold text-white hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-red-600"
+				class="min-h-11 rounded-xl bg-red-600 px-3.5 py-2 font-bold text-white hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-red-600"
 			>
 				Coba lagi
 			</button>
@@ -333,7 +333,7 @@
 											href={`/admin/pengajuan-instruktur/${p.id}`}
 											aria-label={`Lihat detail ${p.nama}`}
 											title="Lihat detail"
-											class="flex min-h-9 min-w-9 items-center justify-center rounded-lg border border-slate-200 p-2 text-slate-500 transition-colors hover:bg-slate-50 hover:text-teal-600 focus-visible:outline-2 focus-visible:outline-teal-600"
+											class="flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-slate-200 p-2 text-slate-500 transition-colors hover:bg-slate-50 hover:text-teal-600 focus-visible:outline-2 focus-visible:outline-teal-600"
 										>
 											<i class="fa-solid fa-eye text-sm" aria-hidden="true"></i>
 										</a>

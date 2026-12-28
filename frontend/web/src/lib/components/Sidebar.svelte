@@ -197,7 +197,7 @@
 				aria-label={isCollapsed ? 'Perluas sidebar' : 'Ciutkan sidebar'}
 				aria-expanded={!isCollapsed}
 				aria-controls="sidebar"
-				class="flex min-h-11 min-w-11 items-center justify-center rounded-lg p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+				class="flex min-h-11 min-w-11 items-center justify-center rounded-xl p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
 			>
 				<i
 					class={`fa-solid ${isCollapsed ? 'fa-angles-right' : 'fa-angles-left'} text-lg`}

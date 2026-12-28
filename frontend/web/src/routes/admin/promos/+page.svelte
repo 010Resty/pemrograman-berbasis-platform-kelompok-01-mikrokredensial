@@ -646,7 +646,7 @@
 		<button
 			type="button"
 			onclick={openAdd}
-			class="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-blue-600 px-5 text-xs font-bold text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600"
+			class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue-600 px-5 text-xs font-bold text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600"
 			aria-haspopup="dialog"
 		>
 			<i class="fa-solid fa-plus" aria-hidden="true"></i> Buat promo
@@ -921,7 +921,7 @@
 						<button
 							type="submit"
 							disabled={isSubmitting}
-							class="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-blue-600 px-5 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-blue-600"
+							class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue-600 px-5 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-blue-600"
 						>
 							{#if isSubmitting}<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> Menyimpan…{:else}<i
 									class="fa-solid fa-check"
@@ -1114,7 +1114,7 @@
 												editCoverFile = null;
 												editCoverPreview = '';
 											}}
-											class="shrink-0 rounded-lg px-2 py-1 text-[11px] font-bold text-red-600 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-red-600"
+											class="min-h-11 shrink-0 rounded-xl px-2 py-1 text-[11px] font-bold text-red-600 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-red-600"
 										>
 											Hapus sampul
 										</button>
@@ -1201,7 +1201,7 @@
 								<button
 									type="submit"
 									disabled={editBusy}
-									class="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-blue-600 px-5 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-blue-600"
+									class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue-600 px-5 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-blue-600"
 								>
 									{#if editBusy}<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> Menyimpan…{:else}<i
 											class="fa-solid fa-check"
@@ -1240,7 +1240,7 @@
 												type="button"
 												onclick={() => askRemove(camp.slug, id)}
 												disabled={memberBusy}
-												class="inline-flex min-h-[36px] shrink-0 items-center rounded-lg px-3 text-xs font-bold text-red-600 hover:bg-red-50 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-red-600"
+												class="inline-flex min-h-[36px] shrink-0 items-center rounded-xl px-3 text-xs font-bold text-red-600 hover:bg-red-50 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-red-600"
 											>
 												Hapus
 											</button>
@@ -1315,7 +1315,7 @@
 								<button
 									type="submit"
 									disabled={memberBusy}
-									class="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-blue-600 px-5 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-blue-600"
+									class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue-600 px-5 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-blue-600"
 								>
 									{#if memberBusy}<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"
 										></i>…{:else}<i class="fa-solid fa-plus" aria-hidden="true"></i> Tambah{/if}

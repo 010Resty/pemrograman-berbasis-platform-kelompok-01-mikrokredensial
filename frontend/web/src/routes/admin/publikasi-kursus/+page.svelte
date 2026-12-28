@@ -229,7 +229,7 @@
 							onclick={() => togglePreview(r.id)}
 							aria-expanded={expandedPreviewId === r.id}
 							aria-controls={`publish-preview-${r.id}`}
-							class="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600"
+							class="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600"
 						>
 							<i class="fa-solid {expandedPreviewId === r.id ? 'fa-eye-slash' : 'fa-eye'}" aria-hidden="true"></i>
 							{expandedPreviewId === r.id ? 'Tutup pratinjau' : 'Lihat isi kursus'}
@@ -238,14 +238,14 @@
 							<button
 								type="button"
 								onclick={() => askApprove(r.id)}
-								class="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-emerald-700 focus-visible:outline-2 focus-visible:outline-emerald-600"
+								class="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-emerald-700 focus-visible:outline-2 focus-visible:outline-emerald-600"
 							>
 								<i class="fa-solid fa-check" aria-hidden="true"></i> Setujui & terbitkan
 							</button>
 							<button
 								type="button"
 								onclick={() => askReject(r.id)}
-								class="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-red-200 bg-white px-4 py-2 text-xs font-bold text-red-600 transition-colors hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-red-600"
+								class="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-red-200 bg-white px-4 py-2 text-xs font-bold text-red-600 transition-colors hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-red-600"
 							>
 								<i class="fa-solid fa-xmark" aria-hidden="true"></i> Tolak
 							</button>
@@ -304,7 +304,7 @@
 						pendingReject = null;
 						rejectOpen = false;
 					}}
-					class="flex-1 rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-slate-500"
+					class="min-h-11 flex-1 rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-slate-500"
 				>
 					Batal
 				</button>
@@ -312,7 +312,7 @@
 					type="button"
 					disabled={rejectBusy}
 					onclick={() => void confirmReject()}
-					class="flex-1 rounded-xl bg-red-600 px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-red-700 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-red-600"
+					class="min-h-11 flex-1 rounded-xl bg-red-600 px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-red-700 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-red-600"
 				>
 					{#if rejectBusy}<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> Menolak…{:else}Tolak pengajuan{/if}
 				</button>

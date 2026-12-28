@@ -1188,7 +1188,7 @@
 								type="button"
 								role="menuitem"
 								onclick={() => { showMoreMenu = false; openEditInfo(); }}
-								class="flex w-full items-center gap-2 px-4 py-2.5 text-left text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600"
+								class="min-h-11 flex w-full items-center gap-2 px-4 py-2.5 text-left text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600"
 							>
 								<i class="fa-solid fa-pen text-slate-400" aria-hidden="true"></i> Metadata &amp; harga Path
 							</button>
@@ -1197,7 +1197,7 @@
 								type="button"
 								role="menuitem"
 								onclick={() => { showMoreMenu = false; showArchive = true; }}
-								class="flex w-full items-center gap-2 px-4 py-2.5 text-left text-xs font-bold text-red-600 transition-colors hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-red-600"
+								class="min-h-11 flex w-full items-center gap-2 px-4 py-2.5 text-left text-xs font-bold text-red-600 transition-colors hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-red-600"
 							>
 								<i class="fa-solid fa-box-archive" aria-hidden="true"></i> Arsipkan Path
 							</button>
@@ -1207,7 +1207,7 @@
 								role="menuitem"
 								onclick={() => { showMoreMenu = false; showUnarchive = true; }}
 								title="Kembalikan ke draft, lalu publish ulang setelah validasi lolos"
-								class="flex w-full items-center gap-2 px-4 py-2.5 text-left text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600"
+								class="min-h-11 flex w-full items-center gap-2 px-4 py-2.5 text-left text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600"
 							>
 								<i class="fa-solid fa-box-open" aria-hidden="true"></i> Pulihkan dari arsip
 							</button>
@@ -1239,18 +1239,18 @@
 					<i class="fa-solid fa-eye" aria-hidden="true"></i> {showPreview ? 'Tutup pratinjau' : 'Pratinjau ala peserta'}
 				</button>
 				<div class="flex items-center gap-0.5 rounded-xl border border-slate-200 bg-slate-50 p-1" role="group" aria-label="Kontrol zoom kanvas">
-					<button type="button" onclick={() => stepZoom(-0.1)} aria-label="Perkecil kanvas" class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-white hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-600">
+					<button type="button" onclick={() => stepZoom(-0.1)} aria-label="Perkecil kanvas" class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-white hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-600">
 						<i class="fa-solid fa-minus text-xs" aria-hidden="true"></i>
 					</button>
 					<span class="w-12 text-center font-mono text-xs font-bold text-slate-700 tabular-nums" aria-live="polite">{Math.round(zoom * 100)}%</span>
-					<button type="button" onclick={() => stepZoom(0.1)} aria-label="Perbesar kanvas" class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-white hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-600">
+					<button type="button" onclick={() => stepZoom(0.1)} aria-label="Perbesar kanvas" class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-white hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-600">
 						<i class="fa-solid fa-plus text-xs" aria-hidden="true"></i>
 					</button>
 					<span class="mx-0.5 h-5 w-px bg-slate-200" aria-hidden="true"></span>
-					<button type="button" onclick={() => void toggleCanvasFullscreen()} aria-pressed={isCanvasFullscreen} title="Kanvas layar penuh — hanya peta editing yang tampak, selebar layar" aria-label="Tampilkan kanvas layar penuh, hanya peta editing" class="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-bold text-slate-500 transition-colors hover:bg-white hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-600">
+					<button type="button" onclick={() => void toggleCanvasFullscreen()} aria-pressed={isCanvasFullscreen} title="Kanvas layar penuh — hanya peta editing yang tampak, selebar layar" aria-label="Tampilkan kanvas layar penuh, hanya peta editing" class="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2.5 text-xs font-bold text-slate-500 transition-colors hover:bg-white hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-600">
 						<i class="fa-solid fa-expand text-xs" aria-hidden="true"></i> Pas
 					</button>
-					<button type="button" onclick={resetZoom} title="Kembalikan zoom 100%" class="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-bold text-slate-500 transition-colors hover:bg-white hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-600">
+					<button type="button" onclick={resetZoom} title="Kembalikan zoom 100%" class="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2.5 text-xs font-bold text-slate-500 transition-colors hover:bg-white hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-600">
 						<i class="fa-solid fa-rotate-left text-xs" aria-hidden="true"></i> Atur ulang
 					</button>
 				</div>
@@ -1339,7 +1339,7 @@
 													onclick={() => openAddModal()}
 													title="Tambah node setelah ini"
 													aria-label={`Tambah node setelah ${courseTitle(n.courseId)}`}
-													class="inline-flex h-9 w-9 items-center justify-center rounded-md text-slate-700 transition-colors hover:bg-blue-50 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600"
+													class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-slate-700 transition-colors hover:bg-blue-50 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600"
 												>
 													<i class="fa-solid fa-plus text-sm" aria-hidden="true"></i>
 												</button>
@@ -1352,7 +1352,7 @@
 														}}
 														title="Tambah pilihan ke grup ini"
 														aria-label={`Tambah pilihan ke grup kursus ${courseTitle(n.courseId)}`}
-														class="inline-flex h-9 w-9 items-center justify-center rounded-md text-violet-600 transition-colors hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-violet-600"
+														class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-violet-600 transition-colors hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-violet-600"
 													>
 														<i class="fa-solid fa-code-branch text-sm" aria-hidden="true"></i>
 													</button>
@@ -1362,7 +1362,7 @@
 													onclick={focusPanel}
 													title="Ubah node / kursus ini di panel kanan"
 													aria-label={`Ubah kursus ${courseTitle(n.courseId)}`}
-													class="inline-flex h-9 w-9 items-center justify-center rounded-md text-slate-700 transition-colors hover:bg-blue-50 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600"
+													class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-slate-700 transition-colors hover:bg-blue-50 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600"
 												>
 													<i class="fa-solid fa-pen text-sm" aria-hidden="true"></i>
 												</button>
@@ -1375,7 +1375,7 @@
 													}}
 													title="Hapus node ini"
 													aria-label={`Hapus node kursus ${courseTitle(n.courseId)}`}
-													class="inline-flex h-9 w-9 items-center justify-center rounded-md text-red-500 transition-colors hover:bg-red-50 hover:text-red-600 focus-visible:outline-2 focus-visible:outline-red-600"
+													class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-red-500 transition-colors hover:bg-red-50 hover:text-red-600 focus-visible:outline-2 focus-visible:outline-red-600"
 												>
 													<i class="fa-solid fa-trash-can text-sm" aria-hidden="true"></i>
 												</button>
@@ -1678,15 +1678,15 @@
 		</div>
 		{#if addStep === 'intent' && targetGroupId === null && nodes.length > 0}
 			<div class="mt-4 space-y-2">
-				<button type="button" onclick={() => { addIntent = 'next'; aKind = 'requires'; addError = ''; addStep = 'form'; }} class="flex min-h-[52px] w-full items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-left transition-colors hover:border-blue-500 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-blue-600">
+				<button type="button" onclick={() => { addIntent = 'next'; aKind = 'requires'; addError = ''; addStep = 'form'; }} class="flex min-h-11 w-full items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-left transition-colors hover:border-blue-500 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-blue-600">
 					<i class="fa-solid fa-arrow-right text-blue-600" aria-hidden="true"></i>
 					<span><span class="block text-sm font-bold text-slate-900">Lanjutan biasa</span><span class="block text-xs text-slate-500">Menyisip sesudah node ini — lanjutan berikutnya tersambung melewati kursus baru ini.</span></span>
 				</button>
-				<button type="button" onclick={() => { addIntent = 'choice'; aKind = 'branch'; addError = ''; addStep = 'form'; }} class="flex min-h-[52px] w-full items-center gap-3 rounded-xl border border-violet-200 bg-violet-50/50 px-4 py-3 text-left transition-colors hover:border-violet-500 focus-visible:outline-2 focus-visible:outline-violet-600">
+				<button type="button" onclick={() => { addIntent = 'choice'; aKind = 'branch'; addError = ''; addStep = 'form'; }} class="flex min-h-11 w-full items-center gap-3 rounded-xl border border-violet-200 bg-violet-50/50 px-4 py-3 text-left transition-colors hover:border-violet-500 focus-visible:outline-2 focus-visible:outline-violet-600">
 					<i class="fa-solid fa-code-branch text-violet-600" aria-hidden="true"></i>
 					<span><span class="block text-sm font-bold text-slate-900">Kursus pilihan (cabang)</span><span class="block text-xs text-slate-500">Peserta memilih di antaranya. Opsi berikutnya ditambah lewat tombol + di node ini.</span></span>
 				</button>
-				<button type="button" onclick={() => { addIntent = 'merge'; aKind = 'converge'; addError = ''; addStep = 'form'; }} class="flex min-h-[52px] w-full items-center gap-3 rounded-xl border border-blue-100 bg-blue-50/50 px-4 py-3 text-left transition-colors hover:border-blue-500 focus-visible:outline-2 focus-visible:outline-blue-600">
+				<button type="button" onclick={() => { addIntent = 'merge'; aKind = 'converge'; addError = ''; addStep = 'form'; }} class="flex min-h-11 w-full items-center gap-3 rounded-xl border border-blue-100 bg-blue-50/50 px-4 py-3 text-left transition-colors hover:border-blue-500 focus-visible:outline-2 focus-visible:outline-blue-600">
 					<i class="fa-solid fa-link text-blue-600" aria-hidden="true"></i>
 					<span><span class="block text-sm font-bold text-slate-900">Titik gabung</span><span class="block text-xs text-slate-500">Beberapa cabang bertemu di kursus ini.</span></span>
 				</button>
@@ -1750,7 +1750,7 @@
 									document.getElementById('add-teacher-query')?.focus();
 								}
 							}}
-							class="flex w-full items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-left text-sm transition-colors hover:border-slate-300 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:opacity-60"
+							class="min-h-11 flex w-full items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-left text-sm transition-colors hover:border-slate-300 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:opacity-60"
 						>
 							<span class={`min-w-0 truncate ${cTeacherId ? 'text-slate-800' : 'text-slate-400'}`}>{selectedTeacherLabel() || 'Pilih instruktur...'}</span>
 							<i class={`fa-solid fa-chevron-down shrink-0 text-xs text-slate-400 transition-transform ${addTeacherOpen ? 'rotate-180' : ''}`} aria-hidden="true"></i>
@@ -1813,7 +1813,7 @@
 									document.getElementById('sel-query')?.focus();
 								}
 							}}
-							class="flex w-full items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-left text-sm transition-colors hover:border-slate-300 focus-visible:outline-2 focus-visible:outline-blue-600"
+							class="min-h-11 flex w-full items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-left text-sm transition-colors hover:border-slate-300 focus-visible:outline-2 focus-visible:outline-blue-600"
 						>
 							<span class={`min-w-0 truncate ${selPicked ? 'text-slate-800' : 'text-slate-400'}`}>
 								{#if selPicked}{selPicked.title} · {selPicked.status}{selPicked.priceNominal > 0 ? ` · Rp${selPicked.priceNominal}` : ' · GRATIS'}{:else}— Pilih kursus —{/if}
@@ -1878,8 +1878,8 @@
 				<p class="text-xs font-medium text-red-600" role="alert">{addError}</p>
 			{/if}
 			<div class="flex gap-2">
-				<button type="button" onclick={() => (showAddModal = false)} class="flex-1 rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600">Batal</button>
-				<button type="submit" disabled={acting === 'add-course' || teachersLoading} class="flex-1 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-slate-700 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-slate-900">
+				<button type="button" onclick={() => (showAddModal = false)} class="min-h-11 flex-1 rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600">Batal</button>
+				<button type="submit" disabled={acting === 'add-course' || teachersLoading} class="min-h-11 flex-1 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-slate-700 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-slate-900">
 					{#if acting === 'add-course'}<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> Menyimpan...{:else if targetGroupId !== null}<i class="fa-solid fa-link" aria-hidden="true"></i> Tambah pilihan{:else if addMode === 'create'}<i class="fa-solid fa-plus" aria-hidden="true"></i> Buat dan pasang{:else}<i class="fa-solid fa-link" aria-hidden="true"></i> Pasang kursus{/if}
 				</button>
 			</div>
@@ -1938,14 +1938,14 @@
 					<button
 						type="button"
 						onclick={() => (showEditInfo = false)}
-						class="flex-1 rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-slate-500"
+						class="min-h-11 flex-1 rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-slate-500"
 					>
 						Batal
 					</button>
 					<button
 						type="submit"
 						disabled={editInfoSaving}
-						class="flex-1 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-blue-600"
+						class="min-h-11 flex-1 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-blue-600"
 					>
 						{#if editInfoSaving}
 							<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> Menyimpan…

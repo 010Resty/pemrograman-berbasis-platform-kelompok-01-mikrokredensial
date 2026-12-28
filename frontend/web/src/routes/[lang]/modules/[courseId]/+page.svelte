@@ -252,7 +252,7 @@ import { buildSrcSet } from '$lib/api/responsive';
 			<p class="mt-1 text-sm text-slate-500">ID pelatihan “{page.params.courseId}” tidak terdaftar.</p>
 			<a
 				href={lp(lang, '/pelatihan')}
-				class="mt-5 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-bold text-white transition-all duration-200 ease-smooth hover:bg-blue-700 active:scale-[0.98]"
+				class="min-h-11 mt-5 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-bold text-white transition-all duration-200 ease-smooth hover:bg-blue-700 active:scale-[0.98]"
 			>
 				<i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Kembali ke Semua Pelatihan
 			</a>
@@ -446,7 +446,7 @@ import { buildSrcSet } from '$lib/api/responsive';
 					{:else}
 						<a
 							href={lp(lang, '/login')}
-							class="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-blue-600/25 transition-all duration-200 ease-smooth hover:bg-blue-700 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-blue-600"
+							class="min-h-11 flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-blue-600/25 transition-all duration-200 ease-smooth hover:bg-blue-700 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-blue-600"
 						>
 							<i class="fa-solid fa-arrow-right-to-bracket" aria-hidden="true"></i>
 							{c.period === 'upcoming' ? `Daftar Batch ${c.startMonth ?? ''}`.trim() : 'Masuk untuk Mulai'}

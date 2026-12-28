@@ -244,7 +244,7 @@
 					<div role="alert" class="mt-8 rounded-2xl border border-red-200 bg-red-50 p-8 text-center">
 						<p class="font-heading text-sm font-bold text-red-700">Promo belum dapat dimuat</p>
 						<p class="mx-auto mt-1 max-w-md text-xs text-red-600">{promoError}</p>
-						<button type="button" onclick={() => void loadPromos()} class="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-royal px-5 py-2.5 font-heading text-xs font-bold text-white transition-colors duration-200 hover:bg-royal-hover focus-visible:outline-2 focus-visible:outline-royal">
+						<button type="button" onclick={() => void loadPromos()} class="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-royal px-5 py-2.5 font-heading text-xs font-bold text-white transition-colors duration-200 hover:bg-royal-hover focus-visible:outline-2 focus-visible:outline-royal">
 							<i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Coba lagi
 						</button>
 					</div>
@@ -254,7 +254,7 @@
 						<p class="font-heading text-sm font-bold text-abyss">Belum ada flash sale saat ini.</p>
 						<p class="mx-auto mt-1 max-w-md text-sm text-slate-500">Jelajahi katalog untuk melihat seluruh pelatihan yang tersedia.</p>
 						<div class="mt-5">
-							<a href={lp(lang, '/pelatihan')} class="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-royal px-6 py-2.5 font-heading text-xs font-bold text-white transition-colors duration-200 hover:bg-royal-hover focus-visible:outline-2 focus-visible:outline-royal">
+							<a href={lp(lang, '/pelatihan')} class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-royal px-6 py-2.5 font-heading text-xs font-bold text-white transition-colors duration-200 hover:bg-royal-hover focus-visible:outline-2 focus-visible:outline-royal">
 								Lihat Katalog <i class="fa-solid fa-arrow-right text-xs" aria-hidden="true"></i>
 							</a>
 						</div>
@@ -302,7 +302,7 @@
 														<span class="font-heading text-lg font-extrabold text-red-600">{formatIDR(m.promoPrice)}</span>
 													{/if}
 												</div>
-												<a href={lp(lang, `/modules/${m.courseId}`)} class="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-abyss px-4 py-2.5 font-heading text-xs font-bold text-white transition-colors duration-200 hover:bg-red-600 focus-visible:outline-2 focus-visible:outline-red-600">
+												<a href={lp(lang, `/modules/${m.courseId}`)} class="min-h-11 mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-abyss px-4 py-2.5 font-heading text-xs font-bold text-white transition-colors duration-200 hover:bg-red-600 focus-visible:outline-2 focus-visible:outline-red-600">
 													Lihat Pelatihan <i class="fa-solid fa-arrow-right text-[11px]" aria-hidden="true"></i>
 												</a>
 											</div>
@@ -351,7 +351,7 @@
 					<div role="alert" class="mt-8 rounded-2xl border border-red-200 bg-red-50 p-8 text-center">
 						<p class="font-heading text-sm font-bold text-red-700">Pilihan unggulan belum dapat dimuat</p>
 						<p class="mx-auto mt-1 max-w-md text-xs text-red-600">{promoError}</p>
-						<button type="button" onclick={() => { void loadPromos(); void loadKatalog(); }} class="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-royal px-5 py-2.5 font-heading text-xs font-bold text-white transition-colors duration-200 hover:bg-royal-hover focus-visible:outline-2 focus-visible:outline-royal">
+						<button type="button" onclick={() => { void loadPromos(); void loadKatalog(); }} class="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-royal px-5 py-2.5 font-heading text-xs font-bold text-white transition-colors duration-200 hover:bg-royal-hover focus-visible:outline-2 focus-visible:outline-royal">
 							<i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Coba lagi
 						</button>
 					</div>
@@ -466,7 +466,7 @@
 					<div role="alert" class="mt-8 rounded-2xl border border-red-200 bg-red-50 p-8 text-center">
 						<p class="font-heading text-sm font-bold text-red-700">Promo patungan belum dapat dimuat</p>
 						<p class="mx-auto mt-1 max-w-md text-xs text-red-600">{promoError}</p>
-						<button type="button" onclick={() => void loadPromos()} class="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-royal px-5 py-2.5 font-heading text-xs font-bold text-white transition-colors duration-200 hover:bg-royal-hover focus-visible:outline-2 focus-visible:outline-royal">
+						<button type="button" onclick={() => void loadPromos()} class="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-royal px-5 py-2.5 font-heading text-xs font-bold text-white transition-colors duration-200 hover:bg-royal-hover focus-visible:outline-2 focus-visible:outline-royal">
 							<i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Coba lagi
 						</button>
 					</div>
@@ -501,10 +501,10 @@
 										</li>
 									{/each}
 								</ul>
-								<a href={lp(lang, '/patungan/saya')} class="mt-4 inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-abyss px-4 py-2.5 font-heading text-xs font-bold text-white transition-colors duration-200 hover:bg-teal focus-visible:outline-2 focus-visible:outline-teal">
+								<a href={lp(lang, '/patungan/saya')} class="mt-4 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-abyss px-4 py-2.5 font-heading text-xs font-bold text-white transition-colors duration-200 hover:bg-teal focus-visible:outline-2 focus-visible:outline-teal">
 									Grup patunganku <i class="fa-solid fa-arrow-right text-[11px]" aria-hidden="true"></i>
 								</a>
-								<a href={lp(lang, `/promo/${camp.slug}`)} class="mt-2 inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-teal/40 px-4 py-2.5 font-heading text-xs font-bold text-teal transition-colors duration-200 hover:bg-teal/10 focus-visible:outline-2 focus-visible:outline-teal">
+								<a href={lp(lang, `/promo/${camp.slug}`)} class="mt-2 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-teal/40 px-4 py-2.5 font-heading text-xs font-bold text-teal transition-colors duration-200 hover:bg-teal/10 focus-visible:outline-2 focus-visible:outline-teal">
 									Halaman promo ini <i class="fa-solid fa-arrow-right text-[11px]" aria-hidden="true"></i>
 								</a>
 							</div>

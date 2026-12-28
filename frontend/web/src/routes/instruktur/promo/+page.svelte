@@ -280,7 +280,7 @@
 										type="button"
 										onclick={() => openPropose(camp.slug)}
 										disabled={!proposeCourseId[camp.slug]}
-										class="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 text-xs font-bold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-blue-600"
+										class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 text-xs font-bold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-blue-600"
 									>
 										<i class="fa-solid fa-tags" aria-hidden="true"></i> Ajukan ke promo ini
 									</button>

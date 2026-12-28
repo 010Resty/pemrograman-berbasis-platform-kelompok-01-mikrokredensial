@@ -301,7 +301,7 @@
 								type="button"
 								onclick={() => toggleProof(p)}
 								aria-expanded={Boolean(expandedProof[p.id])}
-								class="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600"
+								class="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600"
 							>
 								<i class="fa-solid fa-receipt" aria-hidden="true"></i>
 								{expandedProof[p.id] ? 'Sembunyikan bukti' : 'Lihat bukti'}
@@ -311,7 +311,7 @@
 							<button
 								type="button"
 								onclick={() => openVerify(p)}
-								class="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600"
+								class="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600"
 							>
 								<i class="fa-solid fa-check-double" aria-hidden="true"></i> Verifikasi
 							</button>
@@ -339,7 +339,7 @@
 									<button
 										type="button"
 										onclick={() => void loadProof(p)}
-										class="mt-2 inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 px-4 text-xs font-bold text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600"
+										class="mt-2 inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 px-4 text-xs font-bold text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600"
 									>
 										<i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Coba lagi
 									</button>
@@ -406,7 +406,7 @@
 							<button
 								type="button"
 								onclick={() => row && void loadProof(row)}
-								class="mt-2 inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 px-4 text-xs font-bold text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600"
+								class="mt-2 inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 px-4 text-xs font-bold text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600"
 							>
 								<i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Coba lagi
 							</button>

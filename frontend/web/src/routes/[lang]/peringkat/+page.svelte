@@ -160,7 +160,7 @@
 					<button
 						type="button"
 						onclick={() => void load()}
-						class="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-red-600 px-5 font-heading text-xs font-bold text-white transition-colors duration-200 hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-red-600"
+						class="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-red-600 px-5 font-heading text-xs font-bold text-white transition-colors duration-200 hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-red-600"
 					>
 						<i class="fa-solid fa-rotate-right" aria-hidden="true"></i> {t(lang, 'catalog.retry')}
 					</button>
@@ -172,7 +172,7 @@
 					<p class="mx-auto mt-1 max-w-md text-xs text-slate-500">{t(lang, 'about.rankEmptySub')}</p>
 					<a
 						href={lp(lang, '/pelatihan')}
-						class="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-royal px-6 py-2.5 font-heading text-xs font-bold text-white transition-colors duration-200 hover:bg-royal-hover focus-visible:outline-2 focus-visible:outline-royal"
+						class="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-royal px-6 py-2.5 font-heading text-xs font-bold text-white transition-colors duration-200 hover:bg-royal-hover focus-visible:outline-2 focus-visible:outline-royal"
 					>
 						{t(lang, 'about.rankCta')} <i class="fa-solid fa-arrow-right text-xs" aria-hidden="true"></i>
 					</a>
@@ -471,7 +471,7 @@
 						</p>
 						<a
 							href={lp(lang, '/pelatihan')}
-							class="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-royal px-6 py-3 font-heading text-xs font-bold tracking-wide text-white uppercase transition-colors duration-200 hover:bg-royal-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-royal"
+							class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-royal px-6 py-3 font-heading text-xs font-bold tracking-wide text-white uppercase transition-colors duration-200 hover:bg-royal-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-royal"
 						>
 							{t(lang, 'about.rankCta')} <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
 						</a>

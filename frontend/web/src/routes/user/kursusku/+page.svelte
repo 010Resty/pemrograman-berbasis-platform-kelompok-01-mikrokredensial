@@ -477,20 +477,20 @@
 								{:else if course.status === 'completed'}
 									<a
 										href={`/user/kursusku/${course.id}`}
-										class="flex flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600"
+										class="min-h-11 flex flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600"
 									>
 										<i class="fa-solid fa-book-open" aria-hidden="true"></i> Lihat Modul
 									</a>
 									<a
 										href="/user/sertifikat"
-										class="flex flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-emerald-700 focus-visible:outline-2 focus-visible:outline-emerald-600"
+										class="min-h-11 flex flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-emerald-700 focus-visible:outline-2 focus-visible:outline-emerald-600"
 									>
 										<i class="fa-solid fa-award" aria-hidden="true"></i> Sertifikat
 									</a>
 								{:else}
 									<a
 										href={`/user/kursusku/${course.id}`}
-										class="flex flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600"
+										class="min-h-11 flex flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600"
 									>
 										<i class="fa-solid fa-play" aria-hidden="true"></i>
 										{course.status === 'not-started' ? 'Mulai Belajar' : 'Lanjutkan'}

@@ -178,7 +178,7 @@
 				<button
 					type="button"
 					onclick={() => void load()}
-					class="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-royal px-5 py-2.5 font-heading text-xs font-bold text-white transition-colors duration-200 hover:bg-royal-hover focus-visible:outline-2 focus-visible:outline-royal"
+					class="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-royal px-5 py-2.5 font-heading text-xs font-bold text-white transition-colors duration-200 hover:bg-royal-hover focus-visible:outline-2 focus-visible:outline-royal"
 				>
 					<i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Coba lagi
 				</button>
@@ -194,7 +194,7 @@
 				{#snippet actions()}
 					<a
 						href={lp(lang, '/pelatihan')}
-						class="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-royal px-5 py-2.5 font-heading text-xs font-bold text-white transition-colors duration-200 hover:bg-royal-hover focus-visible:outline-2 focus-visible:outline-royal"
+						class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-royal px-5 py-2.5 font-heading text-xs font-bold text-white transition-colors duration-200 hover:bg-royal-hover focus-visible:outline-2 focus-visible:outline-royal"
 					>
 						<i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Lihat katalog
 					</a>
@@ -291,7 +291,7 @@
 										</span>
 									</div>
 									{#if camp.type === 'patungan'}
-										<a href={lp(lang, `/patungan/setup/${m.courseId}`)} class="relative z-10 inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-teal px-4 py-2.5 font-heading text-xs font-bold text-white transition-colors duration-200 hover:bg-teal-600 focus-visible:outline-2 focus-visible:outline-teal">
+										<a href={lp(lang, `/patungan/setup/${m.courseId}`)} class="relative z-10 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-teal px-4 py-2.5 font-heading text-xs font-bold text-white transition-colors duration-200 hover:bg-teal-600 focus-visible:outline-2 focus-visible:outline-teal">
 											<i class="fa-solid fa-people-group" aria-hidden="true"></i> Buat grup patungan
 										</a>
 									{/if}

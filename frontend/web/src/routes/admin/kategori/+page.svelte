@@ -228,7 +228,7 @@
 			<button
 				type="button"
 				onclick={openAdd}
-				class="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-blue-600 px-5 text-xs font-bold text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600"
+				class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue-600 px-5 text-xs font-bold text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600"
 				aria-haspopup="dialog"
 			>
 				<i class="fa-solid fa-plus" aria-hidden="true"></i> Tambah kategori
@@ -299,7 +299,7 @@
 					<button
 						type="submit"
 						disabled={creating}
-						class="mt-4 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-blue-600"
+						class="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-blue-600"
 					>
 						{#if creating}<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> Menyimpan…{:else}<i
 								class="fa-solid fa-check"
@@ -418,7 +418,7 @@
 									<button
 										type="submit"
 										disabled={editBusy}
-										class="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-blue-600 px-5 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-blue-600"
+										class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue-600 px-5 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-blue-600"
 									>
 										{#if editBusy}<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> Menyimpan…{:else}Simpan{/if}
 									</button>

@@ -300,7 +300,7 @@
 				type="button"
 				bind:this={addBtn}
 				onclick={openAdd}
-				class="inline-flex items-center justify-center gap-2 rounded-xl bg-violet-600 px-5 py-2.5 text-xs font-bold text-white shadow-lg shadow-violet-600/25 transition-colors hover:bg-violet-700 focus-visible:outline-2 focus-visible:outline-violet-600"
+				class="min-h-11 inline-flex items-center justify-center gap-2 rounded-xl bg-violet-600 px-5 py-2.5 text-xs font-bold text-white shadow-lg shadow-violet-600/25 transition-colors hover:bg-violet-700 focus-visible:outline-2 focus-visible:outline-violet-600"
 			>
 				<i class="fa-solid fa-envelope-open-text" aria-hidden="true"></i> Undang Instruktur
 			</button>
@@ -337,7 +337,7 @@
 			<button
 				type="button"
 				onclick={() => void copyFreshLink()}
-				class="mt-2 rounded-lg bg-emerald-600 px-4 py-2 font-bold text-white hover:bg-emerald-700 focus-visible:outline-2 focus-visible:outline-emerald-600"
+				class="min-h-11 mt-2 rounded-xl bg-emerald-600 px-4 py-2 font-bold text-white hover:bg-emerald-700 focus-visible:outline-2 focus-visible:outline-emerald-600"
 			>
 				{copied ? 'Disalin' : 'Salin tautan'}
 			</button>
@@ -399,7 +399,7 @@
 				<button
 					type="button"
 					onclick={() => void load()}
-					class="mt-3 rounded-xl bg-violet-600 px-5 py-2 text-xs font-bold text-white hover:bg-violet-700 focus-visible:outline-2 focus-visible:outline-violet-600"
+					class="min-h-11 mt-3 rounded-xl bg-violet-600 px-5 py-2 text-xs font-bold text-white hover:bg-violet-700 focus-visible:outline-2 focus-visible:outline-violet-600"
 				>
 					Coba lagi
 				</button>
@@ -419,11 +419,11 @@
 						</div>
 						{#if ui === 'Pending' || ui === 'Expired'}
 							<div class="mt-2.5 flex gap-2">
-								<button type="button" onclick={() => void handleReissue(inv)} disabled={reissueBusyId === inv.id || revokeBusyId === inv.id} class="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-60">
+								<button type="button" onclick={() => void handleReissue(inv)} disabled={reissueBusyId === inv.id || revokeBusyId === inv.id} class="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-60">
 									<i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Kirim ulang
 								</button>
 								{#if ui === 'Pending'}
-									<button type="button" onclick={askCancel.bind(null, inv)} disabled={revokeBusyId === inv.id || reissueBusyId === inv.id} class="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-xl border border-red-200 px-3 py-2 text-xs font-bold text-red-600 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-red-500 disabled:cursor-not-allowed disabled:opacity-60">
+									<button type="button" onclick={askCancel.bind(null, inv)} disabled={revokeBusyId === inv.id || reissueBusyId === inv.id} class="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-red-200 px-3 py-2 text-xs font-bold text-red-600 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-red-500 disabled:cursor-not-allowed disabled:opacity-60">
 										<i class="fa-solid fa-xmark" aria-hidden="true"></i> Batalkan
 									</button>
 								{/if}
@@ -470,7 +470,7 @@
 												disabled={reissueBusyId === inv.id || revokeBusyId === inv.id}
 												aria-label={`Terbitkan ulang undangan ${inv.email}`}
 												title="Terbitkan token baru + kirim email (token lama hangus)"
-												class="flex min-h-9 min-w-9 items-center justify-center rounded-lg border border-slate-200 p-2 text-slate-500 transition-colors hover:bg-slate-50 hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-60"
+												class="flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-slate-200 p-2 text-slate-500 transition-colors hover:bg-slate-50 hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-60"
 											>
 												<i class="fa-solid fa-paper-plane text-sm" aria-hidden="true"></i>
 											</button>
@@ -482,7 +482,7 @@
 												disabled={revokeBusyId === inv.id || reissueBusyId === inv.id}
 												aria-label={`Batalkan undangan ${inv.email}`}
 												title="Batalkan undangan"
-												class="flex min-h-9 min-w-9 items-center justify-center rounded-lg border border-slate-200 p-2 text-slate-500 transition-colors hover:bg-red-50 hover:text-red-600 focus-visible:outline-2 focus-visible:outline-red-500 disabled:cursor-not-allowed disabled:opacity-60"
+												class="flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-slate-200 p-2 text-slate-500 transition-colors hover:bg-red-50 hover:text-red-600 focus-visible:outline-2 focus-visible:outline-red-500 disabled:cursor-not-allowed disabled:opacity-60"
 											>
 												<i class="fa-solid fa-xmark text-sm" aria-hidden="true"></i>
 											</button>
@@ -579,14 +579,14 @@
 					<button
 						type="button"
 						onclick={closeAdd}
-						class="flex-1 rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50"
+						class="min-h-11 flex-1 rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50"
 					>
 						Batal
 					</button>
 					<button
 						type="submit"
 						disabled={isSubmitting}
-						class="flex-1 rounded-xl bg-violet-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-60"
+						class="min-h-11 flex-1 rounded-xl bg-violet-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-60"
 					>
 						{isSubmitting ? 'Mengirim…' : 'Buat & Kirim Undangan'}
 					</button>

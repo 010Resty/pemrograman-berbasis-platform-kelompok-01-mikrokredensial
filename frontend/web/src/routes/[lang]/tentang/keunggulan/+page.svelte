@@ -124,13 +124,13 @@
 				<div class="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
 					<a
 						href={lp(lang, '/register')}
-						class="group inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full bg-teal px-8 font-heading text-sm font-bold text-abyss shadow-xl shadow-teal/25 transition-all duration-200 hover:-translate-y-0.5 hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal"
+						class="group inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-teal px-8 font-heading text-sm font-bold text-abyss shadow-xl shadow-teal/25 transition-all duration-200 hover:-translate-y-0.5 hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal"
 					>
 						{t(lang, 'about.unggulCtaStart')} <i class="fa-solid fa-arrow-right text-xs transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true"></i>
 					</a>
 					<a
 						href={lp(lang, '/pelatihan')}
-						class="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full border border-white/25 bg-white/5 px-8 font-heading text-sm font-bold text-white backdrop-blur transition-all duration-200 hover:-translate-y-0.5 hover:border-white/60 hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+						class="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-white/25 bg-white/5 px-8 font-heading text-sm font-bold text-white backdrop-blur transition-all duration-200 hover:-translate-y-0.5 hover:border-white/60 hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
 					>
 						<i class="fa-solid fa-layer-group text-xs text-teal" aria-hidden="true"></i>
 						{t(lang, 'about.unggulCtaCatalog')}
@@ -270,13 +270,13 @@
 					<div class="mt-8 flex flex-col justify-center gap-3 sm:flex-row sm:items-center">
 						<a
 							href={lp(lang, '/register')}
-							class="group inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full bg-white px-8 font-heading text-sm font-bold text-abyss shadow-xl shadow-black/30 transition-all duration-200 hover:-translate-y-0.5 hover:bg-ice focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+							class="group inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-white px-8 font-heading text-sm font-bold text-abyss shadow-xl shadow-black/30 transition-all duration-200 hover:-translate-y-0.5 hover:bg-ice focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
 						>
 							{t(lang, 'about.unggulCtaStart')} <i class="fa-solid fa-arrow-right text-xs transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true"></i>
 						</a>
 						<a
 							href={lp(lang, '/pelatihan')}
-							class="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full border border-white/25 bg-white/5 px-8 font-heading text-sm font-bold text-white backdrop-blur transition-all duration-200 hover:-translate-y-0.5 hover:border-white/60 hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+							class="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-white/25 bg-white/5 px-8 font-heading text-sm font-bold text-white backdrop-blur transition-all duration-200 hover:-translate-y-0.5 hover:border-white/60 hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
 						>
 							{t(lang, 'about.unggulCtaCatalog')}
 						</a>
@@ -302,7 +302,7 @@
 					<a
 						use:reveal={{ delay: i * 70 }}
 						href={lp(lang, sib.href)}
-						class="group flex flex-col rounded-2xl border border-mist bg-white p-5 transition-all duration-200 hover:-translate-y-1 hover:border-royal/40 hover:shadow-xl hover:shadow-slate-900/10 focus-visible:outline-2 focus-visible:outline-royal"
+						class="min-h-11 group flex flex-col rounded-xl border border-mist bg-white p-5 transition-all duration-200 hover:-translate-y-1 hover:border-royal/40 hover:shadow-xl hover:shadow-slate-900/10 focus-visible:outline-2 focus-visible:outline-royal"
 					>
 						<span class="flex h-11 w-11 items-center justify-center rounded-xl bg-ice text-lg text-royal transition-colors duration-200 group-hover:bg-royal group-hover:text-white" aria-hidden="true">
 							<i class="fa-solid {sib.icon}"></i>

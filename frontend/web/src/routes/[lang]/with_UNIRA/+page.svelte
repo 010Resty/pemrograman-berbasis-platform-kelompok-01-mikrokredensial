@@ -239,7 +239,7 @@
 							aria-pressed={showPassword}
 							disabled={isLoading}
 							onclick={togglePassword}
-							class="-mr-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-ice hover:text-royal focus-visible:outline-2 focus-visible:outline-royal disabled:opacity-60"
+							class="-mr-2 flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-ice hover:text-royal focus-visible:outline-2 focus-visible:outline-royal disabled:opacity-60"
 						>
 							<i class="fa-solid {showPassword ? 'fa-eye-slash' : 'fa-eye'}" aria-hidden="true"></i>
 						</button>
@@ -250,7 +250,7 @@
 				<button
 					type="submit"
 					disabled={isLoading}
-					class="group flex h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-royal to-primary px-6 font-heading text-sm font-bold text-white shadow-lg shadow-royal/25 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-royal/30 focus-visible:ring-4 focus-visible:ring-royal/30 focus-visible:outline-none active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-70 disabled:shadow-none disabled:hover:translate-y-0"
+					class="min-h-11 group flex h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-royal to-primary px-6 font-heading text-sm font-bold text-white shadow-lg shadow-royal/25 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-royal/30 focus-visible:ring-4 focus-visible:ring-royal/30 focus-visible:outline-none active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-70 disabled:shadow-none disabled:hover:translate-y-0"
 				>
 					{#if isLoading}
 						<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>
@@ -271,7 +271,7 @@
 				<!-- Alternative Login Button -->
 				<a
 					href={lp(lang, '/login')}
-					class="flex h-[50px] w-full items-center justify-center gap-2 rounded-2xl border border-mist bg-white px-6 text-sm font-bold text-navy transition-all duration-200 hover:border-royal/40 hover:bg-ice/60 focus-visible:ring-4 focus-visible:ring-royal/20 focus-visible:outline-none active:scale-[0.99]"
+					class="min-h-11 flex h-[50px] w-full items-center justify-center gap-2 rounded-xl border border-mist bg-white px-6 text-sm font-bold text-navy transition-all duration-200 hover:border-royal/40 hover:bg-ice/60 focus-visible:ring-4 focus-visible:ring-royal/20 focus-visible:outline-none active:scale-[0.99]"
 				>
 					<i class="fa-solid fa-graduation-cap text-royal" aria-hidden="true"></i>
 					<span>{t(lang, 'unira.altLogin')}</span>

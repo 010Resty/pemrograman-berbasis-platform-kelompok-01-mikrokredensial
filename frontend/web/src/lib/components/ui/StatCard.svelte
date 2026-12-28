@@ -30,7 +30,7 @@
 {#if href}
 	<a
 		{href}
-		class="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 transition-colors hover:border-blue-300 hover:bg-blue-50/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+		class="min-h-11 flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 transition-colors hover:border-blue-300 hover:bg-blue-50/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
 		aria-label={`${label}: ${value}${sub ? `, ${sub}` : ''}`}
 	>
 		<span

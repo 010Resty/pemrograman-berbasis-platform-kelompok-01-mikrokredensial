@@ -181,7 +181,7 @@
 					<button
 						type="submit"
 						disabled={busy || !slug}
-						class="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 text-xs font-bold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-blue-600"
+						class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 text-xs font-bold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-blue-600"
 					>
 						{#if busy}<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> Mengirim…{:else}<i
 								class="fa-solid fa-paper-plane"

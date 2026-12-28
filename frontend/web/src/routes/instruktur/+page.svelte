@@ -118,7 +118,7 @@
 			<button
 				type="button"
 				onclick={() => void load()}
-				class="mt-4 inline-flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2 text-xs font-bold text-white hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-red-600"
+				class="min-h-11 mt-4 inline-flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2 text-xs font-bold text-white hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-red-600"
 			>
 				<i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Coba lagi
 			</button>
@@ -192,7 +192,7 @@
 										<span class="w-10 text-right text-xs font-bold text-slate-600">{course.avgProgress}%</span>
 										<a
 											href={`/instruktur/kursusku/${course.id}?src=server`}
-											class="inline-flex min-h-11 shrink-0 items-center rounded-lg bg-blue-600 px-4 py-2.5 text-xs font-bold text-white transition-all duration-200 ease-smooth hover:bg-blue-700 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-blue-600"
+											class="inline-flex min-h-11 shrink-0 items-center rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-bold text-white transition-all duration-200 ease-smooth hover:bg-blue-700 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-blue-600"
 										>
 											Kelola
 										</a>
@@ -211,7 +211,7 @@
 					<div class="grid grid-cols-2 gap-3">
 						<a
 							href="/instruktur/kursusku"
-							class="group flex flex-col items-center gap-2 rounded-xl border border-blue-100 bg-blue-50 p-4 transition-colors duration-200 ease-smooth hover:bg-blue-100 focus-visible:outline-2 focus-visible:outline-blue-600"
+							class="min-h-11 group flex flex-col items-center gap-2 rounded-xl border border-blue-100 bg-blue-50 p-4 transition-colors duration-200 ease-smooth hover:bg-blue-100 focus-visible:outline-2 focus-visible:outline-blue-600"
 						>
 							<span
 								class="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 shadow-md shadow-blue-600/25 transition-transform duration-300 ease-spring group-hover:scale-110"
@@ -222,7 +222,7 @@
 						</a>
 						<a
 							href="/instruktur/penilaian"
-							class="group flex flex-col items-center gap-2 rounded-xl border border-amber-100 bg-amber-50 p-4 transition-colors duration-200 ease-smooth hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-amber-600"
+							class="min-h-11 group flex flex-col items-center gap-2 rounded-xl border border-amber-100 bg-amber-50 p-4 transition-colors duration-200 ease-smooth hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-amber-600"
 						>
 							<span
 								class="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-600 shadow-md shadow-amber-600/25 transition-transform duration-300 ease-spring group-hover:scale-110"

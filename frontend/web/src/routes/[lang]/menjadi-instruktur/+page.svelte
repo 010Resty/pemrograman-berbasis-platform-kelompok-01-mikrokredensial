@@ -188,14 +188,14 @@
 				<div class="mt-8 flex flex-col gap-3 sm:flex-row">
 					<a
 						href={lp(lang, '/menjadi-instruktur/daftar')}
-						class="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-xl bg-royal px-8 font-heading text-sm font-bold text-white transition-colors duration-200 hover:bg-royal-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-royal"
+						class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-royal px-8 font-heading text-sm font-bold text-white transition-colors duration-200 hover:bg-royal-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-royal"
 					>
 						Daftar Sekarang
 						<i class="fa-solid fa-arrow-right text-xs" aria-hidden="true"></i>
 					</a>
 					<a
 						href="#alur"
-						class="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-xl border border-mist bg-white px-8 font-heading text-sm font-bold text-abyss transition-colors duration-200 hover:border-royal hover:text-royal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-royal"
+						class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-mist bg-white px-8 font-heading text-sm font-bold text-abyss transition-colors duration-200 hover:border-royal hover:text-royal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-royal"
 					>
 						Lihat Alur Instruktur
 					</a>
@@ -450,7 +450,7 @@
 			<div class="mt-8">
 				<a
 					href={lp(lang, '/menjadi-instruktur/daftar')}
-					class="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-xl bg-royal px-8 font-heading text-sm font-bold text-white transition-colors duration-200 hover:bg-royal-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-royal"
+					class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-royal px-8 font-heading text-sm font-bold text-white transition-colors duration-200 hover:bg-royal-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-royal"
 				>
 					Daftar Sekarang
 					<i class="fa-solid fa-arrow-right text-xs" aria-hidden="true"></i>

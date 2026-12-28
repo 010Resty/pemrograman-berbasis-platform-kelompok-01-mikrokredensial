@@ -272,7 +272,7 @@
 			<button
 				type="button"
 				onclick={() => numericId !== null && void loadServerQuiz(numericId)}
-				class="mt-3 inline-flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2 text-xs font-bold text-white hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-red-600"
+				class="min-h-11 mt-3 inline-flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2 text-xs font-bold text-white hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-red-600"
 			>
 				<i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Coba lagi
 			</button>
@@ -325,7 +325,7 @@
 								href={resolveMediaSrc(media.fileUrl)}
 								target="_blank"
 								rel="noopener"
-								class="mb-3 flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-bold text-slate-700 hover:border-blue-300 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600"
+								class="min-h-11 mb-3 flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-bold text-slate-700 hover:border-blue-300 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600"
 							>
 								<i class="fa-solid fa-file-pdf text-red-500" aria-hidden="true"></i>
 								<span class="flex-1 truncate">{media.fileName ?? 'Unduh lampiran soal'}</span>
@@ -379,7 +379,7 @@
 			type="button"
 			onclick={submit}
 			disabled={!complete || sending || sqLoading}
-			class="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-blue-600/25 transition-all hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:shadow-none"
+			class="min-h-11 flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-blue-600/25 transition-all hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:shadow-none"
 		>
 			{#if sending}
 				<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> Mengirim…
@@ -414,7 +414,7 @@
 				<button
 					type="button"
 					onclick={() => (serverResult = null)}
-					class="mt-3 inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-slate-500"
+					class="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-slate-500"
 				>
 					<i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Ubah jawaban & kirim ulang
 				</button>
