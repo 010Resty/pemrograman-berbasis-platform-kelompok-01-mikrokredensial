@@ -355,15 +355,12 @@
 				// agar nilai server tidak terhapus diam-diam.
 				input.birthDate = null;
 			}
-			const updated = await updateMyProfile(input);
-			// Jangan percaya respons PATCH untuk tampilan: baca ulang dari
-			// server agar data yang tampil = kebenaran server. Bila baca ulang
-			// gagal (mis. jaringan putus tepat setelah simpan), pakai respons PATCH.
-			try {
-				profile = await fetchMyProfile();
-			} catch {
-				profile = updated;
-			}
+			// Respons PATCH adalah getMyProfile pasca-transaksi di server
+			// (read-after-write) — pakai itu sebagai kebenaran tampilan.
+			// Baca ulang GET terpisah tidak lagi dilakukan: GET profil yang
+			// tersimpan di cache HTTP browser bisa mengembalikan data lama
+			// dan membuat tampilan langsung kembali seperti sebelum simpan.
+			profile = await updateMyProfile(input);
 			name = profile.name;
 			username = profile.username;
 			splitPhone(profile.phone);

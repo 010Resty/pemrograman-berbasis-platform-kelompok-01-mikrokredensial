@@ -34,6 +34,14 @@ const profileError = (res: Response, e: unknown): boolean => {
   return false;
 };
 
+// Profil adalah data per-akun terautentikasi: tidak boleh disimpan cache
+// HTTP/browser mana pun (pola sama dengan /auth/me). Tanpa header ini
+// browser dapat melayani GET lama setelah PATCH berhasil.
+const noStoreProfile = (res: Response): void => {
+  res.set("Cache-Control", "private, no-store");
+  res.set("Vary", "Authorization");
+};
+
 const toFieldErrors = (
   issues: Array<{ path: Array<string | number>; message: string }>
 ) =>
@@ -51,6 +59,7 @@ export const myProfileHandler = async (
   try {
     const userId = needAuth(req, res);
     if (userId === null) return;
+    noStoreProfile(res);
     try {
       res.status(200).json({
         status: "success",
@@ -74,6 +83,7 @@ export const updateProfileHandler = async (
   try {
     const userId = needAuth(req, res);
     if (userId === null) return;
+    noStoreProfile(res);
     const parsed = updateProfileSchema.safeParse(req.body ?? {});
     if (!parsed.success) {
       res.status(400).json({
@@ -107,6 +117,7 @@ export const removeAvatarHandler = async (
   try {
     const userId = needAuth(req, res);
     if (userId === null) return;
+    noStoreProfile(res);
     try {
       res.status(200).json({
         status: "success",
