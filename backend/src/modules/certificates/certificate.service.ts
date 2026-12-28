@@ -625,6 +625,59 @@ export interface CourseCompletion {
   modules: CourseModuleState[];
 }
 
+/**
+ * Semua materi modul terpilih dalam 1 query ringan (id/judul/tipe/moduleId,
+ * tanpa content MEDIUMTEXT), urut posisi per modul. Pengganti loop
+ * `listMaterialsByModule` per modul yang menarik seluruh baris materi
+ * berkali-kali di hot-path evaluasi kelayakan.
+ */
+const listMaterialStubsByModules = async (
+  moduleIds: number[]
+): Promise<Array<{ id: number; title: string; type: string; moduleId: number }>> => {
+  if (moduleIds.length === 0) return [];
+  return db
+    .select({
+      id: materials.id,
+      title: materials.title,
+      type: materials.type,
+      moduleId: materials.moduleId,
+    })
+    .from(materials)
+    .where(inArray(materials.moduleId, moduleIds))
+    .orderBy(asc(materials.moduleId), asc(materials.position), asc(materials.id));
+};
+
+/** Susun stub materi per urutan modul yang diminta (urutan tampilan lama). */
+const groupStubsInModuleOrder = (
+  stubs: Array<{ id: number; title: string; type: string; moduleId: number }>,
+  moduleIdsInOrder: number[]
+): Array<{ id: number; title: string; type: string }> => {
+  const byModule = new Map<number, Array<{ id: number; title: string; type: string }>>();
+  for (const s of stubs) {
+    const arr = byModule.get(s.moduleId) ?? [];
+    arr.push({ id: s.id, title: s.title, type: s.type });
+    byModule.set(s.moduleId, arr);
+  }
+  return moduleIdsInOrder.flatMap((id) => byModule.get(id) ?? []);
+};
+
+/** Promise.all per potongan agar fan-out antar-kursus tidak menjenuhkan pool. */
+const mapWithConcurrency = async <T, R>(
+  items: T[],
+  limit: number,
+  fn: (item: T) => Promise<R>
+): Promise<R[]> => {
+  const out: R[] = new Array<R>(items.length);
+  for (let i = 0; i < items.length; i += limit) {
+    const chunk = items.slice(i, i + limit);
+    const results = await Promise.all(chunk.map(fn));
+    results.forEach((r, idx) => {
+      out[i + idx] = r;
+    });
+  }
+  return out;
+};
+
 /** Apakah seluruh modul bermateri kursus tuntas (gate per tipe)?
  * Tanpa cek akses — pemanggil (auto-issue/manual berhak) sudah memverifikasi. */
 const checkCourseCompletion = async (
@@ -646,15 +699,30 @@ const checkCourseCompletion = async (
   const matCounts = await countMaterialsByModules(mods.map((m) => m.id));
   const certifiable = mods.filter((m) => (matCounts.get(m.id) ?? 0) > 0);
   if (certifiable.length === 0) return empty;
+  // Satu query materi ringan + satu evaluasi batch untuk SELURUH kursus
+  // (dulu: listMaterialsByModule + evaluateMaterialGates per modul —
+  // biaya tumbuh per modul di setiap tanda-selesai materi).
+  const stubs = await listMaterialStubsByModules(certifiable.map((m) => m.id));
+  const matsAll = groupStubsInModuleOrder(stubs, certifiable.map((m) => m.id));
+  const moduleOf = new Map(stubs.map((s) => [s.id, s.moduleId]));
+  const g = await evaluateMaterialGates(userId, matsAll);
+  const reqByModule = new Map<number, RequirementItem[]>();
+  for (const r of g.requirements) {
+    const mid = moduleOf.get(r.materialId);
+    if (mid === undefined) continue;
+    const arr = reqByModule.get(mid) ?? [];
+    arr.push(r);
+    reqByModule.set(mid, arr);
+  }
   const moduleStates: CourseModuleState[] = [];
   const materials: CourseCompletion["materials"] = [];
   const failReasons: string[] = [];
   for (const m of certifiable) {
-    const mats = await listMaterialsByModule(m.id);
-    const g = await evaluateMaterialGates(userId, mats);
-    const eligible = g.failReasons.length === 0;
+    const reqs = reqByModule.get(m.id) ?? [];
+    const eligible =
+      reqs.length > 0 && reqs.every((r) => r.state === "lulus" || r.state === "selesai");
     moduleStates.push({ moduleId: m.id, title: m.title, eligible });
-    for (const r of g.requirements) {
+    for (const r of reqs) {
       materials.push({
         materialId: r.materialId,
         title: r.title,
@@ -1454,10 +1522,10 @@ export const listCourseEligibility = async (
     .where(eq(modules.courseId, courseId));
   const matCounts = await countMaterialsByModules(mods.map((m) => m.id));
   const certifiable = mods.filter((m) => (matCounts.get(m.id) ?? 0) > 0);
-  const mats: Array<{ id: number; title: string; type: string }> = [];
-  for (const m of certifiable) {
-    mats.push(...(await listMaterialsByModule(m.id)));
-  }
+  const mats = groupStubsInModuleOrder(
+    await listMaterialStubsByModules(certifiable.map((m) => m.id)),
+    certifiable.map((m) => m.id)
+  );
   const parts = await db
     .select({
       userId: enrollments.userId,
@@ -1714,12 +1782,10 @@ export const getCertificateSummary = async (
 
   // Paralel: kelayakan per kursus + 2 agregat sertifikat jalan bersamaan.
   const [eligibilityByCourse, issuedRows, revokedRows] = await Promise.all([
-    Promise.all(
-      courseList.map(async (c) => ({
-        courseId: c.id,
-        items: await listCourseEligibility(viewerId, role, c.id),
-      }))
-    ),
+    mapWithConcurrency(courseList, 4, async (c) => ({
+      courseId: c.id,
+      items: await listCourseEligibility(viewerId, role, c.id),
+    })),
     db
       .select({ courseId: certificates.courseId, n: sql<number>`count(*)` })
       .from(certificates)
@@ -1925,12 +1991,10 @@ export const listGlobalEligibility = async (
     filter.courseId !== undefined ? [filter.courseId] : [...allowedCourseIds];
 
   // Paralel per kursus + 1 batch NIM global.
-  const perCourse = await Promise.all(
-    targetCourseIds.map(async (courseId) => ({
-      courseId,
-      items: await listCourseEligibility(viewerId, role, courseId),
-    }))
-  );
+  const perCourse = await mapWithConcurrency(targetCourseIds, 4, async (courseId) => ({
+    courseId,
+    items: await listCourseEligibility(viewerId, role, courseId),
+  }));
   const allUserIds = [...new Set(perCourse.flatMap((r) => r.items.map((e) => e.userId)))];
   const nimByUser = await latestNimByUser(allUserIds);
 
@@ -2019,10 +2083,13 @@ export const getGlobalEligibilityDetail = async (
     .from(modules)
     .where(eq(modules.courseId, courseId));
   const matCounts = await countMaterialsByModules(mods.map((m) => m.id));
-  const mats: Array<{ id: number; title: string; type: string }> = [];
-  for (const m of mods.filter((x) => (matCounts.get(x.id) ?? 0) > 0)) {
-    mats.push(...(await listMaterialsByModule(m.id)));
-  }
+  const certifiableIds = mods
+    .filter((x) => (matCounts.get(x.id) ?? 0) > 0)
+    .map((x) => x.id);
+  const mats = groupStubsInModuleOrder(
+    await listMaterialStubsByModules(certifiableIds),
+    certifiableIds
+  );
   const plainMats = mats.filter((m) => m.type !== "kuis" && m.type !== "tugas");
   const quizMats = mats.filter((m) => m.type === "kuis");
   const taskMats = mats.filter((m) => m.type === "tugas");

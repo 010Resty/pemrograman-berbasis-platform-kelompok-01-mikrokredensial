@@ -18,9 +18,11 @@ import {
   paymentCreationConfig,
   publicReadConfig,
   publicSubmitConfig,
+  refreshIpConfig,
   searchConfig,
   sensitiveIpConfig,
   sensitiveUserConfig,
+  uploadConfig,
   webhookConfig,
 } from "./rate-limit.config";
 import { getRateLimitStore, type RateLimitDecision } from "./rate-limit.store";
@@ -407,6 +409,22 @@ export const publicSubmitLimiter = () =>
     config: publicSubmitConfig(),
     identityMode: "ip",
     message: "Terlalu banyak pengajuan dari jaringan ini. Coba lagi beberapa menit.",
+  });
+
+/** Upload berkas: kelas khusus per user (120/15 mnt) — bukan sensitive-user 30/15 mnt. */
+export const uploadLimiter = () =>
+  createLimiter({
+    config: uploadConfig(),
+    identityMode: "user-or-ip",
+    message: "Terlalu banyak unggahan berkas. Coba lagi beberapa menit.",
+  });
+
+/** Refresh token: bucket IP khusus longgar (600/15 mnt) untuk NAT bersama. */
+export const refreshIpLimiter = () =>
+  createLimiter({
+    config: refreshIpConfig(),
+    identityMode: "ip",
+    message: "Terlalu banyak permintaan sesi. Coba lagi beberapa menit.",
   });
 
 export const patunganValidateLimiter = () => sensitiveUserLimiter(patunganValidateConfig());

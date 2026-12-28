@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "../../db";
 import {
   auditLogs,
@@ -524,29 +524,30 @@ export const getInstructorReviewQueue = async (
     }
   }
   const taskIds = taskMats.map((m) => m.id);
-  const gradeRows = taskIds.length > 0
+  // Agregat SQL per materi (dulu memuat SELURUH baris submissions lalu
+  // dihitung di JS — tumbuh linear tanpa batas seumur riwayat resubmit).
+  const aggRows = taskIds.length > 0
     ? await db
         .select({
           materialId: submissions.materialId,
-          status: submissions.status,
-          score: submissions.score,
+          pending: sql<number>`sum(case when ${submissions.status} = 'submitted' then 1 else 0 end)`,
+          graded: sql<number>`count(${submissions.score})`,
+          total: sql<number>`count(*)`,
+          avgScore: sql<number | null>`avg(${submissions.score})`,
         })
         .from(submissions)
         .where(inArray(submissions.materialId, taskIds))
+        .groupBy(submissions.materialId)
     : [];
-  const subsByMat = new Map<number, typeof gradeRows>();
-  for (const s of gradeRows) {
-    const list = subsByMat.get(s.materialId) ?? [];
-    list.push(s);
-    subsByMat.set(s.materialId, list);
-  }
+  const aggByMat = new Map(aggRows.map((r) => [r.materialId, r]));
 
   for (const m of taskMats) {
     const courseId = byModuleCourse.get(m.moduleId);
     const mod = modById.get(m.moduleId);
     if (courseId === undefined || !mod) continue;
-    const rows = subsByMat.get(m.id) ?? [];
-    const scores = rows.filter((r) => r.score !== null).map((r) => r.score as number);
+    const agg = aggByMat.get(m.id);
+    const graded = agg ? Number(agg.graded) : 0;
+    const avgRaw = agg?.avgScore !== null && agg?.avgScore !== undefined ? Number(agg.avgScore) : null;
     const list = tasksByCourse.get(courseId) ?? [];
     list.push({
       materialId: m.id,
@@ -554,13 +555,10 @@ export const getInstructorReviewQueue = async (
       moduleTitle: mod.title,
       moduleIndex: modIndex.get(m.moduleId) ?? 0,
       duration: m.duration,
-      pending: rows.filter((r) => r.status === "submitted").length,
-      graded: scores.length,
-      total: rows.length,
-      avgScore:
-        scores.length > 0
-          ? Math.round(scores.reduce((n, s) => n + s, 0) / scores.length)
-          : null,
+      pending: agg ? Number(agg.pending) : 0,
+      graded,
+      total: agg ? Number(agg.total) : 0,
+      avgScore: graded > 0 && avgRaw !== null ? Math.round(avgRaw) : null,
     });
     tasksByCourse.set(courseId, list);
   }
@@ -783,17 +781,32 @@ export const getTaskStatus = async (
       "Anda tidak memiliki akses ke kursus ini"
     );
   }
-  const rows = await db
-    .select()
-    .from(submissions)
-    .where(
-      and(
-        eq(submissions.materialId, materialId),
-        eq(submissions.userId, viewerId)
-      )
-    )
-    .orderBy(desc(submissions.submittedAt), desc(submissions.id));
-  if (rows.length === 0) {
+  // Agregat SQL + baris terakhir saja (dulu memuat seluruh riwayat
+  // resubmit tak terbatas lalu menghitung di JS setiap panggilan).
+  const whereMine = and(
+    eq(submissions.materialId, materialId),
+    eq(submissions.userId, viewerId)
+  );
+  const [aggRows, lastRows] = await Promise.all([
+    db
+      .select({
+        attempts: sql<number>`count(*)`,
+        graded: sql<number>`count(${submissions.gradedAt})`,
+        passedCount: sql<number>`sum(case when ${submissions.status} = 'passed' then 1 else 0 end)`,
+        bestScore: sql<number | null>`max(${submissions.score})`,
+      })
+      .from(submissions)
+      .where(whereMine),
+    db
+      .select()
+      .from(submissions)
+      .where(whereMine)
+      .orderBy(desc(submissions.submittedAt), desc(submissions.id))
+      .limit(1),
+  ]);
+  const agg = aggRows[0];
+  const attempts = agg ? Number(agg.attempts) : 0;
+  if (attempts === 0 || lastRows.length === 0) {
     return {
       materialId,
       attempts: 0,
@@ -804,15 +817,14 @@ export const getTaskStatus = async (
       lastSubmission: null,
     };
   }
-  const scores = rows.map((r) => r.score).filter((s): s is number => s !== null);
-  const lastSubmission = rows[0] !== undefined ? await withFileMetaOne(rows[0]) : null;
+  const last = lastRows[0];
   return {
     materialId,
-    attempts: rows.length,
-    graded: rows.filter((r) => r.gradedAt !== null).length,
-    passed: rows.some((r) => r.status === "passed"),
-    lastStatus: rows[0].status,
-    bestScore: scores.length > 0 ? Math.max(...scores) : null,
-    lastSubmission,
+    attempts,
+    graded: agg ? Number(agg.graded) : 0,
+    passed: agg ? Number(agg.passedCount) > 0 : false,
+    lastStatus: last.status,
+    bestScore: agg?.bestScore !== null && agg?.bestScore !== undefined ? Number(agg.bestScore) : null,
+    lastSubmission: await withFileMetaOne(last),
   };
 };

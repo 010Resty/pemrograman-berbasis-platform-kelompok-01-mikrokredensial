@@ -23,7 +23,7 @@ import {
   loginLimiter,
   otpLimiter,
   publicReadLimiter,
-  sensitiveIpLimiter,
+  refreshIpLimiter,
 } from "../../middlewares/rate-limit.middleware";
 
 const router = Router();
@@ -44,7 +44,7 @@ router.get(
   publicReadLimiter(),
   uniraPhotoHandler
 );
-router.post("/refresh", sensitiveIpLimiter(), refreshHandler);
+router.post("/refresh", refreshIpLimiter(), refreshHandler);
 router.post("/logout", authenticate, authenticatedWriteLimiter(), logoutHandler);
 router.get("/me", authenticate, authenticatedReadLimiter(), me);
 

@@ -155,6 +155,33 @@ export const publicSubmitConfig = (): LimiterClassConfig => ({
   windowMs: intEnv(["RATE_SUBMIT_WINDOW_MS", "SUBMIT_RATE_LIMIT_WINDOW_MS"], FIFTEEN_MINUTES),
 });
 
+/**
+ * Upload berkas terautentikasi: kelas sendiri (bukan sensitive-user
+ * 30/15 mnt) agar pembuatan kursus berisi puluhan berkas (sampul, gambar,
+ * audio, PDF) tidak terkunci di tengah jalan. Tetap dibatasi — upload
+ * mahal (CPU/memori), 120/15 mnt per user sudah longgar untuk manusia.
+ */
+export const uploadConfig = (): LimiterClassConfig => ({
+  name: "upload",
+  algorithm: "sliding",
+  limit: intEnv(["RATE_UPLOAD_MAX"], 120),
+  windowMs: intEnv(["RATE_UPLOAD_WINDOW_MS"], FIFTEEN_MINUTES),
+});
+
+/**
+ * Refresh token per IP: khusus longgar (600/15 mnt) — banyak perangkat di
+ * balik satu NAT me-refresh token bergantian; kredensial tetap wajib
+ * valid sehingga bucket ini rem laju, bukan pengaman akun. Sengaja TANPA
+ * fallback env legacy AUTH_OTP_* agar nilai OTP tidak diam-diam
+ * menurunkannya.
+ */
+export const refreshIpConfig = (): LimiterClassConfig => ({
+  name: "refresh-ip",
+  algorithm: "sliding",
+  limit: intEnv(["RATE_REFRESH_IP_MAX"], 600),
+  windowMs: intEnv(["RATE_REFRESH_IP_WINDOW_MS"], FIFTEEN_MINUTES),
+});
+
 export const patunganValidateConfig = (): LimiterClassConfig => ({
   name: "patungan-validate",
   algorithm: "sliding",
