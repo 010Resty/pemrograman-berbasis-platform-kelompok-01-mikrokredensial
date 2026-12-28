@@ -35,11 +35,14 @@ export function buildDatabaseUrl(): string {
 const databaseUrl = buildDatabaseUrl();
 
 // Pool disetel eksplisit agar fan-out paralel (Promise.all) tidak antre/exhaust:
-// 10 koneksi cukup untuk beban instruktur, antre 50, idle 30 dtk, timeout 10 dtk.
+// 30 koneksi untuk banyak pengguna bersamaan (kelas penuh yang login/akses
+// serentak tidak lagi antre di 10 koneksi lalu error saat antrean penuh),
+// antre 200, idle 30 dtk, timeout 10 dtk. Tetap jauh di bawah batas default
+// max_connections MySQL (umumnya >=150).
 const pool = mysql.createPool({
   uri: databaseUrl,
-  connectionLimit: 10,
-  queueLimit: 50,
+  connectionLimit: 30,
+  queueLimit: 200,
   idleTimeout: 30000,
   connectTimeout: 10000,
   enableKeepAlive: true,

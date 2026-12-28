@@ -4,6 +4,12 @@
  * Semua batas dapat diubah lewat environment variable. Variabel lama
  * (`READ_LIMIT_*`, `AUTH_OTP_RATE_LIMIT_*`, `SUBMIT_RATE_LIMIT_*`) tetap dibaca
  * sebagai fallback agar deployment lama tidak berubah senyap.
+ *
+ * Kalibrasi default: bucket per-IP sengaja longgar untuk banyak pengguna
+ * di balik satu IP publik yang sama (NAT lab kampus/kantor — puluhan
+ * pengguna berbagi satu alamat). Perlindungan utama tetap di bucket
+ * per-akun/per-user yang ketat (OTP per email, login per akun, cooldown
+ * progresif); bucket IP hanya backstop anti-penyalahgunaan massal.
  */
 
 export type RateLimitAlgorithm = "sliding" | "token";
@@ -31,7 +37,7 @@ const FIFTEEN_MINUTES = 15 * 60_000;
 export const publicReadConfig = (name = "public-read"): LimiterClassConfig => ({
   name,
   algorithm: "sliding",
-  limit: intEnv(["RATE_PUBLIC_READ_MAX", "READ_LIMIT_MAX"], 300),
+  limit: intEnv(["RATE_PUBLIC_READ_MAX", "READ_LIMIT_MAX"], 600),
   windowMs: intEnv(["RATE_PUBLIC_READ_WINDOW_MS", "READ_LIMIT_WINDOW_MS"], MINUTE),
 });
 
@@ -45,14 +51,14 @@ export const courseListConfig = (): LimiterClassConfig => ({
 export const courseDetailConfig = (): LimiterClassConfig => ({
   name: "course-detail",
   algorithm: "sliding",
-  limit: intEnv(["RATE_COURSE_DETAIL_MAX"], 120),
+  limit: intEnv(["RATE_COURSE_DETAIL_MAX"], 300),
   windowMs: intEnv(["RATE_COURSE_DETAIL_WINDOW_MS"], MINUTE),
 });
 
 export const searchConfig = (): LimiterClassConfig => ({
   name: "search",
   algorithm: "sliding",
-  limit: intEnv(["RATE_SEARCH_MAX"], 60),
+  limit: intEnv(["RATE_SEARCH_MAX"], 180),
   windowMs: intEnv(["RATE_SEARCH_WINDOW_MS"], MINUTE),
 });
 
@@ -73,7 +79,7 @@ export const authenticatedReadConfig = (): LimiterClassConfig => ({
 export const authenticatedWriteConfig = (): LimiterClassConfig => ({
   name: "authenticated-write",
   algorithm: "sliding",
-  limit: intEnv(["RATE_AUTH_WRITE_MAX"], 60),
+  limit: intEnv(["RATE_AUTH_WRITE_MAX"], 120),
   windowMs: intEnv(["RATE_AUTH_WRITE_WINDOW_MS"], MINUTE),
 });
 
@@ -89,21 +95,21 @@ export const sensitiveUserConfig = (name = "sensitive-user"): LimiterClassConfig
 export const sensitiveIpConfig = (name = "sensitive-ip"): LimiterClassConfig => ({
   name,
   algorithm: "sliding",
-  limit: intEnv(["RATE_SENSITIVE_IP_MAX", "AUTH_OTP_RATE_LIMIT_MAX"], 30),
+  limit: intEnv(["RATE_SENSITIVE_IP_MAX", "AUTH_OTP_RATE_LIMIT_MAX"], 120),
   windowMs: intEnv(["RATE_SENSITIVE_IP_WINDOW_MS", "AUTH_OTP_RATE_LIMIT_WINDOW_MS"], FIFTEEN_MINUTES),
 });
 
 export const otpAccountConfig = (): LimiterClassConfig => ({
   name: "otp-account",
   algorithm: "sliding",
-  limit: intEnv(["RATE_OTP_ACCOUNT_MAX"], 5),
+  limit: intEnv(["RATE_OTP_ACCOUNT_MAX"], 10),
   windowMs: intEnv(["RATE_OTP_ACCOUNT_WINDOW_MS", "AUTH_OTP_RATE_LIMIT_WINDOW_MS"], FIFTEEN_MINUTES),
 });
 
 export const otpIpConfig = (): LimiterClassConfig => ({
   name: "otp-ip",
   algorithm: "sliding",
-  limit: intEnv(["RATE_OTP_IP_MAX", "AUTH_OTP_RATE_LIMIT_MAX"], 30),
+  limit: intEnv(["RATE_OTP_IP_MAX", "AUTH_OTP_RATE_LIMIT_MAX"], 300),
   windowMs: intEnv(["RATE_OTP_IP_WINDOW_MS", "AUTH_OTP_RATE_LIMIT_WINDOW_MS"], FIFTEEN_MINUTES),
 });
 
@@ -117,7 +123,7 @@ export const loginAccountConfig = (): LimiterClassConfig => ({
 export const loginIpConfig = (): LimiterClassConfig => ({
   name: "login-ip",
   algorithm: "sliding",
-  limit: intEnv(["RATE_LOGIN_IP_MAX"], 60),
+  limit: intEnv(["RATE_LOGIN_IP_MAX"], 300),
   windowMs: intEnv(["RATE_LOGIN_IP_WINDOW_MS", "AUTH_OTP_RATE_LIMIT_WINDOW_MS"], FIFTEEN_MINUTES),
 });
 
@@ -145,7 +151,7 @@ export const webhookConfig = (): LimiterClassConfig => ({
 export const publicSubmitConfig = (): LimiterClassConfig => ({
   name: "public-submit",
   algorithm: "sliding",
-  limit: intEnv(["RATE_SUBMIT_MAX", "SUBMIT_RATE_LIMIT_MAX"], 10),
+  limit: intEnv(["RATE_SUBMIT_MAX", "SUBMIT_RATE_LIMIT_MAX"], 60),
   windowMs: intEnv(["RATE_SUBMIT_WINDOW_MS", "SUBMIT_RATE_LIMIT_WINDOW_MS"], FIFTEEN_MINUTES),
 });
 

@@ -231,7 +231,7 @@ function getSmtpTransport(): Transporter {
   // (tanpa pool tiap OTP membuka koneksi baru — terukur ±4 dtk/kirim).
   smtpTransport = nodemailer.createTransport({
     pool: true,
-    maxConnections: 5,
+    maxConnections: 10,
     maxMessages: 100,
     host: cfg.host,
     port: cfg.port,

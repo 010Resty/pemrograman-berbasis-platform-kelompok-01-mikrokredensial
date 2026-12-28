@@ -227,13 +227,13 @@ describe("dual bucket OTP dan login", () => {
   it("OTP: bucket akun menahan lintas IP, akun lain di IP sama tetap lolos", async () => {
     const limiter = otpLimiter();
     const body = { email: "Korban@Uji.io" };
-    for (let i = 0; i < 5; i += 1) {
+    for (let i = 0; i < 10; i += 1) {
       assert.equal((await run(limiter, { ip: "10.0.0.1", body })).nextCount(), 1);
     }
-    // Percobaan ke-6 akun yang sama (kapitalisasi berbeda) dari IP lain: ditolak bucket akun.
+    // Percobaan ke-11 akun yang sama (kapitalisasi berbeda) dari IP lain: ditolak bucket akun.
     const blocked = await run(limiter, { ip: "10.0.0.2", body: { email: "korban@uji.io" } });
     assert.equal(blocked.out().statusCode, 429);
-    // Akun lain dari IP yang sama masih bisa (bucket IP OTP=30 belum penuh).
+    // Akun lain dari IP yang sama masih bisa (bucket IP OTP=300 belum penuh).
     assert.equal((await run(limiter, { ip: "10.0.0.1", body: { email: "lain@uji.io" } })).nextCount(), 1);
   });
 

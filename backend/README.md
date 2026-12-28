@@ -75,7 +75,7 @@ cp .env.example .env   # lalu isi nilai berikut
 | `SEED_DEMO_PASSWORD` | tidak | hanya untuk `db:seed` (dev) |
 | `MAIL_PROVIDER`, `SMTP_HOST/PORT/USER/PASS/SECURE`, `MAIL_FROM` | tidak | tanpa SMTP → mode `log` (OTP/undangan hanya ke konsol, untuk dev); `ethereal` = SMTP uji dev yang pesannya hanya tampil sebagai preview URL di log (bukan inbox asli, ditolak di production) |
 | `OTP_EXPIRES_MIN`, `OTP_RESEND_COOLDOWN_SEC`, `OTP_MAX_ATTEMPTS` | tidak | default `10`, `60`, `5` |
-| `AUTH_OTP_RATE_LIMIT_MAX/WINDOW_MS`, `SUBMIT_RATE_LIMIT_MAX/WINDOW_MS` | tidak | batas khusus OTP/pengajuan per IP (default 30 dan 10 per 15 menit) |
+| `AUTH_OTP_RATE_LIMIT_MAX/WINDOW_MS`, `SUBMIT_RATE_LIMIT_MAX/WINDOW_MS` | tidak | batas khusus OTP/pengajuan per IP (default 300 dan 60 per 15 menit; bucket per-IP sengaja longgar untuk banyak pengguna di balik satu NAT — proteksi utama di bucket per-akun) |
 | `INTERNAL_SERVICE_TOKEN` | tidak | token SSR frontend→backend (server-only, ≥32 byte acak; dibandingkan timing-safe setelah hash). Kosong = jalur internal nonaktif (bucket eksternal biasa) |
 | `RATE_LIMIT_STORE` | tidak | `db` = store MySQL (`rate_limit_counters`, migrasi 0043); selain itu in-memory (default) |
 | `RATE_LIMIT_*` (per kelas) | tidak | override kuota/jendela limiter per kelas (publik, terautentikasi, sensitif, pembayaran, SSR internal) — lihat `rate-limit.config.ts` |
@@ -108,8 +108,11 @@ Catatan: `uploads/` dipakai bersama tes integrasi — file dummy 42-byte berekst
   kelulusan dihitung server, tidak pernah dari klien.
 - OTP: 6 digit, hash SHA-256 di DB, kedaluwarsa 10 menit, cooldown kirim ulang 60 detik,
   maks 5x salah (baris OTP dihapus) — berlaku untuk verifikasi email dan reset password.
-- Endpoint reset password (`forgot-password`, `verify-reset-code`, `reset-password`)
-  dibatasi 30x per 15 menit per IP; pengajuan publik 10x per 15 menit per IP.
+- Endpoint OTP (`register`, `verify-email`, `resend-verification`, lupa/reset
+  password) dibatasi ganda: per akun (hash email, 10x per 15 menit) dan per IP
+  (300x per 15 menit); pengajuan publik 60x per 15 menit per IP. Bucket per-IP
+  longgar by design untuk banyak pengguna di balik satu NAT (lab kampus) —
+  perlindungan akun tetap di bucket per-akun + cooldown progresif login.
 - Rate limiting berlapis: baca publik, baca/tulis terautentikasi, sensitif
   OTP/login (bucket akun+IP ganda dengan cooldown progresif), pembuatan
   pembayaran (webhook DOKU limiter terpisah), dan SSR internal bertoken
