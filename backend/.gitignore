@@ -4,8 +4,9 @@ node_modules/
 # Build output
 dist/
 
-# Uploaded files (local disk storage, dev only)
-uploads/
+# Uploaded files (local disk storage, dev only) — anchor ke root backend
+# agar modul src/modules/uploads/ (kode sumber) tetap ter-track git.
+/uploads/
 
 # Environment files
 .env
