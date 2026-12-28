@@ -293,7 +293,7 @@
 							role="tab"
 							aria-selected={activeTab === role}
 							onclick={() => selectTab(role)}
-							class={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-xs font-bold transition-all focus-visible:outline-2 focus-visible:outline-blue-600 ${activeTab === role ? TAB_STYLE[role].active : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800'}`}
+							class={`min-h-11 inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-xs font-bold transition-all focus-visible:outline-2 focus-visible:outline-blue-600 ${activeTab === role ? TAB_STYLE[role].active : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800'}`}
 						>
 							<i class={`fa-solid ${TAB_STYLE[role].icon}`} aria-hidden="true"></i>
 							{roleLabelFor(role, lang)}

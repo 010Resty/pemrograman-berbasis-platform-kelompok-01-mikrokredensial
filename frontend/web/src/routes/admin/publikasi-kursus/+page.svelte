@@ -160,7 +160,7 @@
 					void load();
 				}}
 				aria-pressed={filter === f.value}
-				class={`rounded-xl px-4 py-2 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-blue-600 ${
+				class={`inline-flex items-center min-h-11 rounded-xl px-4 py-2 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-blue-600 ${
 					filter === f.value
 						? 'bg-slate-900 text-white'
 						: 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'

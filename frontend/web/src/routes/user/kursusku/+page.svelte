@@ -8,6 +8,7 @@
 		type BackendCourse
 	} from '$lib/api/courses';
 	import { redeemVoucher } from '$lib/api/vouchers';
+	import { buildSrcSet } from '$lib/api/responsive';
 	import { syncEnrollmentsFromServer } from '$lib/stores/enrollment.svelte';
 	import { toast } from '$lib/stores/toast.svelte';
 	import { periodBadgeClass, periodIcon, type CoursePeriod } from '$lib/data/course-meta';
@@ -376,9 +377,12 @@
 							{#if course.image}
 								<img
 									src={course.image}
+									srcset={buildSrcSet(course.image) ?? undefined}
+									sizes="(min-width:1280px) 33vw, (min-width:768px) 50vw, 100vw"
 									alt={`Sampul kursus ${course.title}`}
 									class="h-44 w-full object-cover transition duration-500 group-hover:scale-105"
 									loading="lazy"
+									decoding="async"
 								/>
 							{:else}
 								<div

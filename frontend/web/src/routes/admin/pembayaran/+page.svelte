@@ -201,7 +201,7 @@
 				type="button"
 				onclick={() => setFilter(f.value)}
 				aria-pressed={activeFilter === f.value}
-				class={`rounded-xl px-4 py-2 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-blue-600 ${
+				class={`inline-flex items-center min-h-11 rounded-xl px-4 py-2 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-blue-600 ${
 					activeFilter === f.value
 						? 'bg-blue-600 text-white shadow-lg shadow-blue-600/25'
 						: 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
@@ -423,7 +423,7 @@
 					type="button"
 					onclick={() => (verifyDecision = 'terima')}
 					aria-pressed={verifyDecision === 'terima'}
-					class={`rounded-xl px-4 py-2.5 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-emerald-600 ${verifyDecision === 'terima' ? 'bg-emerald-600 text-white' : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}`}
+					class={`inline-flex items-center min-h-11 rounded-xl px-4 py-2.5 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-emerald-600 ${verifyDecision === 'terima' ? 'bg-emerald-600 text-white' : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}`}
 				>
 					Terima
 				</button>
@@ -431,7 +431,7 @@
 					type="button"
 					onclick={() => (verifyDecision = 'tolak')}
 					aria-pressed={verifyDecision === 'tolak'}
-					class={`rounded-xl px-4 py-2.5 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-red-600 ${verifyDecision === 'tolak' ? 'bg-red-600 text-white' : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}`}
+					class={`inline-flex items-center min-h-11 rounded-xl px-4 py-2.5 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-red-600 ${verifyDecision === 'tolak' ? 'bg-red-600 text-white' : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}`}
 				>
 					Tolak
 				</button>
@@ -453,7 +453,7 @@
 			{#if verifyError}
 				<p role="alert" class="mt-3 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-semibold text-red-700">{verifyError}</p>
 			{/if}
-			<p class="mt-3 text-[11px] leading-relaxed text-slate-400">
+			<p class="mt-3 text-xs leading-relaxed text-slate-500">
 				Menerima pembayaran akan memberi akses kursus ke peserta + menghanguskan voucher diskon bila ada.
 			</p>
 	</ModalShell>

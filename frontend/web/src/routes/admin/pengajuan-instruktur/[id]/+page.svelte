@@ -351,7 +351,7 @@
 						</span>
 					</div>
 					<p class="mt-0.5 truncate text-sm text-slate-500">{data.email}</p>
-					<p class="mt-1 text-[11px] text-slate-400">Mengajukan {formatDate(data.createdAt)}</p>
+					<p class="mt-1 text-xs text-slate-500">Mengajukan {formatDate(data.createdAt)}</p>
 				</div>
 				<div class="flex flex-wrap gap-2">
 					<button
@@ -462,7 +462,7 @@
 								<span class="text-slate-400">-</span>
 							{/if}
 						</dd>
-						<p class="mt-0.5 text-[11px] text-slate-400">Contoh mengajar dari pendaftar.</p>
+						<p class="mt-0.5 text-xs text-slate-500">Contoh mengajar dari pendaftar.</p>
 					</div>
 					<div>
 						<dt class="text-xs font-bold text-slate-500">URL Channel YouTube</dt>
@@ -493,7 +493,7 @@
 					<div>
 						<dt class="text-xs font-bold text-slate-500">Email Mentor Referral</dt>
 						<dd class="mt-0.5 break-all text-slate-700">{data.referralEmail || '-'}</dd>
-						<p class="mt-0.5 text-[11px] text-slate-400">Opsional. Kosong bila tidak ada.</p>
+						<p class="mt-0.5 text-xs text-slate-500">Opsional. Kosong bila tidak ada.</p>
 					</div>
 					<div>
 						<dt class="text-xs font-bold text-slate-500">Foto Profil</dt>
@@ -510,7 +510,7 @@
 								</span>
 							{/if}
 						</dd>
-						<p class="mt-1 text-[11px] text-slate-400">Disimpan di server, hanya admin yang dapat melihat.</p>
+						<p class="mt-1 text-xs text-slate-500">Disimpan di server, hanya admin yang dapat melihat.</p>
 					</div>
 					<div>
 						<dt class="text-xs font-bold text-slate-500">CV (PDF)</dt>
@@ -534,7 +534,7 @@
 								<span class="text-slate-400">-</span>
 							{/if}
 						</dd>
-						<p class="mt-1 text-[11px] text-slate-400">PDF maks. 5MB, tervalidasi header %PDF di server.</p>
+						<p class="mt-1 text-xs text-slate-500">PDF maks. 5MB, tervalidasi header %PDF di server.</p>
 					</div>
 				</dl>
 			</section>

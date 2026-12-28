@@ -221,7 +221,7 @@
 					type="button"
 					onclick={() => (filter = f)}
 					aria-pressed={filter === f}
-					class={`rounded-xl px-4 py-2 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-teal-600 ${
+					class={`inline-flex items-center min-h-11 rounded-xl px-4 py-2 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-teal-600 ${
 						filter === f
 							? 'bg-teal-600 text-white shadow-lg shadow-teal-600/25'
 							: 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'

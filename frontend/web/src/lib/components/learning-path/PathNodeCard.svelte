@@ -71,7 +71,7 @@
 		<span class="mt-0.5 block line-clamp-2 text-xs leading-relaxed text-slate-500">{description}</span>
 	{/if}
 	{#if meta}
-		<span class="mt-2 block truncate border-t border-slate-100 pt-1.5 font-mono text-[11px] text-slate-400">{meta}</span>
+		<span class="mt-2 block truncate border-t border-slate-100 pt-1.5 font-mono text-xs text-slate-500">{meta}</span>
 	{/if}
 </button>
 

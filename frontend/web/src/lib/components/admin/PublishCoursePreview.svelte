@@ -345,7 +345,7 @@
 											{/each}
 										</ol>
 										{#if quizHasKeys}
-											<p class="mt-4 text-[11px] text-slate-400">Opsi berwarna hijau adalah kunci jawaban.</p>
+											<p class="mt-4 text-xs text-slate-500">Opsi berwarna hijau adalah kunci jawaban.</p>
 										{/if}
 									{/if}
 								{:else if parsedDoc}

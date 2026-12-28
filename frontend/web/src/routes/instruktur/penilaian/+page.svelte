@@ -196,7 +196,7 @@
 							{card.taskCount} materi dinilai · {card.total} pengumpulan · {card.pending} menunggu
 						</p>
 						<span
-							class="mt-4 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white transition-colors group-hover:bg-blue-700"
+							class="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white transition-colors group-hover:bg-blue-700"
 						>
 							<i class="fa-solid fa-clipboard-check" aria-hidden="true"></i>
 							Buka Penugasan

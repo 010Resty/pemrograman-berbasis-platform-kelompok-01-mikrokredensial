@@ -580,7 +580,7 @@
 						type="button"
 						onclick={() => (kindFilter = k)}
 						aria-pressed={kindFilter === k}
-						class={`rounded-xl px-4 py-2 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-orange-600 ${
+						class={`inline-flex items-center min-h-11 rounded-xl px-4 py-2 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-orange-600 ${
 							kindFilter === k
 								? 'bg-orange-600 text-white shadow-lg shadow-orange-600/25'
 								: 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
@@ -611,7 +611,7 @@
 						type="button"
 						onclick={() => (statusFilter = s)}
 						aria-pressed={statusFilter === s}
-						class={`rounded-xl px-4 py-2 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-orange-600 ${
+						class={`inline-flex items-center min-h-11 rounded-xl px-4 py-2 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-orange-600 ${
 							statusFilter === s
 								? 'bg-orange-600 text-white shadow-lg shadow-orange-600/25'
 								: 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
@@ -966,7 +966,7 @@
 								aria-describedby="voucher-max-note"
 								class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm tabular-nums focus:border-orange-500 focus:ring-4 focus:ring-orange-500/10 focus:outline-none"
 							/>
-							<p id="voucher-max-note" class="mt-1 text-[11px] text-slate-400">
+							<p id="voucher-max-note" class="mt-1 text-xs text-slate-500">
 								Bilangan bulat minimal 1. Setelah batas tercapai voucher tidak dapat ditukarkan lagi.
 							</p>
 						</div>
@@ -1004,7 +1004,7 @@
 								/>
 							</div>
 						{:else}
-							<p class="mt-2 text-[11px] leading-relaxed text-slate-400">
+							<p class="mt-2 text-xs leading-relaxed text-slate-500">
 								Tanpa centang ini voucher tidak memiliki batas waktu.
 							</p>
 						{/if}

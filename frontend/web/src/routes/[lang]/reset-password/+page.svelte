@@ -618,7 +618,7 @@
 								>
 							</p>
 						{:else}
-							<p class="text-center text-[11px] text-slate-400">
+							<p class="text-center text-xs text-slate-500">
 								{t(lang, 'reset.codeLimited')}
 							</p>
 						{/if}

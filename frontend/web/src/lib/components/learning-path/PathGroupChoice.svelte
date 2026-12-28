@@ -62,7 +62,7 @@
 							disabled={busyId === o.id}
 							onclick={() => onleave(o.id)}
 							aria-label={`Batalkan pilihan ${o.title}`}
-							class="inline-flex min-h-11 shrink-0 items-center rounded-xl px-2.5 text-[11px] font-bold text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-red-600"
+							class="inline-flex min-h-11 shrink-0 items-center rounded-xl px-2.5 text-xs font-bold text-slate-500 transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-red-600"
 						>
 							{#if busyId === o.id}
 								<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>

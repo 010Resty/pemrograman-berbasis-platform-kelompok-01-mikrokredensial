@@ -210,7 +210,7 @@
 							placeholder="nama@aristoteles.ac.id"
 							class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-violet-500 focus:ring-4 focus:ring-violet-500/10 focus:outline-none"
 						/>
-						<p class="mt-1 text-[11px] text-slate-400">
+						<p class="mt-1 text-xs text-slate-500">
 							Email dipakai untuk masuk — pastikan alamat baru valid dan belum dipakai akun lain.
 						</p>
 					</div>

@@ -262,7 +262,7 @@ import { buildSrcSet } from '$lib/api/responsive';
 									<ul class="mt-2 space-y-1.5 pl-4">
 										{#each mod.materials as mat (mat.id)}
 											<li class="text-[13px] text-slate-700">
-												<i class="fa-solid fa-book-open mr-1.5 text-[11px] text-slate-400" aria-hidden="true"></i>
+												<i class="fa-solid fa-book-open mr-1.5 text-xs text-slate-500" aria-hidden="true"></i>
 												<span class="font-semibold">{mat.title}</span>
 												<span class="text-slate-400"> · {mat.type}</span>
 											</li>

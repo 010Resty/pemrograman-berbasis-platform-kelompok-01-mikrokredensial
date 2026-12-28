@@ -415,7 +415,7 @@
 				</div>
 			</div>
 			<p
-				class="mt-3 flex items-center justify-center gap-1.5 text-center text-[11px] font-semibold text-slate-400"
+				class="mt-3 flex items-center justify-center gap-1.5 text-center text-xs font-semibold text-slate-500"
 			>
 				<i class="fa-solid fa-hand-pointer" aria-hidden="true"></i>
 				Klik kartu untuk detail & tombol lanjut belajar

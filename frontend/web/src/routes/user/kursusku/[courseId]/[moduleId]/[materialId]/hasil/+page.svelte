@@ -262,7 +262,7 @@
 						{/if}
 					</div>
 				</div>
-				<p class="mt-3 text-center text-[11px] text-slate-400">
+				<p class="mt-3 text-center text-xs text-slate-500">
 					Nilai terbaik tersimpan di server dan bertahan walau percobaan berikutnya lebih rendah.
 				</p>
 			{/if}

@@ -741,7 +741,7 @@
 						{:else if courseStatus.data}
 							{@const ms = courseStatus.data}
 							<div class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
-								<p class="text-[11px] font-bold tracking-widest text-slate-400 uppercase">
+								<p class="text-xs font-bold tracking-widest text-slate-500 uppercase">
 									Ringkasan sertifikat kursus
 								</p>
 								<h2 class="mt-0.5 text-lg font-extrabold text-slate-900">{ms.courseTitle}</h2>
@@ -893,7 +893,7 @@
 					<table class="w-full text-sm">
 						<caption class="sr-only">Tabel kelayakan sertifikat peserta</caption>
 						<thead>
-							<tr class="border-b border-slate-100 text-left text-[11px] font-extrabold tracking-[0.14em] text-slate-400 uppercase">
+							<tr class="border-b border-slate-100 text-left text-xs font-extrabold tracking-[0.14em] text-slate-500 uppercase">
 								<th scope="col" class="px-5 py-4">Peserta</th>
 								<th scope="col" class="px-4 py-4 text-center">Materi wajib</th>
 								<th scope="col" class="px-4 py-4 text-center">Kuis</th>
@@ -1114,7 +1114,7 @@
 					<table class="w-full text-sm">
 						<caption class="sr-only">Riwayat sertifikat termasuk yang dicabut</caption>
 						<thead>
-							<tr class="border-b border-slate-100 text-left text-[11px] font-extrabold tracking-[0.14em] text-slate-400 uppercase">
+							<tr class="border-b border-slate-100 text-left text-xs font-extrabold tracking-[0.14em] text-slate-500 uppercase">
 								<th scope="col" class="px-5 py-4">Kode</th>
 								<th scope="col" class="px-4 py-4">Peserta</th>
 								<th scope="col" class="px-4 py-4">Kursus</th>
@@ -1142,7 +1142,7 @@
 									</td>
 									<td class="max-w-56 px-4 py-4 text-[13px] text-slate-600">
 										{row.courseTitle}
-										<span class="block text-[11px] text-slate-400">{row.moduleTitle ?? 'Sertifikat kursus'}</span>
+										<span class="block text-xs text-slate-500">{row.moduleTitle ?? 'Sertifikat kursus'}</span>
 									</td>
 									<td class="px-4 py-4 text-[13px] whitespace-nowrap text-slate-600">{formatDate(row.issuedAt)}</td>
 									<td class="px-4 py-4">

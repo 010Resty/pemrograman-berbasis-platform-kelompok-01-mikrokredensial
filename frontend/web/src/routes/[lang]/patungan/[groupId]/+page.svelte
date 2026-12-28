@@ -388,7 +388,7 @@
 					{:else if group.status === 'pending' && myMembership && myMembership.paymentStatus === 'menunggu'}
 						<div class="rounded-xl border border-mist bg-white px-4 py-3 text-xs font-semibold text-slate-600">
 							Iuranmu menunggu verifikasi admin. Kamu akan mendapat akses bersamaan saat semua anggota lunas.
-							<button type="button" onclick={() => void load()} class="ml-1 font-bold text-royal underline">Muat ulang</button>
+							<button type="button" onclick={() => void load()} class="ml-1 inline-flex min-h-11 items-center rounded-xl px-3 font-bold text-royal underline">Muat ulang</button>
 						</div>
 					{/if}
 

@@ -629,7 +629,7 @@
 										<i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
 										Simpan
 									</button>
-									<p class="mt-1.5 text-[11px] text-slate-400">
+									<p class="mt-1.5 text-xs text-slate-500">
 										Perubahan baru tersimpan setelah Simpan ditekan — menutup panel membuang draf.
 									</p>
 								</div>

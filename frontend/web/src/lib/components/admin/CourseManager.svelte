@@ -675,7 +675,7 @@
 		</div>
 		<div class="flex flex-wrap gap-2" role="group" aria-label="Filter status kursus">
 			{#each (['all', 'published', 'draft', 'archived'] as Status[]) as s (s)}
-				<button type="button" onclick={() => { filter = s; }} aria-pressed={filter === s} class={`rounded-xl px-4 py-2 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-emerald-600 ${filter === s ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-600/25' : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}`}>
+				<button type="button" onclick={() => { filter = s; }} aria-pressed={filter === s} class={`inline-flex items-center min-h-11 rounded-xl px-4 py-2 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-emerald-600 ${filter === s ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-600/25' : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}`}>
 					{statusLabel(s)}
 				</button>
 			{/each}
@@ -804,7 +804,7 @@
 					<div>
 						<label for="course-title" class="mb-1 block text-xs font-bold text-slate-700">Judul kursus <span class="text-red-500" aria-hidden="true">*</span></label>
 						<input id="course-title" type="text" bind:this={firstField} bind:value={cTitle} required placeholder="cth. Desain UI/UX Lanjutan" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 focus:outline-none" />
-						<p class="mt-1 text-[11px] text-slate-400">{cTitle.trim().length}/120 karakter, minimal 10.</p>
+						<p class="mt-1 text-xs text-slate-500">{cTitle.trim().length}/120 karakter, minimal 10.</p>
 					</div>
 					<div>
 						<span id="course-teacher-label" class="mb-1 block text-xs font-bold text-slate-700">Instruktur <span class="text-red-500" aria-hidden="true">*</span></span>
@@ -842,10 +842,10 @@
 														cTeacherId = String(t.id);
 														cTeacherOpen = false;
 													}}
-													class={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition-colors focus-visible:outline-2 focus-visible:outline-emerald-600 ${cTeacherId === String(t.id) ? 'bg-emerald-50 font-bold text-emerald-800' : 'text-slate-700 hover:bg-slate-50'}`}
+													class={`min-h-11 flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition-colors focus-visible:outline-2 focus-visible:outline-emerald-600 ${cTeacherId === String(t.id) ? 'bg-emerald-50 font-bold text-emerald-800' : 'text-slate-700 hover:bg-slate-50'}`}
 												>
 													<span class="min-w-0 truncate">{t.name}</span>
-													<span class="shrink-0 text-[11px] text-slate-400">{t.email}</span>
+													<span class="shrink-0 text-xs text-slate-500">{t.email}</span>
 												</button>
 											</li>
 										{:else}
@@ -855,18 +855,18 @@
 								</div>
 							{/if}
 						</div>
-						{#if teachersLoading}<p class="mt-1 text-[11px] text-slate-400">Memuat daftar instruktur...</p>{/if}
-						{#if !teachersLoading && teacherOptions.length === 0}<p class="mt-1 text-[11px] font-medium text-slate-400 text-amber-600">Belum ada akun instruktur — undang dulu via Admin &gt; Undangan.</p>{/if}
+						{#if teachersLoading}<p class="mt-1 text-xs text-slate-500">Memuat daftar instruktur...</p>{/if}
+						{#if !teachersLoading && teacherOptions.length === 0}<p class="mt-1 text-xs font-medium text-slate-500 text-amber-600">Belum ada akun instruktur — undang dulu via Admin &gt; Undangan.</p>{/if}
 					</div>
 					<div>
 						<label for="course-price" class="mb-1 block text-xs font-bold text-slate-700">Harga (Rp)</label>
 						<input id="course-price" type="number" min="0" step="1" bind:value={cPrice} placeholder="cth. 50000" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none" />
-						<p class="mt-1 text-[11px] text-slate-400">0 = gratis.</p>
+						<p class="mt-1 text-xs text-slate-500">0 = gratis.</p>
 					</div>
 					<div>
 						<label for="course-desc" class="mb-1 block text-xs font-bold text-slate-700">Deskripsi <span class="text-red-500" aria-hidden="true">*</span></label>
 						<textarea id="course-desc" rows="3" bind:value={cDescription} placeholder="Jelaskan isi kursus ini dalam beberapa kalimat…" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 focus:outline-none"></textarea>
-						<p class="mt-1 text-[11px] text-slate-400">{cDescription.trim().length}/5000 karakter, minimal 30.</p>
+						<p class="mt-1 text-xs text-slate-500">{cDescription.trim().length}/5000 karakter, minimal 30.</p>
 					</div>
 				</div>
 				<div class="mt-5 flex gap-2">
@@ -1082,7 +1082,7 @@
 							<div>
 								<label for="edit-course-desc" class="mb-1 block text-xs font-bold text-slate-700">Deskripsi</label>
 								<textarea id="edit-course-desc" rows="3" bind:value={eDescription} class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 focus:outline-none"></textarea>
-								<p class="mt-1 text-[11px] text-slate-400">{eDescription.trim().length}/5000 karakter (minimal 30).</p>
+								<p class="mt-1 text-xs text-slate-500">{eDescription.trim().length}/5000 karakter (minimal 30).</p>
 							</div>
 							<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
 								<div>
@@ -1102,7 +1102,7 @@
 								<div>
 									<label for="edit-course-price" class="mb-1 block text-xs font-bold text-slate-700">Harga nominal (Rp)</label>
 									<input id="edit-course-price" type="number" min="0" step="1" bind:value={ePrice} class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none" />
-									<p class="mt-1 text-[11px] text-slate-400">0 = gratis.</p>
+									<p class="mt-1 text-xs text-slate-500">0 = gratis.</p>
 								</div>
 								<div>
 									<label for="edit-course-cover" class="mb-1 block text-xs font-bold text-slate-700">URL sampul (opsional)</label>
@@ -1157,7 +1157,7 @@
 								<div>
 									<label for="edit-course-assign" class="mb-1 block text-xs font-bold text-slate-700">Tambah pengampu (opsional)</label>
 									<input id="edit-course-assign" type="email" bind:value={eAssignEmail} placeholder="nama@aristoteles.ac.id" autocomplete="off" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none" />
-									<p class="mt-1 text-[11px] text-slate-400">Email akun teacher/admin.</p>
+									<p class="mt-1 text-xs text-slate-500">Email akun teacher/admin.</p>
 								</div>
 							</div>
 						</div>

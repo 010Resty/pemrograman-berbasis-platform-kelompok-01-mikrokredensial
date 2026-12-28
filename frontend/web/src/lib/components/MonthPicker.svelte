@@ -168,7 +168,7 @@
 					</button>
 				{/each}
 			</div>
-			<p class="mt-3 flex items-center gap-1.5 text-[11px] text-slate-400">
+			<p class="mt-3 flex items-center gap-1.5 text-xs text-slate-500">
 				<i class="fa-solid fa-circle-info" aria-hidden="true"></i>
 				Bulan yang sudah lewat tidak bisa dipilih.
 			</p>

@@ -575,7 +575,7 @@
 			<div class="flex h-14 items-center gap-3 px-4 sm:px-6">
 				<a
 					href={`/user/kursusku/${course.id}`}
-					class="hidden min-h-10 min-w-10 items-center justify-center rounded-xl p-2 text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-600 sm:flex"
+					class="hidden min-h-11 min-w-11 items-center justify-center rounded-xl p-2 text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-600 sm:flex"
 					aria-label={`Kembali ke modul ${course.title}`}
 				>
 					<i class="fa-solid fa-arrow-left" aria-hidden="true"></i>

@@ -519,7 +519,7 @@
 							>
 								<div class="min-w-0">
 									<p class="font-semibold text-slate-700">{entry.summary}</p>
-									<p class="mt-0.5 text-[11px] text-slate-400">
+									<p class="mt-0.5 text-xs text-slate-500">
 										{new Date(entry.at).toLocaleString('id-ID', {
 											day: 'numeric',
 											month: 'short',
@@ -588,7 +588,7 @@
 						{backupMessage}
 					</p>
 				{/if}
-				<p role="note" class="mt-3 text-[11px] leading-relaxed text-slate-400">
+				<p role="note" class="mt-3 text-xs leading-relaxed text-slate-500">
 					Catatan perangkat ini saja — progres peserta tidak ikut berubah. Cadangan melindungi draf
 					bila penyimpanan browser dibersihkan. Klasifikasi penting vs ringan diputus instruktur
 					pemilik kursus.

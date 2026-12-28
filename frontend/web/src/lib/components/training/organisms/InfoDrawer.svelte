@@ -122,7 +122,7 @@
 										<span class="block truncate text-[13px] font-bold text-slate-800"
 											>{mat.title}</span
 										>
-										<span class="block text-[11px] font-medium text-slate-400">
+										<span class="block text-xs font-medium text-slate-500">
 											{mat.type}{#if mat.duration} · {mat.duration}{/if}
 										</span>
 									</span>

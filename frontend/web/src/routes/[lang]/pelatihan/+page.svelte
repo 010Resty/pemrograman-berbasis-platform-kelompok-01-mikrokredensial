@@ -11,6 +11,7 @@
 	import { reveal } from '$lib/actions/reveal';
 	import { fetchPublicCourseList } from '$lib/api/courses';
 	import { fetchPathDetail, fetchPaths } from '$lib/api/learning-paths';
+	import { buildSrcSet } from '$lib/api/responsive';
 	import { toast } from '$lib/stores/toast.svelte';
 
 	/** Satu grup cabang + nama kursus di dalamnya (cermin respons detail Path). */
@@ -302,6 +303,8 @@
 										{#if roadmap.coverImage}
 											<img
 												src={roadmap.coverImage}
+												srcset={buildSrcSet(roadmap.coverImage) ?? undefined}
+												sizes="(min-width:640px) 190px, 100vw"
 												alt=""
 												class="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
 												loading="lazy"

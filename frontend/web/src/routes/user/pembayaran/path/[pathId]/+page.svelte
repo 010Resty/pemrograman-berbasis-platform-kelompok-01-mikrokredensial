@@ -220,7 +220,7 @@
 			<p class="text-sm">Total bayar: <strong>{priceLabel}</strong></p>
 			{#if priceNominal <= 0}
 				<p class="mt-2 text-sm text-slate-600">Paket ini gratis — cukup lakukan enrollment di halaman Path.</p>
-				<a class="mt-3 inline-block rounded bg-slate-900 px-4 py-2 text-sm text-white" href={`/user/paths/${pathId}`}>Kembali ke Path</a>
+				<a class="mt-3 inline-flex min-h-11 items-center rounded-xl bg-slate-900 px-4 py-2 text-sm font-bold text-white" href={`/user/paths/${pathId}`}>Kembali ke Path</a>
 			{:else}
 				<fieldset class="mt-3">
 					<legend class="text-xs font-bold">Gateway</legend>

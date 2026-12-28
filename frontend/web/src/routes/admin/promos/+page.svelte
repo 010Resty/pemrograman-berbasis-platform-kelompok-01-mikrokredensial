@@ -674,7 +674,7 @@
 						type="button"
 						onclick={() => (proposalFilter = f.value)}
 						aria-pressed={proposalFilter === f.value}
-						class={`rounded-xl px-4 py-2 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-blue-600 ${
+						class={`inline-flex items-center min-h-11 rounded-xl px-4 py-2 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-blue-600 ${
 							proposalFilter === f.value
 								? 'bg-blue-600 text-white shadow-lg shadow-blue-600/25'
 								: 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
@@ -712,14 +712,14 @@
 						<div class="min-w-0 flex-1">
 							<p class="flex flex-wrap items-center gap-2 text-sm font-bold text-slate-900">
 								<span class="truncate">{p.courseTitle}</span>
-								<span class="font-mono text-[11px] font-semibold text-slate-400">#{p.courseId}</span>
+								<span class="font-mono text-xs font-semibold text-slate-500">#{p.courseId}</span>
 								<span class={`rounded-md px-2 py-0.5 text-[11px] font-bold ${proposalStatusBadge(p.status)}`}>
 									{p.status === 'pending' ? 'Menunggu' : p.status === 'approved' ? 'Disetujui' : 'Ditolak'}
 								</span>
 							</p>
 							<p class="mt-1 text-xs text-slate-500">
 								→ {p.campaignTitle}
-								<span class="font-mono text-[11px] text-slate-400">/{p.campaignSlug}</span>
+								<span class="font-mono text-xs text-slate-500">/{p.campaignSlug}</span>
 								· pengusul: {p.proposerName ?? `#${p.proposedBy ?? '—'}`}
 							</p>
 							{#if p.customBadge || p.patunganPrice !== null || p.note}
@@ -1228,7 +1228,7 @@
 											<span class="min-w-0">
 												<span class="block truncate text-sm font-semibold text-slate-800"
 													>{courseTitle(id)}
-													<span class="font-mono text-[11px] text-slate-400">#{id}</span></span
+													<span class="font-mono text-xs text-slate-500">#{id}</span></span
 												>
 												{#if memberPatungan.get(id) != null}
 													<span class="mt-0.5 block text-[11px] font-bold text-teal-700"

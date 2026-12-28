@@ -558,7 +558,7 @@
 					<i class="fa-solid {icon} text-xs"></i>
 				</span>
 				<div class="min-w-0">
-					<dt class="text-[11px] font-bold tracking-wider text-slate-400 uppercase">{label}</dt>
+					<dt class="text-xs font-bold tracking-wider text-slate-500 uppercase">{label}</dt>
 					<dd
 						class="truncate text-sm {filled ? 'font-semibold text-slate-800' : 'font-medium text-slate-400 italic'}"
 					>
@@ -624,7 +624,7 @@
 								<i class="fa-solid fa-envelope text-xs"></i>
 							</span>
 							<div class="min-w-0">
-								<dt class="text-[11px] font-bold tracking-wider text-slate-400 uppercase">Email (tidak dapat diubah)</dt>
+								<dt class="text-xs font-bold tracking-wider text-slate-500 uppercase">Email (tidak dapat diubah)</dt>
 								<dd class="flex flex-wrap items-center gap-2 truncate text-sm font-semibold text-slate-800">
 									<span class="truncate">{profile.email}</span>
 									{#if profile.emailVerified}

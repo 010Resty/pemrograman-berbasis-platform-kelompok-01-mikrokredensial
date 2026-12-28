@@ -374,7 +374,7 @@
 					type="button"
 					onclick={() => (filter = s)}
 					aria-pressed={filter === s}
-					class={`rounded-xl px-4 py-2 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-violet-600 ${
+					class={`inline-flex items-center min-h-11 rounded-xl px-4 py-2 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-violet-600 ${
 						filter === s
 							? 'bg-violet-600 text-white shadow-lg shadow-violet-600/25'
 							: 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
@@ -413,7 +413,7 @@
 							<div class="min-w-0 flex-1">
 								<p class="truncate font-semibold text-slate-900">{inv.name ?? '-'}</p>
 								<p class="truncate text-xs text-slate-500">{inv.email}</p>
-								<p class="mt-0.5 text-[11px] text-slate-400">s.d. {formatDate(inv.expiresAt)}</p>
+								<p class="mt-0.5 text-xs text-slate-500">s.d. {formatDate(inv.expiresAt)}</p>
 							</div>
 							<StatusBadge kind="invitation" status={ui} class="shrink-0 text-[11px] font-bold" />
 						</div>
@@ -453,7 +453,7 @@
 									<span class="block font-semibold text-slate-900">{inv.name ?? '-'}</span>
 									<span class="block text-xs text-slate-500">{inv.email}</span>
 									{#if inv.note}
-										<span class="mt-0.5 block max-w-64 truncate text-[11px] text-slate-400">{inv.note}</span>
+										<span class="mt-0.5 block max-w-64 truncate text-xs text-slate-500">{inv.note}</span>
 									{/if}
 								</td>
 								<td class="px-6 py-3.5 whitespace-nowrap text-slate-600">{formatDate(inv.createdAt)}</td>

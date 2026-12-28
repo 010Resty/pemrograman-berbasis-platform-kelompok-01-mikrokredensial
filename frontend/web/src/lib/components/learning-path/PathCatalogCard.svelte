@@ -1,5 +1,7 @@
 <!-- Kartu satu Learning Path di katalog peserta. -->
 <script lang="ts">
+	import { buildSrcSet } from '$lib/api/responsive';
+
 	interface Props {
 		title: string;
 		description: string | null;
@@ -32,7 +34,15 @@
 	aria-label={title}
 >
 	{#if coverUrl}
-		<img src={coverUrl} alt="" loading="lazy" class="h-36 w-full object-cover" />
+		<img
+			src={coverUrl}
+			srcset={buildSrcSet(coverUrl) ?? undefined}
+			sizes="(min-width:1280px) 33vw, (min-width:768px) 50vw, 100vw"
+			alt=""
+			loading="lazy"
+			decoding="async"
+			class="h-36 w-full object-cover"
+		/>
 	{:else}
 		<div
 			class="flex h-36 w-full items-center justify-center bg-gradient-to-br from-blue-600 via-blue-700 to-slate-900"

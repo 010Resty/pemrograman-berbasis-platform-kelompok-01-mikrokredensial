@@ -25,6 +25,7 @@
 		loadCourseTree
 	} from '$lib/stores/instructor-courses.svelte';
 	import { toast } from '$lib/stores/toast.svelte';
+	import { buildSrcSet } from '$lib/api/responsive';
 
 	type Status = 'all' | 'Aktif' | 'Draft' | 'Diarsipkan';
 	type SortKey = 'newest' | 'name' | 'priceAsc' | 'priceDesc';
@@ -278,7 +279,7 @@
 					type="button"
 					onclick={() => (activeFilter = f.value)}
 					aria-pressed={activeFilter === f.value}
-					class={`rounded-xl px-4 py-2 text-xs font-bold transition-all duration-200 ease-smooth active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${
+					class={`inline-flex items-center min-h-11 rounded-xl px-4 py-2 text-xs font-bold transition-all duration-200 ease-smooth active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${
 						activeFilter === f.value
 							? 'bg-blue-600 text-white shadow-lg shadow-blue-600/25'
 							: 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
@@ -352,9 +353,12 @@
 					<div class="relative overflow-hidden">
 						<img
 							src={course.image || COVER_FALLBACK}
+							srcset={buildSrcSet(course.image) ?? undefined}
+							sizes="(min-width:1280px) 33vw, (min-width:768px) 50vw, 100vw"
 							alt={`Sampul kursus ${course.title}`}
 							class="h-44 w-full object-cover transition-transform duration-700 ease-smooth group-hover:scale-105"
 							loading="lazy"
+							decoding="async"
 						/>
 						<div
 							class="absolute inset-0 bg-gradient-to-t from-slate-900/70 via-slate-900/10 to-transparent"
@@ -418,7 +422,7 @@
 								<span><strong class="text-slate-800">{course.totalMaterials}</strong> materi</span>
 							</li>
 							<li class="inline-flex items-center gap-1.5">
-								<i class="fa-solid fa-clock-rotate-left text-[11px] text-slate-400" aria-hidden="true"></i>
+								<i class="fa-solid fa-clock-rotate-left text-xs text-slate-500" aria-hidden="true"></i>
 								<span>Diperbarui {updatedLabel(course.id)}</span>
 							</li>
 						</ul>

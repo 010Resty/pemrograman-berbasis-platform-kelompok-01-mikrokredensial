@@ -962,7 +962,7 @@
 																						class="block truncate text-sm font-semibold text-slate-400"
 																						>{mat.title}</span
 																					>
-																					<span class="mt-0.5 block text-[11px] text-slate-400"
+																					<span class="mt-0.5 block text-xs text-slate-500"
 																						>{typeLabel(mat.type)} · {mat.duration} · {moduleIndex +
 																							1}.{matIdx + 1}</span
 																					>

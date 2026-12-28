@@ -155,7 +155,7 @@
 					</a>
 				{/if}
 			</div>
-			<p class="mt-2 text-[11px] text-slate-400">
+			<p class="mt-2 text-xs text-slate-500">
 				Penilaian tugas tetap dilakukan di halaman Penilaian — halaman ini hanya membaca statusnya.
 			</p>
 		</div>

@@ -84,7 +84,7 @@
 						onclick={() => go(p)}
 						aria-label={`Ke halaman ${p}`}
 						aria-current={p === safePage ? 'page' : undefined}
-						class={`flex min-h-11 min-w-11 items-center justify-center rounded-lg px-2 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-blue-600 ${
+						class={`flex min-h-11 min-w-11 items-center justify-center rounded-xl px-2 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-blue-600 ${
 							p === safePage
 								? activeClass
 								: 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'

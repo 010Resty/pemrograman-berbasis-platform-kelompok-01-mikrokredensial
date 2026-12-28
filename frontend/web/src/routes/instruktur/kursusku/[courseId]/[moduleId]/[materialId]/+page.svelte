@@ -894,7 +894,7 @@
 						</button>
 					</div>
 					<div class="flex items-center gap-2">
-						<span class="text-[11px] font-semibold text-slate-400" aria-live="polite">
+						<span class="text-xs font-semibold text-slate-500" aria-live="polite">
 							{#if kind === 'kuis'}
 								{quizStatus}
 							{:else if kind === 'tugas'}

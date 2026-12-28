@@ -175,7 +175,7 @@
 							onclick={() => removeObjective(oi)}
 							disabled={objectives.length <= 1}
 							aria-label={`Hapus tujuan ${oi + 1}`}
-							class="flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-400 transition-all hover:border-red-300 hover:bg-red-50 hover:text-red-600 focus-visible:outline-2 focus-visible:outline-red-500 disabled:cursor-not-allowed disabled:opacity-35"
+							class="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-400 transition-all hover:border-red-300 hover:bg-red-50 hover:text-red-600 focus-visible:outline-2 focus-visible:outline-red-500 disabled:cursor-not-allowed disabled:opacity-35"
 						>
 							<i class="fa-solid fa-trash text-[11px]" aria-hidden="true"></i>
 						</button>
@@ -185,7 +185,7 @@
 			<button
 				type="button"
 				onclick={addObjective}
-				class="flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-2 text-xs font-bold text-slate-600 transition-all hover:border-violet-400 hover:bg-violet-50/50 hover:text-violet-700 focus-visible:outline-2 focus-visible:outline-violet-600"
+				class="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-2 text-xs font-bold text-slate-600 transition-all hover:border-violet-400 hover:bg-violet-50/50 hover:text-violet-700 focus-visible:outline-2 focus-visible:outline-violet-600"
 			>
 				<i class="fa-solid fa-plus" aria-hidden="true"></i>
 				Tambah Tujuan
@@ -237,7 +237,7 @@
 								onclick={() => moveStep(si, -1)}
 								disabled={si === 0}
 								aria-label={`Pindah langkah ${si + 1} ke atas`}
-								class="hidden min-h-9 min-w-9 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-2 focus-visible:outline-violet-600 disabled:cursor-not-allowed disabled:opacity-35 sm:flex"
+								class="hidden min-h-11 min-w-11 items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-2 focus-visible:outline-violet-600 disabled:cursor-not-allowed disabled:opacity-35 sm:flex"
 							>
 								<i class="fa-solid fa-arrow-up text-[11px]" aria-hidden="true"></i>
 							</button>
@@ -246,7 +246,7 @@
 								onclick={() => moveStep(si, 1)}
 								disabled={si === steps.length - 1}
 								aria-label={`Pindah langkah ${si + 1} ke bawah`}
-								class="hidden min-h-9 min-w-9 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-2 focus-visible:outline-violet-600 disabled:cursor-not-allowed disabled:opacity-35 sm:flex"
+								class="hidden min-h-11 min-w-11 items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-2 focus-visible:outline-violet-600 disabled:cursor-not-allowed disabled:opacity-35 sm:flex"
 							>
 								<i class="fa-solid fa-arrow-down text-[11px]" aria-hidden="true"></i>
 							</button>
@@ -255,7 +255,7 @@
 								onclick={() => removeStep(si)}
 								disabled={steps.length <= 1}
 								aria-label={`Hapus langkah ${si + 1}`}
-								class="flex min-h-9 min-w-9 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 focus-visible:outline-2 focus-visible:outline-red-500 disabled:cursor-not-allowed disabled:opacity-35"
+								class="flex min-h-11 min-w-11 items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 focus-visible:outline-2 focus-visible:outline-red-500 disabled:cursor-not-allowed disabled:opacity-35"
 							>
 								<i class="fa-solid fa-trash text-[11px]" aria-hidden="true"></i>
 							</button>
@@ -266,7 +266,7 @@
 			<button
 				type="button"
 				onclick={addStep}
-				class="flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-2 text-xs font-bold text-slate-600 transition-all hover:border-violet-400 hover:bg-violet-50/50 hover:text-violet-700 focus-visible:outline-2 focus-visible:outline-violet-600"
+				class="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-2 text-xs font-bold text-slate-600 transition-all hover:border-violet-400 hover:bg-violet-50/50 hover:text-violet-700 focus-visible:outline-2 focus-visible:outline-violet-600"
 			>
 				<i class="fa-solid fa-plus" aria-hidden="true"></i>
 				Tambah Langkah {steps.length + 1}

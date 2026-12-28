@@ -440,7 +440,7 @@
 					{/each}
 				</ol>
 				{#if historyCount > historyPreview.length}
-					<p class="mt-2 text-[11px] text-slate-400">+ {historyCount - historyPreview.length} percobaan sebelumnya tersimpan di server.</p>
+					<p class="mt-2 text-xs text-slate-500">+ {historyCount - historyPreview.length} percobaan sebelumnya tersimpan di server.</p>
 				{/if}
 			</section>
 		{/if}

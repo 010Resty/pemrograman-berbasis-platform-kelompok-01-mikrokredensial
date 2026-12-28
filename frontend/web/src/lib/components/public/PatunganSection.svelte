@@ -120,7 +120,7 @@
 								<span class="text-lg font-black text-ice">{formatIDR(split.perPerson)}</span>
 							</p>
 						</div>
-						<p class="mt-1 text-[11px] text-slate-400">
+						<p class="mt-1 text-xs text-slate-500">
 							{#if selected && patunganPrices[selected.id] !== undefined}
 								Estimasi {formatIDR(split.total)} (harga khusus patungan ÷ {anggota}), dibulatkan ke atas.
 							{:else}

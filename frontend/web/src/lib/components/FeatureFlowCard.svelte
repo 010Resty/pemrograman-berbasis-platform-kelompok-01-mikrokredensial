@@ -113,7 +113,7 @@
 						</span>
 					</span>
 					<span
-						class="flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-400 transition-transform {isOpen ? 'rotate-180' : ''}"
+						class="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-400 transition-transform {isOpen ? 'rotate-180' : ''}"
 						aria-hidden="true"
 					>
 						<i class="fa-solid fa-chevron-down text-xs"></i>
@@ -162,7 +162,7 @@
 							</p>
 						{/if}
 						<div class="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-							<p class="text-[11px] text-slate-400">
+							<p class="text-xs text-slate-500">
 								{flow.steps.length} langkah · dari admin hingga ke penerima
 							</p>
 							<a

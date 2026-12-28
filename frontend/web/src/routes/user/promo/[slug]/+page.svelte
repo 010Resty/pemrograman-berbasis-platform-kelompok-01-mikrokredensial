@@ -218,7 +218,7 @@
 					</li>
 				{/each}
 			</ul>
-			<p class="text-center text-[11px] text-slate-400">
+			<p class="text-center text-xs text-slate-500">
 				Diskon promo diterapkan otomatis di halaman pembayaran (tidak digabung voucher — yang terbesar yang dipakai).
 			</p>
 		{/if}

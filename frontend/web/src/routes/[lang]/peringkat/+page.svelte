@@ -340,7 +340,7 @@
 						<table class="w-full text-sm">
 							<caption class="sr-only">{t(lang, 'about.rankTableCaption')}</caption>
 							<thead>
-								<tr class="border-b border-mist text-left font-heading text-[11px] font-bold tracking-[0.14em] text-slate-400 uppercase">
+								<tr class="border-b border-mist text-left font-heading text-xs font-bold tracking-[0.14em] text-slate-500 uppercase">
 									<th scope="col" class="px-8 py-4 font-extrabold">{t(lang, 'about.rankThRank')}</th>
 									<th scope="col" class="px-6 py-4 font-extrabold">{t(lang, 'about.rankThCourse')}</th>
 									<th scope="col" class="px-6 py-4 font-extrabold">{t(lang, 'about.rankThCat')}</th>
@@ -389,9 +389,9 @@
 													{row.category}
 												</span>
 											{:else}
-												<span class="text-[11px] text-slate-400">—</span>
+												<span class="text-xs text-slate-500">—</span>
 											{/if}
-											<p class="mt-1 text-[11px] font-semibold text-slate-400">
+											<p class="mt-1 text-xs font-semibold text-slate-500">
 												#{rankInCategory.get(row.courseId)} {t(lang, 'about.rankInCat')}
 											</p>
 										</td>
@@ -453,7 +453,7 @@
 										</span>
 										<a
 											href={lp(lang, `/modules/${row.courseId}`)}
-											class="inline-flex min-h-[40px] items-center gap-1 rounded-lg px-2 text-xs font-bold text-royal hover:underline focus-visible:outline-2 focus-visible:outline-royal"
+											class="inline-flex min-h-11 items-center gap-1 rounded-xl px-2 text-xs font-bold text-royal hover:underline focus-visible:outline-2 focus-visible:outline-royal"
 											aria-label={t(lang, 'about.rankViewAria', { title: row.title })}
 										>
 											{t(lang, 'about.rankViewList')}

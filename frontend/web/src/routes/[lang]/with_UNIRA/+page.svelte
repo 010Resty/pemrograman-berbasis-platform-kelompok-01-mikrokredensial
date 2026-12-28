@@ -213,7 +213,7 @@
 						</label>
 						<a
 							href={lp(lang, '/login')}
-							class="inline-flex min-h-9 items-center rounded-lg px-1 text-xs font-bold text-royal transition-colors hover:text-royal-hover hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-royal"
+							class="inline-flex min-h-11 items-center rounded-xl px-1 text-xs font-bold text-royal transition-colors hover:text-royal-hover hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-royal"
 						>
 							{t(lang, 'unira.forgot')}
 						</a>

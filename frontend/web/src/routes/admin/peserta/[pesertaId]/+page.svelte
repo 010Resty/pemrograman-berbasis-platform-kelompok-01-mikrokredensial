@@ -185,7 +185,7 @@
 						</span>
 					</div>
 					<p class="mt-0.5 text-sm text-slate-500">{user.email} · {roleLabel(user.role)}</p>
-					<p class="mt-1 text-[11px] text-slate-400">
+					<p class="mt-1 text-xs text-slate-500">
 						Bergabung {formatDate(user.createdAt)}
 					</p>
 				</div>

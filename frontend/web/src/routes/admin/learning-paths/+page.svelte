@@ -522,7 +522,7 @@
 						aria-labelledby="lp-cover-label"
 						class="w-full cursor-pointer rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3 py-2.5 text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-600 file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-white hover:file:bg-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600"
 					/>
-					<p class="mt-1 text-[11px] text-slate-400">
+					<p class="mt-1 text-xs text-slate-500">
 						Kirim foto langsung (JPG/PNG/WebP, maks 4 MB).
 					</p>
 				</div>
@@ -537,7 +537,7 @@
 						placeholder="Ceritakan isi dan tujuan Path ini dalam beberapa kalimat — tampil di katalog."
 						bind:value={description}
 					></textarea>
-					<p class="mt-1 text-[11px] text-slate-400">{description.trim().length} karakter — boleh panjang, tampil di katalog.</p>
+					<p class="mt-1 text-xs text-slate-500">{description.trim().length} karakter — boleh panjang, tampil di katalog.</p>
 				</div>
 				<div>
 					<label for="lp-price" class="mb-1 block text-xs font-bold text-slate-700">Harga paket (Rp)</label>
@@ -556,13 +556,13 @@
 					{#if fieldErrors.price}
 						<p id="lp-price-err" class="mt-1 text-xs font-medium text-red-600" role="alert">{fieldErrors.price}</p>
 					{:else}
-						<p class="mt-1 text-[11px] text-slate-400">0 = gratis, peserta cukup mendaftar.</p>
+						<p class="mt-1 text-xs text-slate-500">0 = gratis, peserta cukup mendaftar.</p>
 					{/if}
 				</div>
 				<div>
 					<span class="mb-1 block text-xs font-bold text-slate-700">Model struktur</span>
 					<p class="rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-sm font-semibold text-slate-700">Graf (node + relasi)</p>
-					<p class="mt-1 text-[11px] text-slate-400">Satu-satunya model aktif — bisa langsung publish setelah struktur lengkap.</p>
+					<p class="mt-1 text-xs text-slate-500">Satu-satunya model aktif — bisa langsung publish setelah struktur lengkap.</p>
 				</div>
 				<div class="flex gap-2">
 					<button

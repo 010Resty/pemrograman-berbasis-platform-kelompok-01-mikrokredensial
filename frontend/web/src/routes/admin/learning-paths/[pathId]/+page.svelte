@@ -1421,7 +1421,7 @@
 								<div>
 									<label for="panel-course-title" class="mb-1 block text-xs font-bold text-slate-700">Nama kursus <span class="text-red-500" aria-hidden="true">*</span></label>
 									<input id="panel-course-title" bind:value={editTitle} class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm focus:border-blue-500 focus:outline-2 focus:outline-blue-600" />
-									<p class="mt-1 text-[11px] text-slate-400">{editTitle.trim().length}/120 karakter, minimal 10.</p>
+									<p class="mt-1 text-xs text-slate-500">{editTitle.trim().length}/120 karakter, minimal 10.</p>
 								</div>
 
 								<div>
@@ -1431,26 +1431,26 @@
 										<span class={`rounded-lg px-2 py-1.5 text-center text-xs font-bold ${nodeRole(sn) === 'branch-entry' ? 'border border-violet-300 bg-white text-violet-700 shadow-sm' : 'text-slate-400'}`}>Cabang</span>
 										<span class={`rounded-lg px-2 py-1.5 text-center text-xs font-bold ${nodeRole(sn) === 'converge' ? 'border border-emerald-300 bg-white text-emerald-700 shadow-sm' : 'text-slate-400'}`}>Gabung</span>
 									</div>
-									<p class="mt-1 text-[11px] text-slate-400">Peran ditentukan oleh relasi masuk node ini — atur lewat tombol tambah (lanjutan / pilihan / titik gabung).</p>
+									<p class="mt-1 text-xs text-slate-500">Peran ditentukan oleh relasi masuk node ini — atur lewat tombol tambah (lanjutan / pilihan / titik gabung).</p>
 								</div>
 
 								<div>
 									<label for="panel-course-desc" class="mb-1 block text-xs font-bold text-slate-700">Ringkasan kursus <span class="text-red-500" aria-hidden="true">*</span></label>
 									<textarea id="panel-course-desc" rows="3" bind:value={editDesc} class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm focus:border-blue-500 focus:outline-2 focus:outline-blue-600"></textarea>
-									<p class="mt-1 text-[11px] text-slate-400">{editDesc.trim().length}/5000 karakter, minimal 30.</p>
+									<p class="mt-1 text-xs text-slate-500">{editDesc.trim().length}/5000 karakter, minimal 30.</p>
 								</div>
 
 								<div>
 									<label for="panel-node-pos" class="mb-1 block text-xs font-bold text-slate-700" title="Urutan tampil node dalam satu lapisan peta">Urutan tampil</label>
 									<input id="panel-node-pos" type="number" min="0" max="10000" step="1" bind:value={editPosition} class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm focus:border-blue-500 focus:outline-2 focus:outline-blue-600" />
-									<p class="mt-1 text-[11px] text-slate-400">0–10000, kecil tampil dulu dalam satu lapisan.</p>
+									<p class="mt-1 text-xs text-slate-500">0–10000, kecil tampil dulu dalam satu lapisan.</p>
 								</div>
 
 								<div class="grid grid-cols-2 gap-3">
 									<div>
 										<label for="panel-course-price" class="mb-1 block text-xs font-bold text-slate-700">Harga individual (Rp)</label>
 										<input id="panel-course-price" type="number" min="0" max="100000000" step="1" bind:value={editPrice} class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm focus:border-blue-500 focus:outline-2 focus:outline-blue-600" />
-										<p class="mt-1 text-[11px] text-slate-400">0 = gratis.</p>
+										<p class="mt-1 text-xs text-slate-500">0 = gratis.</p>
 									</div>
 									<div>
 										<span class="mb-1 block text-xs font-bold text-slate-700">Status kursus</span>
@@ -1480,14 +1480,14 @@
 									<label class="flex cursor-pointer items-center justify-between gap-3">
 										<span>
 											<span class="block text-xs font-bold text-slate-700">Wajib diselesaikan</span>
-											<span class="block text-[11px] text-slate-400">Peserta wajib menuntaskan sebelum lanjut</span>
+											<span class="block text-xs text-slate-500">Peserta wajib menuntaskan sebelum lanjut</span>
 										</span>
 										<input type="checkbox" bind:checked={editRequired} class="h-4 w-4 shrink-0 accent-blue-600" />
 									</label>
 									<label class="flex cursor-pointer items-center justify-between gap-3" title="Node awal langsung terbuka begitu peserta mendaftar">
 										<span>
 											<span class="block text-xs font-bold text-slate-700">Node awal (START)</span>
-											<span class="block text-[11px] text-slate-400">Terbuka langsung saat peserta mendaftar</span>
+											<span class="block text-xs text-slate-500">Terbuka langsung saat peserta mendaftar</span>
 										</span>
 										<input type="checkbox" bind:checked={editStart} class="h-4 w-4 shrink-0 accent-blue-600" />
 									</label>
@@ -1509,7 +1509,7 @@
 											Ada {sTeachers.length} instruktur — Path mensyaratkan tepat satu. Sisakan satu lewat Admin &gt; Kursus.
 										</p>
 									{/if}
-									<p class="mt-1.5 text-[11px] text-slate-400">Instruktur tunggal ditetapkan saat kursus dibuat dan dikelola di Admin &gt; Kursus.</p>
+									<p class="mt-1.5 text-xs text-slate-500">Instruktur tunggal ditetapkan saat kursus dibuat dan dikelola di Admin &gt; Kursus.</p>
 								</div>
 
 								{#if editError}
@@ -1594,8 +1594,8 @@
 		</div>
 
 		<footer class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 px-4 py-2.5 sm:px-5">
-			<span class="font-mono text-[11px] text-slate-400">{nodes.length} Node · {groups.length} Grup cabang · {mergeNodeCount()} Titik gabung</span>
-			<span class="font-mono text-[11px] text-slate-400">/{path.slug} · v{path.version}</span>
+			<span class="font-mono text-xs text-slate-500">{nodes.length} Node · {groups.length} Grup cabang · {mergeNodeCount()} Titik gabung</span>
+			<span class="font-mono text-xs text-slate-500">/{path.slug} · v{path.version}</span>
 		</footer>
 	</section>
 
@@ -1720,10 +1720,10 @@
 				</div>
 			{/if}
 			<div class="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Sumber kursus">
-				<button type="button" role="tab" aria-selected={addMode === 'create'} onclick={() => { addMode = 'create'; addError = ''; }} class={`rounded-lg px-3 py-2 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-blue-600 ${addMode === 'create' ? 'bg-white text-slate-900 shadow' : 'text-slate-500 hover:text-slate-700'}`}>
+				<button type="button" role="tab" aria-selected={addMode === 'create'} onclick={() => { addMode = 'create'; addError = ''; }} class={`inline-flex items-center min-h-11 rounded-lg px-3 py-2 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-blue-600 ${addMode === 'create' ? 'bg-white text-slate-900 shadow' : 'text-slate-500 hover:text-slate-700'}`}>
 					<i class="fa-solid fa-plus mr-1" aria-hidden="true"></i> Buat baru
 				</button>
-				<button type="button" role="tab" aria-selected={addMode === 'select'} onclick={() => { addMode = 'select'; addError = ''; }} class={`rounded-lg px-3 py-2 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-blue-600 ${addMode === 'select' ? 'bg-white text-slate-900 shadow' : 'text-slate-500 hover:text-slate-700'}`}>
+				<button type="button" role="tab" aria-selected={addMode === 'select'} onclick={() => { addMode = 'select'; addError = ''; }} class={`inline-flex items-center min-h-11 rounded-lg px-3 py-2 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-blue-600 ${addMode === 'select' ? 'bg-white text-slate-900 shadow' : 'text-slate-500 hover:text-slate-700'}`}>
 					<i class="fa-solid fa-list-check mr-1" aria-hidden="true"></i> Pakai yang ada
 				</button>
 			</div>
@@ -1731,7 +1731,7 @@
 				<div>
 					<label for="add-title" class="mb-1 block text-xs font-bold text-slate-700">Nama kursus <span class="text-red-500" aria-hidden="true">*</span></label>
 					<input id="add-title" bind:value={cTitle} placeholder="cth. JavaScript Dasar" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm focus:border-blue-500 focus:outline-2 focus:outline-blue-600" />
-					<p class="mt-1 text-[11px] text-slate-400">{cTitle.trim().length}/120 karakter, minimal 10.</p>
+					<p class="mt-1 text-xs text-slate-500">{cTitle.trim().length}/120 karakter, minimal 10.</p>
 				</div>
 				<div>
 					<span id="add-teacher-label" class="mb-1 block text-xs font-bold text-slate-700">Instruktur <span class="text-red-500" aria-hidden="true">*</span></span>
@@ -1769,10 +1769,10 @@
 													cTeacherId = String(t.id);
 													addTeacherOpen = false;
 												}}
-												class={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition-colors focus-visible:outline-2 focus-visible:outline-blue-600 ${cTeacherId === String(t.id) ? 'bg-blue-50 font-bold text-blue-800' : 'text-slate-700 hover:bg-slate-50'}`}
+												class={`min-h-11 flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition-colors focus-visible:outline-2 focus-visible:outline-blue-600 ${cTeacherId === String(t.id) ? 'bg-blue-50 font-bold text-blue-800' : 'text-slate-700 hover:bg-slate-50'}`}
 											>
 												<span class="min-w-0 truncate">{t.name}</span>
-												<span class="shrink-0 text-[11px] text-slate-400">{t.email}</span>
+												<span class="shrink-0 text-xs text-slate-500">{t.email}</span>
 											</button>
 										</li>
 									{:else}
@@ -1782,18 +1782,18 @@
 							</div>
 						{/if}
 					</div>
-					{#if teachersLoading}<p class="mt-1 text-[11px] text-slate-400">Memuat daftar instruktur...</p>{/if}
+					{#if teachersLoading}<p class="mt-1 text-xs text-slate-500">Memuat daftar instruktur...</p>{/if}
 					{#if !teachersLoading && teacherOptions.length === 0}<p class="mt-1 text-[11px] font-medium text-amber-600">Belum ada akun instruktur — undang dulu via Admin &gt; Undangan.</p>{/if}
 				</div>
 				<div>
 					<label for="add-price" class="mb-1 block text-xs font-bold text-slate-700">Harga (Rp)</label>
 					<input id="add-price" type="number" min="0" step="1" bind:value={cPrice} placeholder="cth. 50000" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm focus:border-blue-500 focus:outline-2 focus:outline-blue-600" />
-					<p class="mt-1 text-[11px] text-slate-400">0 = gratis.</p>
+					<p class="mt-1 text-xs text-slate-500">0 = gratis.</p>
 				</div>
 				<div>
 					<label for="add-desc" class="mb-1 block text-xs font-bold text-slate-700">Deskripsi singkat <span class="text-red-500" aria-hidden="true">*</span></label>
 					<textarea id="add-desc" rows="2" bind:value={cDescription} placeholder="Jelaskan isi kursus ini dalam beberapa kalimat…" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm focus:border-blue-500 focus:outline-2 focus:outline-blue-600"></textarea>
-					<p class="mt-1 text-[11px] text-slate-400">{cDescription.trim().length} karakter, minimal 30.</p>
+					<p class="mt-1 text-xs text-slate-500">{cDescription.trim().length} karakter, minimal 30.</p>
 				</div>
 			{:else}
 				{@const selPicked = selCourseId ? (selDetail ?? courseById.get(Number(selCourseId)) ?? null) : null}
@@ -1835,17 +1835,17 @@
 													selOpen = false;
 													void loadSelDetail();
 												}}
-												class={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition-colors focus-visible:outline-2 focus-visible:outline-blue-600 ${selCourseId === String(c.id) ? 'bg-blue-50 font-bold text-blue-800' : 'text-slate-700 hover:bg-slate-50'}`}
+												class={`min-h-11 flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition-colors focus-visible:outline-2 focus-visible:outline-blue-600 ${selCourseId === String(c.id) ? 'bg-blue-50 font-bold text-blue-800' : 'text-slate-700 hover:bg-slate-50'}`}
 											>
 												<span class="min-w-0 truncate">{c.title}</span>
-												<span class="shrink-0 text-[11px] text-slate-400">{c.status}{c.priceNominal > 0 ? ` · Rp${c.priceNominal}` : ' · GRATIS'}</span>
+												<span class="shrink-0 text-xs text-slate-500">{c.status}{c.priceNominal > 0 ? ` · Rp${c.priceNominal}` : ' · GRATIS'}</span>
 											</button>
 										</li>
 									{:else}
 										<li class="px-2.5 py-2 text-xs text-slate-400">Tidak ada kursus yang cocok.</li>
 									{/each}
 								</ul>
-								<p class="mt-2 border-t border-slate-100 px-1 pt-2 text-[11px] text-slate-400">{selCandidates().length} ditampilkan (maks 30); kursus yang sudah ada di Path disembunyikan agar tidak duplikat.</p>
+								<p class="mt-2 border-t border-slate-100 px-1 pt-2 text-xs text-slate-500">{selCandidates().length} ditampilkan (maks 30); kursus yang sudah ada di Path disembunyikan agar tidak duplikat.</p>
 							</div>
 						{/if}
 					</div>
@@ -1869,7 +1869,7 @@
 									<option value={t.id}>{t.name} — {t.email}</option>
 								{/each}
 							</select>
-							<p class="mt-1 text-[11px] text-slate-400">Kursus ini belum punya Instruktur — wajib tetapkan sebelum dipasang.</p>
+							<p class="mt-1 text-xs text-slate-500">Kursus ini belum punya Instruktur — wajib tetapkan sebelum dipasang.</p>
 						</div>
 					{/if}
 				{/if}
@@ -1916,7 +1916,7 @@
 				<div>
 					<label for="edit-path-title" class="mb-1 block text-xs font-bold text-slate-700">Nama Path <span class="text-red-500" aria-hidden="true">*</span></label>
 					<input id="edit-path-title" bind:value={pathTitle} class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm focus:border-blue-500 focus:outline-2 focus:outline-blue-600" />
-					<p class="mt-1 text-[11px] text-slate-400">Minimal 10 karakter · slug tidak dapat diubah.</p>
+					<p class="mt-1 text-xs text-slate-500">Minimal 10 karakter · slug tidak dapat diubah.</p>
 				</div>
 				<div>
 					<label for="edit-path-desc" class="mb-1 block text-xs font-bold text-slate-700">Deskripsi</label>
@@ -1929,7 +1929,7 @@
 				<div>
 					<label for="edit-path-price" class="mb-1 block text-xs font-bold text-slate-700">Harga paket (Rp)</label>
 					<input id="edit-path-price" type="number" min="0" max="100000000" step="1" bind:value={priceInput} class="w-48 rounded-xl border border-slate-200 px-3 py-2.5 text-sm focus:border-blue-500 focus:outline-2 focus:outline-blue-600" />
-					<p class="mt-1 text-[11px] text-slate-400">0 = gratis, peserta cukup mendaftar.</p>
+					<p class="mt-1 text-xs text-slate-500">0 = gratis, peserta cukup mendaftar.</p>
 				</div>
 				{#if editInfoError}
 					<p class="text-xs font-medium text-red-600" role="alert">{editInfoError}</p>
