@@ -176,6 +176,7 @@ export const checkMailEnvAtBoot = (): void => {
     } else {
       console.log(`[mail] SMTP aktif (${cfg.host}:${cfg.port}, secure=${cfg.secure})`);
     }
+    warmMailTransport(getMailProvider());
     if (!process.env.FRONTEND_URL?.trim()) {
       if (prod) {
         throw new Error(
@@ -226,7 +227,12 @@ function getSmtpTransport(): Transporter {
     s: cfg.secure,
   });
   if (smtpTransport && smtpTransportKey === key) return smtpTransport;
+  // Pool: handshake TLS+AUTH sekali per koneksi, dipakai ulang antar kirim
+  // (tanpa pool tiap OTP membuka koneksi baru — terukur ±4 dtk/kirim).
   smtpTransport = nodemailer.createTransport({
+    pool: true,
+    maxConnections: 5,
+    maxMessages: 100,
     host: cfg.host,
     port: cfg.port,
     secure: cfg.secure,
@@ -253,6 +259,9 @@ async function getEtherealTransport(): Promise<Transporter> {
   etherealTransportPromise ??= (async () => {
     const account = await nodemailer.createTestAccount();
     etherealTransport = nodemailer.createTransport({
+      pool: true,
+      maxConnections: 5,
+      maxMessages: 100,
       host: account.smtp.host,
       port: account.smtp.port,
       secure: account.smtp.secure,
@@ -264,6 +273,44 @@ async function getEtherealTransport(): Promise<Transporter> {
     return etherealTransport;
   })();
   return etherealTransportPromise;
+}
+
+/**
+ * Pemanasan transporter saat boot (tanpa memblokir start): kirim pertama
+ * oleh pengguna tidak lagi membayar handshake TLS+AUTH (dan untuk
+ * ethereal: pembuatan akun uji). Untuk SMTP asli, verify() juga
+ * memvalidasi kredensial sejak awal — password salah langsung terlihat
+ * di log startup, bukan saat register pertama.
+ */
+function warmMailTransport(provider: MailProvider): void {
+  try {
+    if (provider === "ethereal") {
+      // verify() membuka koneksi pool sejak boot (akun saja belum cukup:
+      // koneksi SMTP dibuat lazy pada kirim pertama).
+      void getEtherealTransport()
+        .then((t) => t.verify())
+        .catch((e: unknown) => {
+          console.warn(
+            `[mail] pemanasan ethereal gagal (akan dicoba lagi saat kirim pertama): ${e instanceof Error ? e.message : String(e)}`
+          );
+        });
+    } else if (provider === "smtp") {
+      const cfg = getSmtpConfig();
+      if (!cfg.host || !cfg.user) return;
+      void getSmtpTransport()
+        .verify()
+        .then(() => {
+          console.log("[mail] SMTP terverifikasi (koneksi + auth OK)");
+        })
+        .catch((e: unknown) => {
+          console.warn(
+            `[mail] SMTP belum bisa dipakai: ${e instanceof Error ? e.message : String(e)}`
+          );
+        });
+    }
+  } catch {
+    // Konfigurasi tidak valid sudah dilaporkan jalur boot normal.
+  }
 }
 
 async function sendViaEthereal(
