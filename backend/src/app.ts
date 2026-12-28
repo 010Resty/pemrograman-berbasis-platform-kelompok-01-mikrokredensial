@@ -23,6 +23,7 @@ import { uploadsRouter, filesRouter } from "./modules/uploads/upload.routes";
 import express, { Application, Request, Response, NextFunction } from "express";
 import cors from "cors";
 import helmet from "helmet";
+import compression from "compression";
 import morgan from "morgan";
 import dotenv from "dotenv";
 import { AuthValidationError } from "./modules/auth/auth.service";
@@ -51,6 +52,9 @@ const app: Application = express();
 
 // Security middleware
 app.use(helmet());
+// Kompresi respons teks (JSON/HTML katalog) — payload API turun besar;
+// tipe biner (gambar/PDF/QR PNG) dilewati compression berdasarkan content-type.
+app.use(compression());
 
 // CORS configuration: baca dari env, fallback dev.
 const corsOrigin = (process.env.CORS_ORIGIN ?? "http://localhost:5173")
