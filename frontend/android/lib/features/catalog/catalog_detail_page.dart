@@ -190,18 +190,6 @@ class _CatalogDetailPageState extends State<CatalogDetailPage> {
               ),
             )
           else ...[
-            OutlinedButton.icon(
-              onPressed: _enrollFree,
-              icon: const Icon(Icons.play_arrow),
-              label: const Text('Coba daftar'),
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size.fromHeight(48),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.md),
-                ),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
             TextField(
               controller: _voucher,
               textCapitalization: TextCapitalization.characters,

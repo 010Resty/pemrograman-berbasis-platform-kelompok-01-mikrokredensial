@@ -77,16 +77,29 @@ class _RoleBottomNavScaffoldState extends State<RoleBottomNavScaffold>
   late final List<BottomNavTab> _tabs;
   Widget? _header;
 
+  /// Tab yang sudah pernah dibuka: halaman tab lain dibangun lazy saat
+  /// pertama dipilih, bukan semuanya saat login (IndexedStack membangun
+  /// semua anaknya — tanpa ini 5 tab menembak API serentak saat start).
+  final Set<int> _visited = {0};
+
   /// Fade+geser halus saat ganti tab (tetap dalam IndexedStack yang sama,
   /// sehingga state tiap tab tidak ter-reset). Mati bila reduced-motion.
   late final AnimationController _tabFade;
 
   void _selectTab(int i) {
     if (i < 0 || i >= _tabs.length || i == _index) {
-      if (i >= 0 && i < _tabs.length) setState(() => _index = i);
+      if (i >= 0 && i < _tabs.length) {
+        setState(() {
+          _index = i;
+          _visited.add(i);
+        });
+      }
       return;
     }
-    setState(() => _index = i);
+    setState(() {
+      _index = i;
+      _visited.add(i);
+    });
     if (!MediaQuery.of(context).disableAnimations) {
       _tabFade.forward(from: 0);
     }
@@ -221,7 +234,12 @@ class _RoleBottomNavScaffoldState extends State<RoleBottomNavScaffold>
                 },
                 child: IndexedStack(
                   index: _index,
-                  children: [for (final t in _tabs) t.page],
+                  children: [
+                    for (var i = 0; i < _tabs.length; i++)
+                      _visited.contains(i)
+                          ? _tabs[i].page
+                          : const SizedBox.shrink(),
+                  ],
                 ),
               ),
             ),
@@ -257,6 +275,7 @@ class _RoleBottomNavScaffoldState extends State<RoleBottomNavScaffold>
 }
 
 /// Baris identitas pengguna + tombol keluar di atas konten tab.
+/// Fallback bila pemanggil tidak memberi header/headerBuilder.
 class _UserHeader extends StatelessWidget {
   const _UserHeader({required this.user, required this.onLogout});
 

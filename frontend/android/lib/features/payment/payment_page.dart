@@ -8,6 +8,7 @@ import '../../shared_ui.dart';
 import '../../theme/app_tokens.dart';
 import '../profile/profile_api.dart';
 import 'payment_api.dart';
+import 'qr_countdown_chip.dart';
 
 /// Bayar QRIS DINAMIS DOKU: buat antrean → pindai QR (nominal tampil
 /// otomatis) → polling status → akses dibuka otomatis via webhook.
@@ -29,7 +30,6 @@ class _PaymentPageState extends State<PaymentPage>
   String? _error;
   bool _busy = false;
   Timer? _poll;
-  Timer? _ticker;
   int _pollAttempt = 0;
   bool _checking = false;
   String? _pollError;
@@ -56,7 +56,6 @@ class _PaymentPageState extends State<PaymentPage>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _poll?.cancel();
-    _ticker?.cancel();
     _voucherCtrl.dispose();
     super.dispose();
   }
@@ -68,14 +67,12 @@ class _PaymentPageState extends State<PaymentPage>
     switch (state) {
       case AppLifecycleState.resumed:
         _schedulePoll();
-        _startTicker();
         break;
       case AppLifecycleState.paused:
       case AppLifecycleState.inactive:
       case AppLifecycleState.detached:
       case AppLifecycleState.hidden:
         _poll?.cancel();
-        _ticker?.cancel();
         break;
     }
   }
@@ -114,12 +111,10 @@ class _PaymentPageState extends State<PaymentPage>
     _pollAttempt = 0;
     _pollError = null;
     _schedulePoll();
-    _startTicker();
   }
 
   void _stopPolling() {
     _poll?.cancel();
-    _ticker?.cancel();
   }
 
   void _schedulePoll() {
@@ -133,21 +128,6 @@ class _PaymentPageState extends State<PaymentPage>
         _pollAttempt = (_pollAttempt + 1).clamp(0, _backoff.length - 1);
         _schedulePoll();
       }
-    });
-  }
-
-  void _startTicker() {
-    _ticker?.cancel();
-    final p = _payment;
-    if (p == null || !p.isPending || _qrRemaining == null) return;
-    _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (!mounted) return;
-      final cur = _payment;
-      if (cur == null || !cur.isPending) {
-        _ticker?.cancel();
-        return;
-      }
-      setState(() {});
     });
   }
 
@@ -267,11 +247,16 @@ class _PaymentPageState extends State<PaymentPage>
     }
   }
 
-  /// Sisa waktu QR (dari dokuExpiresAt server). Null = tak diketahui.
-  Duration? get _qrRemaining {
+  /// Waktu kedaluwarsa QR dari server (null = tak diketahui).
+  DateTime? get _qrExpiresAt {
     final exp = _payment?.dokuExpiresAt;
     if (exp == null || exp.isEmpty) return null;
-    final end = DateTime.tryParse(exp);
+    return DateTime.tryParse(exp);
+  }
+
+  /// Sisa waktu QR. Null = tak diketahui.
+  Duration? get _qrRemaining {
+    final end = _qrExpiresAt;
     if (end == null) return null;
     final left = end.difference(DateTime.now());
     return left.isNegative ? Duration.zero : left;
@@ -280,15 +265,6 @@ class _PaymentPageState extends State<PaymentPage>
   bool get _qrExpired {
     final r = _qrRemaining;
     return r != null && r == Duration.zero;
-  }
-
-  String get _qrCountdown {
-    final r = _qrRemaining;
-    if (r == null) return '';
-    final s = r.inSeconds;
-    final m = (s ~/ 60).toString().padLeft(2, '0');
-    final rest = (s % 60).toString().padLeft(2, '0');
-    return '$m:$rest';
   }
 
   Future<void> _confirmCancel() async {
@@ -526,25 +502,14 @@ class _PaymentPageState extends State<PaymentPage>
                       'Pindai dengan m-banking / e-wallet apa pun — nominal tampil otomatis.',
                       textAlign: TextAlign.center,
                     ),
-                    if (_qrRemaining != null && !_qrExpired) ...[
+                    if (_qrExpiresAt != null && !_qrExpired) ...[
                       const SizedBox(height: AppSpacing.xs),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.md,
-                            vertical: AppSpacing.sm),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          border:
-                              Border.all(color: AppColors.primaryContainer),
-                          borderRadius:
-                              BorderRadius.circular(AppRadius.pill),
-                        ),
-                        child: Text('QR berlaku $_qrCountdown',
-                            style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.primary)),
-                      )
+                      QrCountdownChip(
+                        expiresAt: _qrExpiresAt!,
+                        onExpired: () {
+                          if (mounted) setState(() {});
+                        },
+                      ),
                     ],
                     if (_qrExpired) ...[
                       const SizedBox(height: AppSpacing.xs),

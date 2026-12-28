@@ -52,7 +52,7 @@ abstract final class AppTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          minimumSize: const Size(48, 32),
+          minimumSize: const Size(48, 48),
           tapTargetSize: MaterialTapTargetSize.padded,
         ),
       ),

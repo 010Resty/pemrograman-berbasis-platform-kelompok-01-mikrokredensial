@@ -1,4 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Wajib untuk build release: manifest debug/profile membawa izin ini
+         dari template Flutter, manifest utama tidak — tanpa ini release
+         tidak bisa mengakses jaringan sama sekali. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="aristoteles"
         android:name="${applicationName}"

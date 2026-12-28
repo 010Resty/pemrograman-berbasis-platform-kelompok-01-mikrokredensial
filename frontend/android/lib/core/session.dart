@@ -6,6 +6,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'api_client.dart';
 import 'auth_api.dart';
 import 'models.dart';
+import 'offline_cache.dart';
 
 /// Sesi aplikasi: access token di memori, refresh token di secure storage.
 /// Login-first: tidak ada sesi valid = wajib ke halaman login.
@@ -154,6 +155,9 @@ class SessionManager extends ChangeNotifier {
   Future<void> clear() async {
     _accessToken = null;
     _user = null;
+    // Cache offline berisi cuplikan data akun ini — wajib dibersihkan di
+    // semua jalur keluar sesi (termasuk 401 paksa), bukan hanya logout manual.
+    await OfflineCache().clearAll();
     await _storage.delete(key: _kAccess);
     await _storage.delete(key: _kRefresh);
     await _storage.delete(key: _kUser);

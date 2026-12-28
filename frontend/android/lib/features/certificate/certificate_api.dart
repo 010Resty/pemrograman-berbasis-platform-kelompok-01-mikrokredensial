@@ -142,6 +142,18 @@ class CertificateApi {
     );
   }
 
+  /// Klaim sertifikat kursus yang sudah tuntas (idempoten di server;
+  /// auto-issue backend biasanya sudah menerbitkannya — endpoint ini
+  /// jaring pengaman bila belum terbit, mis. lolos dari pemicu otomatis).
+  Future<Map<String, Object?>> claimCourseCertificate(int courseId) {
+    return _api.post<Map<String, Object?>>(
+      '/courses/$courseId/certificate',
+      body: <String, Object?>{},
+      fromData: (json) =>
+          (json as Map?)?.cast<String, Object?>() ?? <String, Object?>{},
+    );
+  }
+
   Future<CourseCertStatus?> courseStatus(int courseId) async {
     try {
       final data = await _api.get<Object?>(

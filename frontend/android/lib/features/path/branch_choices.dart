@@ -116,7 +116,7 @@ class BranchChoices extends StatelessWidget {
                 icon: Icons.undo,
                 loading: busy,
                 loadingLabel: 'Membatalkan…',
-                height: 44,
+                height: 48,
                 onPressed: () => onLeave(item.option.id),
               )
             else
@@ -125,7 +125,7 @@ class BranchChoices extends StatelessWidget {
                 icon: Icons.check,
                 loading: busy,
                 loadingLabel: 'Memilih…',
-                height: 44,
+                height: 48,
                 onPressed: () => onPick(item.option.id),
               ),
           ],

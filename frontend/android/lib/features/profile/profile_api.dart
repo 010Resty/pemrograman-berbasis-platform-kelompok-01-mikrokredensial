@@ -147,46 +147,4 @@ class VoucherApi {
   }
 }
 
-class CoursePromoQuote {
-  CoursePromoQuote({
-    required this.slug,
-    required this.discountPercent,
-    required this.discountAmount,
-    required this.promoPrice,
-  });
 
-  final String slug;
-  final int discountPercent;
-  final int discountAmount;
-  final int promoPrice;
-
-  factory CoursePromoQuote.fromJson(Object? json) {
-    final m = (json as Map?)?.cast<String, Object?>() ?? {};
-    int asInt(Object? v) => v is int ? v : int.tryParse('$v') ?? 0;
-    return CoursePromoQuote(
-      slug: '${m['slug'] ?? ''}',
-      discountPercent: asInt(m['discountPercent']),
-      discountAmount: asInt(m['discountAmount']),
-      promoPrice: asInt(m['promoPrice']),
-    );
-  }
-}
-
-class PromoApi {
-  PromoApi(this._api);
-
-  final ApiClient _api;
-
-  Future<CoursePromoQuote?> courseQuote(int courseId) async {
-    try {
-      final data = await _api.get<Object?>(
-        '/promos/course/$courseId',
-        (json) => json,
-      );
-      if (data == null) return null;
-      return CoursePromoQuote.fromJson(data);
-    } on ApiException {
-      return null;
-    }
-  }
-}

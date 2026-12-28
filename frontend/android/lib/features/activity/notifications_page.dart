@@ -13,6 +13,8 @@ import '../certificate/certificates_page.dart';
 import '../payment/payment_api.dart';
 import '../payment/payment_history_page.dart';
 import '../payment/payment_page.dart';
+import '../promo/patungan_group_page.dart';
+import '../promo/promo_api.dart';
 
 /// Halaman Notifikasi peserta: pembayaran menunggu/ditolak + sertifikat
 /// terbit, dimuat dari API yang sudah ada (tanpa Firebase/FCM).
@@ -31,13 +33,17 @@ class NotificationsPage extends StatefulWidget {
   State<NotificationsPage> createState() => _NotificationsPageState();
 }
 
-class _NotificationsPageState extends State<NotificationsPage> {
+class _NotificationsPageState extends State<NotificationsPage>
+    with WidgetsBindingObserver {
   List<MyPayment> _pending = [];
   List<MyPayment> _rejected = [];
+  List<PatunganGroupSummary> _patunganInvites = [];
   List<MyCertificate> _certs = [];
   List<FreshAlert> _fresh = [];
   DateTime? _checkedAt;
   bool _loading = true;
+  bool _inFlight = false;
+  bool _resumed = true;
   String? _error;
   Timer? _timer;
 
@@ -46,25 +52,40 @@ class _NotificationsPageState extends State<NotificationsPage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _load();
     _timer = Timer.periodic(const Duration(seconds: 60), (_) {
-      if (mounted) _load();
+      if (mounted && _resumed) _load();
     });
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
     super.dispose();
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _resumed = state == AppLifecycleState.resumed;
+    if (_resumed && mounted) _load();
+  }
+
   Future<void> _load() async {
+    if (_inFlight) return;
+    _inFlight = true;
     try {
-      final pending =
-          await PaymentApi(widget.api).mineList(status: 'menunggu', limit: 50);
-      final rejected =
-          await PaymentApi(widget.api).mineList(status: 'ditolak', limit: 50);
-      final certs = await CertificateApi(widget.api).mine();
+      final (pending, rejected, certs, patungan) = await (
+        PaymentApi(widget.api).mineList(status: 'menunggu', limit: 50),
+        PaymentApi(widget.api).mineList(status: 'ditolak', limit: 50),
+        CertificateApi(widget.api).mine(),
+        // Undangan patungan: kegagalan endpoint ini tidak menggagalkan
+        // notifikasi pembayaran/sertifikat (fallback daftar kosong).
+        PatunganApi(widget.api)
+            .mine()
+            .catchError((_) => <PatunganGroupSummary>[]),
+      ).wait;
 
       final check = await _center.check(
         fetchPending: () async => [
@@ -97,6 +118,9 @@ class _NotificationsPageState extends State<NotificationsPage> {
       setState(() {
         _pending = pending.items;
         _rejected = rejected.items;
+        _patunganInvites = patungan
+            .where((g) => g.status == 'pending' && g.inviteStatus == 'pending')
+            .toList();
         _certs = certs;
         _fresh = check.fresh;
         _checkedAt = check.checkedAt;
@@ -113,6 +137,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
       if (!mounted) return;
       setState(() => _error = e.message);
     } finally {
+      _inFlight = false;
       if (mounted) setState(() => _loading = false);
     }
   }
@@ -136,7 +161,10 @@ class _NotificationsPageState extends State<NotificationsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final empty = _pending.isEmpty && _rejected.isEmpty && _certs.isEmpty;
+    final empty = _pending.isEmpty &&
+        _rejected.isEmpty &&
+        _patunganInvites.isEmpty &&
+        _certs.isEmpty;
     return Scaffold(
       appBar: AppBar(title: const Text('Notifikasi')),
       body: _loading
@@ -164,7 +192,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                         const SizedBox(height: AppSpacing.lg),
                         StateViews.empty(
                           'Tidak ada notifikasi',
-                          'Pembayaran menunggu/ditolak dan sertifikat baru akan muncul di sini.',
+                          'Pembayaran menunggu/ditolak, undangan patungan, dan sertifikat baru akan muncul di sini.',
                           icon: Icons.notifications_none_outlined,
                         ),
                       ],
@@ -173,6 +201,42 @@ class _NotificationsPageState extends State<NotificationsPage> {
                         for (final p in _pending)
                           _paymentTile(p, 'pending', StatusTone.warning,
                               'Menunggu verifikasi'),
+                      ],
+                      if (_patunganInvites.isNotEmpty) ...[
+                        _header('Undangan patungan'),
+                        for (final g in _patunganInvites)
+                          Padding(
+                            padding:
+                                const EdgeInsets.only(bottom: AppSpacing.sm),
+                            child: Card(
+                              margin: EdgeInsets.zero,
+                              elevation: 0,
+                              shape: RoundedRectangleBorder(
+                                borderRadius:
+                                    BorderRadius.circular(AppRadius.lg),
+                                side: BorderSide(color: AppColors.border),
+                              ),
+                              child: ListTile(
+                                leading: const Icon(
+                                    Icons.group_outlined,
+                                    color: AppColors.warning),
+                                title: Text(g.courseTitle ?? g.code),
+                                subtitle: Text(
+                                  '${g.code} · iuranmu ${formatIDR(g.myShare)}',
+                                  style: AppText.small,
+                                ),
+                                trailing: const StatusChip(
+                                    label: 'Menunggu jawaban',
+                                    tone: StatusTone.warning),
+                                onTap: () => Navigator.of(context).push(
+                                  AppPageRoute(
+                                    builder: (_) => PatunganGroupPage(
+                                        api: widget.api, groupId: g.id),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
                       ],
                       if (_rejected.isNotEmpty) ...[
                         _header('Pembayaran ditolak'),

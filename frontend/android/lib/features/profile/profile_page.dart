@@ -58,6 +58,7 @@ class _ProfilePageState extends State<ProfilePage> {
   String _progressLabel = '-';
 
   final _name = TextEditingController();
+  final _username = TextEditingController();
   final _phone = TextEditingController();
   final _birthPlace = TextEditingController();
   final _birthDate = TextEditingController();
@@ -74,6 +75,7 @@ class _ProfilePageState extends State<ProfilePage> {
   @override
   void dispose() {
     _name.dispose();
+    _username.dispose();
     _phone.dispose();
     _birthPlace.dispose();
     _birthDate.dispose();
@@ -83,6 +85,7 @@ class _ProfilePageState extends State<ProfilePage> {
   void _applyRaw(Map<String, Object?> raw) {
     _raw = raw;
     _name.text = '${raw['name'] ?? ''}';
+    _username.text = '${raw['username'] ?? ''}';
     _phone.text = '${raw['phone'] ?? ''}';
     _birthPlace.text = '${raw['birthPlace'] ?? ''}';
     _birthDate.text = '${raw['birthDate'] ?? ''}';
@@ -140,25 +143,27 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Future<void> _save() async {
+    final usernameVal = _username.text.trim().toLowerCase();
+    if (!RegExp(r'^[a-z0-9_.-]{3,30}$').hasMatch(usernameVal)) {
+      setState(() => _error =
+          'Username 3–30 karakter: huruf kecil, angka, titik, underscore, strip.');
+      return;
+    }
     setState(() {
       _saving = true;
       _error = null;
     });
     try {
+      // Field opsional selalu dikirim (kosong = null di server) agar
+      // pengguna bisa mengosongkan telepon/tempat-tanggal lahir/gender.
       final body = <String, Object?>{
         'name': _name.text.trim(),
+        'username': usernameVal,
+        'phone': _phone.text.trim(),
+        'birthPlace': _birthPlace.text.trim(),
+        'birthDate': _birthDate.text.trim(),
+        'gender': _gender,
       };
-      if (_phone.text.trim().isNotEmpty) {
-        body['phone'] = _phone.text.trim();
-      }
-      if (_birthPlace.text.trim().isNotEmpty) {
-        body['birthPlace'] = _birthPlace.text.trim();
-      }
-      if (_birthDate.text.trim().isNotEmpty) {
-        body['birthDate'] = _birthDate.text.trim();
-      }
-      final gender = _gender;
-      if (gender != null) body['gender'] = gender;
       await ProfileApi(widget.api).update(body);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -861,6 +866,11 @@ class _ProfilePageState extends State<ProfilePage> {
             TextField(
               controller: _name,
               decoration: authField(context, 'Nama lengkap'),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            TextField(
+              controller: _username,
+              decoration: authField(context, 'Username'),
             ),
             const SizedBox(height: AppSpacing.md),
             TextField(

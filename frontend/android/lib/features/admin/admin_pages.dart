@@ -568,7 +568,7 @@ class _AdminPaymentsPageState extends State<AdminPaymentsPage> {
 
   static const _filters = [
     ('menunggu', 'Menunggu'),
-    ('berhasil', 'Berhasil'),
+    ('diverifikasi', 'Diverifikasi'),
     ('ditolak', 'Ditolak'),
     ('all', 'Semua'),
   ];

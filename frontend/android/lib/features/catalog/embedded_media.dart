@@ -107,27 +107,76 @@ class _WebEmbedVideo extends StatefulWidget {
 }
 
 class _WebEmbedVideoState extends State<_WebEmbedVideo> {
-  late final WebViewController _controller;
+  WebViewController? _controller;
   int _progress = 0;
+  bool _started = false;
 
-  @override
-  void initState() {
-    super.initState();
-    _controller = WebViewController()
-      ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setBackgroundColor(Colors.black)
-      ..setNavigationDelegate(
-        NavigationDelegate(
-          onProgress: (p) {
-            if (mounted) setState(() => _progress = p);
-          },
-        ),
-      )
-      ..loadRequest(Uri.parse(widget.src));
+  void _start() {
+    if (_started) return;
+    setState(() {
+      _started = true;
+      _controller = WebViewController()
+        ..setJavaScriptMode(JavaScriptMode.unrestricted)
+        ..setBackgroundColor(Colors.black)
+        ..setNavigationDelegate(
+          NavigationDelegate(
+            onProgress: (p) {
+              if (mounted) setState(() => _progress = p);
+            },
+          ),
+        )
+        ..loadRequest(Uri.parse(widget.src));
+    });
+  }
+
+  String? get _thumbUrl {
+    final m = RegExp(r'youtube\.com/embed/([\w-]{6,})').firstMatch(widget.src);
+    final id = m?.group(1);
+    return id == null ? null : 'https://img.youtube.com/vi/$id/hqdefault.jpg';
   }
 
   @override
   Widget build(BuildContext context) {
+    final controller = _controller;
+    // Play-first: WebView + beban halaman embed baru dibuat saat diketuk,
+    // bukan untuk setiap video di materi panjang.
+    if (!_started || controller == null) {
+      final thumb = _thumbUrl;
+      return AspectRatio(
+        aspectRatio: 16 / 9,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          child: Semantics(
+            button: true,
+            label: 'Putar video',
+            child: InkWell(
+              onTap: _start,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (thumb != null)
+                    Image.network(
+                      thumb,
+                      fit: BoxFit.cover,
+                      errorBuilder: (ctx, err, stack) => const _VideoGradient(),
+                    )
+                  else
+                    const _VideoGradient(),
+                  const Center(
+                    child: CircleAvatar(
+                      radius: 28,
+                      backgroundColor: Colors.black54,
+                      child: Icon(Icons.play_arrow,
+                          color: Colors.white, size: 32),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     return AspectRatio(
       aspectRatio: 16 / 9,
       child: ClipRRect(
@@ -135,7 +184,7 @@ class _WebEmbedVideoState extends State<_WebEmbedVideo> {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            WebViewWidget(controller: _controller),
+            WebViewWidget(controller: controller),
             if (_progress < 100)
               Positioned(
                 top: 0,
@@ -147,6 +196,24 @@ class _WebEmbedVideoState extends State<_WebEmbedVideo> {
                 ),
               ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Latar gradien fasad video sebelum diketuk (dipakai WebView & berkas).
+class _VideoGradient extends StatelessWidget {
+  const _VideoGradient();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: [AppColors.primary, AppColors.ink],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
         ),
       ),
     );
@@ -166,34 +233,29 @@ class _FileVideo extends StatefulWidget {
 
 class _FileVideoState extends State<_FileVideo> {
   VideoPlayerController? _controller;
-  late final Future<void> _init;
+  Future<void>? _init;
+  bool _started = false;
   bool _failed = false;
 
-  @override
-  void initState() {
-    super.initState();
+  void _start() {
+    if (_started) return;
+    setState(() => _started = true);
     final uri = Uri.tryParse(widget.src);
     if (uri == null) {
-      _failed = true;
-      _init = Future.value();
+      setState(() => _failed = true);
       return;
     }
-    _controller = VideoPlayerController.networkUrl(uri);
-    _init = _controller!.initialize().catchError((_) {
+    final controller = VideoPlayerController.networkUrl(uri);
+    _controller = controller;
+    _init = controller.initialize().catchError((_) {
       if (mounted) setState(() => _failed = true);
     }).whenComplete(() {
       if (mounted) setState(() {});
     });
-    _controller!.addListener(_onTick);
-  }
-
-  void _onTick() {
-    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
-    _controller?.removeListener(_onTick);
     _controller?.dispose();
     super.dispose();
   }
@@ -210,6 +272,36 @@ class _FileVideoState extends State<_FileVideo> {
 
   @override
   Widget build(BuildContext context) {
+    if (!_started) {
+      // Play-first: controller + unduhan video baru dimulai saat diketuk.
+      return AspectRatio(
+        aspectRatio: 16 / 9,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          child: Semantics(
+            button: true,
+            label: 'Putar video',
+            child: InkWell(
+              onTap: _start,
+              child: const Stack(
+                fit: StackFit.expand,
+                children: [
+                  _VideoGradient(),
+                  Center(
+                    child: CircleAvatar(
+                      radius: 28,
+                      backgroundColor: Colors.black54,
+                      child: Icon(Icons.play_arrow,
+                          color: Colors.white, size: 32),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     final c = _controller;
     if (_failed || c == null) {
       return Container(
@@ -252,39 +344,46 @@ class _FileVideoState extends State<_FileVideo> {
                 child: Center(child: CircularProgressIndicator()),
               );
             }
-            final playing = c.value.isPlaying;
-            return GestureDetector(
-              onTap: _toggle,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  VideoPlayer(c),
-                  if (!playing)
-                    const Center(
-                      child: CircleAvatar(
-                        radius: 28,
-                        backgroundColor: Colors.black54,
-                        child: Icon(Icons.play_arrow,
-                            color: Colors.white, size: 32),
+            return AnimatedBuilder(
+              animation: c,
+              child: VideoPlayer(c),
+              builder: (context, child) => Semantics(
+                button: true,
+                label: c.value.isPlaying ? 'Jeda video' : 'Putar video',
+                child: GestureDetector(
+                  onTap: _toggle,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      child!,
+                      if (!c.value.isPlaying)
+                        const Center(
+                          child: CircleAvatar(
+                            radius: 28,
+                            backgroundColor: Colors.black54,
+                            child: Icon(Icons.play_arrow,
+                                color: Colors.white, size: 32),
+                          ),
+                        ),
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        child: VideoProgressIndicator(
+                          c,
+                          allowScrubbing: true,
+                          padding: const EdgeInsets.symmetric(
+                              vertical: AppSpacing.xs),
+                          colors: const VideoProgressColors(
+                            playedColor: AppColors.primary,
+                            bufferedColor: Colors.white38,
+                            backgroundColor: Colors.black38,
+                          ),
+                        ),
                       ),
-                    ),
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    child: VideoProgressIndicator(
-                      c,
-                      allowScrubbing: true,
-                      padding: const EdgeInsets.symmetric(
-                          vertical: AppSpacing.xs),
-                      colors: const VideoProgressColors(
-                        playedColor: AppColors.primary,
-                        bufferedColor: Colors.white38,
-                        backgroundColor: Colors.black38,
-                      ),
-                    ),
+                    ],
                   ),
-                ],
+                ),
               ),
             );
           },
@@ -324,7 +423,6 @@ class _EmbeddedAudioState extends State<EmbeddedAudio> {
   bool _ready = false;
   bool _playing = false;
   bool _failed = false;
-  Duration _pos = Duration.zero;
   Duration _dur = Duration.zero;
   final List<StreamSubscription<dynamic>> _subs = [];
 
@@ -334,10 +432,6 @@ class _EmbeddedAudioState extends State<EmbeddedAudio> {
     _subs.add(_player.onPlayerStateChanged.listen((s) {
       if (!mounted) return;
       setState(() => _playing = s == PlayerState.playing);
-    }));
-    _subs.add(_player.onPositionChanged.listen((p) {
-      if (!mounted) return;
-      setState(() => _pos = p);
     }));
     _subs.add(_player.onDurationChanged.listen((d) {
       if (!mounted) return;
@@ -392,6 +486,7 @@ class _EmbeddedAudioState extends State<EmbeddedAudio> {
           Row(
             children: [
               IconButton.filled(
+                tooltip: _playing ? 'Jeda' : 'Putar',
                 onPressed: _busy ? null : _toggle,
                 icon: _busy
                     ? const SizedBox(
@@ -417,16 +512,31 @@ class _EmbeddedAudioState extends State<EmbeddedAudio> {
           ),
           if (_dur > Duration.zero) ...[
             const SizedBox(height: AppSpacing.xs),
-            LinearProgressIndicator(
-              value: _dur.inMilliseconds == 0
-                  ? 0
-                  : (_pos.inMilliseconds / _dur.inMilliseconds)
-                      .clamp(0.0, 1.0),
-              minHeight: 4,
+            // StreamBuilder: rebuild hanya bilah progres + label waktu,
+            // bukan seluruh tile audio pada setiap perubahan posisi.
+            StreamBuilder<Duration>(
+              stream: _player.onPositionChanged,
+              initialData: Duration.zero,
+              builder: (context, snap) {
+                final pos = snap.data ?? Duration.zero;
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    LinearProgressIndicator(
+                      value: _dur.inMilliseconds == 0
+                          ? 0
+                          : (pos.inMilliseconds / _dur.inMilliseconds)
+                              .clamp(0.0, 1.0),
+                      minHeight: 4,
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text('${_fmtClock(pos)} / ${_fmtClock(_dur)}',
+                        style: AppText.small),
+                  ],
+                );
+              },
             ),
-            const SizedBox(height: AppSpacing.xs),
-            Text('${_fmtClock(_pos)} / ${_fmtClock(_dur)}',
-                style: AppText.small),
           ],
           if (_failed) ...[
             const SizedBox(height: AppSpacing.xs),

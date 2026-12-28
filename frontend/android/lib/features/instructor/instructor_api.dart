@@ -1041,6 +1041,52 @@ String plainTextFromTiptap(String? contentJson) {
   return lines.join('\n').trim();
 }
 
+/// True bila menyimpan dokumen ini lewat editor teks polos Android akan
+/// menghilangkan format: node non-paragraf (heading/list/kode/kutipan),
+/// teks bermark (tebal/miring/tautan), atau media lebih dari satu.
+/// Dipakai sebagai gerbang peringatan agar materi kaya dari web tidak
+/// ter-rata diam-diam saat disunting dari Android.
+bool tiptapDocLossyOnPlainTextSave(String? contentJson) {
+  if (contentJson == null || !contentJson.trim().startsWith('{')) return false;
+  var media = 0;
+  var complex = false;
+  void walk(Object? n) {
+    if (complex) return;
+    if (n is Map) {
+      final type = '${n['type'] ?? ''}';
+      if (type == 'image' ||
+          type == 'videoEmbed' ||
+          type == 'audioEmbed' ||
+          type == 'pdfAttachment') {
+        media++;
+      }
+      if (type == 'text') {
+        final marks = n['marks'];
+        if (marks is List && marks.isNotEmpty) complex = true;
+      } else if (type.isNotEmpty &&
+          type != 'doc' &&
+          type != 'paragraph') {
+        complex = true;
+      }
+      final c = n['content'];
+      if (c is List) {
+        for (final child in c) {
+          walk(child);
+        }
+      }
+    } else if (n is List) {
+      for (final child in n) {
+        walk(child);
+      }
+    }
+  }
+
+  for (final raw in _tiptapBlocksOf(contentJson)) {
+    walk(raw);
+  }
+  return complex || media > 1;
+}
+
 /// Urai dokumen brief tugas Android kembali menjadi deskripsi +
 /// tujuan + langkah berdasarkan penanda [tiptapTaskDoc]. Dokumen web
 /// lama (hanya brief, tanpa penanda) seluruhnya menjadi deskripsi.

@@ -6,6 +6,7 @@ import '../../core/file_url.dart';
 import '../../shared_ui.dart';
 import '../../theme/app_tokens.dart';
 import '../certificate/certificate_api.dart';
+import '../certificate/certificates_page.dart';
 import '../learning/progress_api.dart';
 import '../path/path_api.dart';
 import 'catalog_api.dart';
@@ -49,6 +50,7 @@ class _CourseDetailPageState extends State<CourseDetailPage> {
   List<TreeModule> _tree = [];
   Set<String> _done = {};
   CourseCertStatus? _courseCert;
+  bool _claiming = false;
   bool _pathLocked = false;
   bool _loading = true;
   String? _error;
@@ -151,9 +153,32 @@ class _CourseDetailPageState extends State<CourseDetailPage> {
     if (mounted) _load();
   }
 
+  Future<void> _claimCert() async {
+    if (_claiming) return;
+    setState(() => _claiming = true);
+    try {
+      await CertificateApi(widget.api)
+          .claimCourseCertificate(widget.courseId);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Sertifikat berhasil diterbitkan.')),
+      );
+      await _load();
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.message)));
+    } finally {
+      if (mounted) setState(() => _claiming = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final resume = _resume;
+    final cert = _courseCert;
+    final canClaim = cert?.eligible == true && cert?.certificateCode == null;
+    final hasCert = cert?.certificateCode != null;
     return Scaffold(
       appBar: AppBar(title: Text(_course?.title ?? 'Kursus')),
       body: _loading
@@ -210,7 +235,9 @@ class _CourseDetailPageState extends State<CourseDetailPage> {
                         },
                       ),
                     ),
-      bottomNavigationBar: (!_loading && _error == null && resume != null)
+      bottomNavigationBar: (!_loading &&
+              _error == null &&
+              (resume != null || canClaim || hasCert))
           ? SafeArea(
               child: Padding(
                 padding: EdgeInsets.fromLTRB(
@@ -219,19 +246,59 @@ class _CourseDetailPageState extends State<CourseDetailPage> {
                   AppSpacing.md,
                   AppSpacing.md,
                 ),
-                child: FilledButton.icon(
-                  onPressed: () =>
-                      _openMaterial(resume.moduleId, resume.material),
-                  icon: const Icon(Icons.play_arrow, size: 20),
-                  label: const Text('Lanjutkan Belajar'),
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(52),
-                    shape: RoundedRectangleBorder(
-                      borderRadius:
-                          BorderRadius.circular(AppRadius.lg),
-                    ),
-                  ),
-                ),
+                child: canClaim
+                    ? FilledButton.icon(
+                        onPressed: _claiming ? null : _claimCert,
+                        icon: _claiming
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                    strokeWidth: 2),
+                              )
+                            : const Icon(Icons.workspace_premium_outlined,
+                                size: 20),
+                        label: Text(
+                            _claiming ? 'Menerbitkan…' : 'Ambil sertifikat saya'),
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size.fromHeight(52),
+                          shape: RoundedRectangleBorder(
+                            borderRadius:
+                                BorderRadius.circular(AppRadius.lg),
+                          ),
+                        ),
+                      )
+                    : hasCert
+                        ? FilledButton.icon(
+                            onPressed: () => Navigator.of(context).push(
+                              AppPageRoute(
+                                builder: (_) => CertificatesPage(
+                                    api: widget.api),
+                              ),
+                            ),
+                            icon: const Icon(Icons.verified, size: 20),
+                            label: const Text('Sertifikat terbit — lihat'),
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size.fromHeight(52),
+                              shape: RoundedRectangleBorder(
+                                borderRadius:
+                                    BorderRadius.circular(AppRadius.lg),
+                              ),
+                            ),
+                          )
+                        : FilledButton.icon(
+                            onPressed: () => _openMaterial(
+                                resume!.moduleId, resume.material),
+                            icon: const Icon(Icons.play_arrow, size: 20),
+                            label: const Text('Lanjutkan Belajar'),
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size.fromHeight(52),
+                              shape: RoundedRectangleBorder(
+                                borderRadius:
+                                    BorderRadius.circular(AppRadius.lg),
+                              ),
+                            ),
+                          ),
               ),
             )
           : null,

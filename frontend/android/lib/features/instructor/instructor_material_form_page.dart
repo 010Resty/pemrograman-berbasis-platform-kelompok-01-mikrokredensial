@@ -154,6 +154,7 @@ class _InstructorMaterialFormPageState
   String? _loadError;
   String? _saveError;
   int? _saveErrorStatus;
+  bool _richDocWarning = false;
   String? _quizNotice;
   int _serverQuizCount = 0;
   List<MaterialChangeRow> _changes = [];
@@ -271,6 +272,7 @@ class _InstructorMaterialFormPageState
         case _MaterialKind.video:
           final media = firstTiptapMedia(detail.content);
           setState(() {
+            _richDocWarning = tiptapDocLossyOnPlainTextSave(detail.content);
             _bodyCtrl.text = plainTextFromTiptap(detail.content);
             if (media != null) {
               _mediaUrlCtrl.text = media.src;
@@ -281,7 +283,10 @@ class _InstructorMaterialFormPageState
             }
           });
         case _MaterialKind.teks:
-          setState(() => _bodyCtrl.text = plainTextFromTiptap(detail.content));
+          setState(() {
+            _richDocWarning = tiptapDocLossyOnPlainTextSave(detail.content);
+            _bodyCtrl.text = plainTextFromTiptap(detail.content);
+          });
       }
       // Riwayat perubahan resmi (K-08) — kegagalannya tidak memblokir form.
       try {
@@ -541,6 +546,19 @@ class _InstructorMaterialFormPageState
     if (title.length < 3 || title.length > 255) {
       setState(() => _saveError = 'Judul materi 3–255 karakter (aturan server).');
       return;
+    }
+    if (_richDocWarning &&
+        _kind != _MaterialKind.kuis &&
+        _kind != _MaterialKind.tugas) {
+      final ok = await confirmDialog(
+        context,
+        title: 'Format kaya akan hilang',
+        message:
+            'Materi ini memakai format dari editor web. Menyimpan dari Android akan mengubahnya menjadi teks polos (media kedua dan seterusnya ikut hilang). Sunting di web untuk menjaga format — atau tetap simpan bila memang ingin meratakannya.',
+        confirmText: 'Tetap simpan',
+      );
+      if (ok != true) return;
+      if (!mounted) return;
     }
     final drafts = [for (final q in _questions) q.toDraft()];
     if (_kind == _MaterialKind.kuis) {
@@ -1335,6 +1353,33 @@ class _InstructorMaterialFormPageState
                       maxLength: 50,
                     ),
                     const SizedBox(height: AppSpacing.lg),
+                    if (_richDocWarning) ...[
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(AppSpacing.md),
+                        decoration: BoxDecoration(
+                          color: AppColors.warningSoft,
+                          borderRadius: BorderRadius.circular(AppRadius.md),
+                          border: Border.all(
+                              color: AppColors.warning.withValues(alpha: 0.3)),
+                        ),
+                        child: const Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(Icons.warning_amber_outlined,
+                                size: 18, color: AppColors.warning),
+                            SizedBox(width: AppSpacing.sm),
+                            Expanded(
+                              child: Text(
+                                'Materi ini berformat kaya dari editor web. Menyimpan dari Android akan mengubahnya menjadi teks polos. Sunting di web untuk menjaga format.',
+                                style: AppText.small,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                    ],
                     switch (_kind) {
                       _MaterialKind.teks => _field(
                           controller: _bodyCtrl,

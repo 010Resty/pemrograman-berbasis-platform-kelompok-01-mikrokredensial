@@ -89,9 +89,7 @@ class _MaterialDetailPageState extends State<MaterialDetailPage> {
       _error = null;
     });
     try {
-      final detail =
-          await CatalogApi(widget.api).detail(widget.courseId).then((_) =>
-              CatalogApi(widget.api).material(mid));
+      final detail = await CatalogApi(widget.api).material(mid);
       if (!mounted) return;
       setState(() => _detail = detail);
     } on ApiException catch (e) {

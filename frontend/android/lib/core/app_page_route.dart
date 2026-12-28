@@ -72,6 +72,3 @@ class AppPageRoute<T> extends MaterialPageRoute<T> {
   }
 }
 
-/// Helper ringkas untuk push halaman dengan transisi bersama.
-MaterialPageRoute<T> appPushRoute<T>(WidgetBuilder builder) =>
-    AppPageRoute<T>(builder: builder);

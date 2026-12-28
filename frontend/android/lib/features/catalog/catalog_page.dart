@@ -143,7 +143,7 @@ class _CatalogPageState extends State<CatalogPage> {
             ),
             icon: const Icon(Icons.route_outlined),
             label: const Text('Lihat Learning Path (paket)'),
-            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44)),
+            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
           ),
         ),
         Padding(
