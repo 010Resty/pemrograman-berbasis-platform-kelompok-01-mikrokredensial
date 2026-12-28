@@ -325,7 +325,7 @@
 					type="button"
 					onclick={() => (statusFilter = c.value)}
 					aria-pressed={statusFilter === c.value}
-					class={`min-h-10 rounded-full border px-3.5 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${
+					class={`min-h-11 rounded-full border px-3.5 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${
 						statusFilter === c.value
 							? 'border-blue-600 bg-blue-600 text-white'
 							: 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'

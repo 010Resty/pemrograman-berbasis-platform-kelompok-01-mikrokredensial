@@ -1234,7 +1234,7 @@
 					onclick={togglePreview}
 					aria-expanded={showPreview}
 					aria-pressed={showPreview}
-					class={`inline-flex min-h-10 items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-blue-600 ${showPreview ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'}`}
+					class={`inline-flex min-h-11 items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-blue-600 ${showPreview ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'}`}
 				>
 					<i class="fa-solid fa-eye" aria-hidden="true"></i> {showPreview ? 'Tutup pratinjau' : 'Pratinjau ala peserta'}
 				</button>

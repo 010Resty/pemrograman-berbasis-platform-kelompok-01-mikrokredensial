@@ -112,7 +112,7 @@
 <div class="page-wrap page-stack">
 	<a
 		href={resolve('/user/sertifikat')}
-		class="inline-flex min-h-10 items-center gap-2 self-start rounded-xl px-3 py-2 text-xs font-bold text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-600"
+		class="inline-flex min-h-11 items-center gap-2 self-start rounded-xl px-3 py-2 text-xs font-bold text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-600"
 	>
 		<i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Kembali ke Sertifikat
 	</a>
