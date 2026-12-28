@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import { untrack } from 'svelte';
 	import Logo from '$lib/components/Logo.svelte';
 	import OtpInput from '$lib/components/OtpInput.svelte';
 	import {
@@ -30,7 +31,10 @@
 	function startCooldown(seconds: number): void {
 		if (cooldownTimer) clearInterval(cooldownTimer);
 		cooldown = Math.max(0, seconds);
-		if (cooldown <= 0) return;
+		// Pakai parameter, jangan baca balik state `cooldown` di sini:
+		// bacaan itu membuat $effect pemicu ikut berlangganan ke cooldown
+		// sehingga timer me-reset dirinya sendiri tiap detik (angka diam di 60).
+		if (seconds <= 0) return;
 		cooldownTimer = setInterval(() => {
 			cooldown -= 1;
 			if (cooldown <= 0 && cooldownTimer) {
@@ -41,7 +45,9 @@
 	}
 
 	$effect(() => {
-		startCooldown(60);
+		// untrack: effect ini hanya pemicu awal sekali jalan; perubahan
+		// cooldown oleh interval tidak boleh menjalankannya ulang.
+		untrack(() => startCooldown(60));
 		return () => {
 			if (cooldownTimer) clearInterval(cooldownTimer);
 		};
