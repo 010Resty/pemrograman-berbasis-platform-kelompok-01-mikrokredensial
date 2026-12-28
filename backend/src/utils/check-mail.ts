@@ -38,6 +38,8 @@ const main = async (): Promise<void> => {
   if (cfg.host) {
     console.log(`smtp     : ${cfg.host}:${cfg.port} (secure=${cfg.secure})`);
     console.log(`user     : ${cfg.user}`);
+  } else if (provider === "ethereal") {
+    console.log("smtp     : (ethereal.email — dev preview, bukan inbox asli)");
   } else {
     console.log("smtp     : (belum diisi → mode log, email hanya ke console)");
   }

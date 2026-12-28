@@ -64,6 +64,26 @@ describe("smtp provider", () => {
   });
 });
 
+describe("provider ethereal (dev preview)", () => {
+  it("MAIL_PROVIDER=ethereal dikenali tanpa host/user", () => {
+    process.env.MAIL_PROVIDER = "ethereal";
+    assert.equal(getMailProvider(), "ethereal");
+    assert.doesNotThrow(() => getSmtpConfig());
+  });
+
+  it("dev ethereal lolos cek boot", () => {
+    process.env.NODE_ENV = "development";
+    process.env.MAIL_PROVIDER = "ethereal";
+    assert.doesNotThrow(() => checkMailEnvAtBoot());
+  });
+
+  it("production ethereal ditolak start", () => {
+    process.env.NODE_ENV = "production";
+    process.env.MAIL_PROVIDER = "ethereal";
+    assert.throws(() => checkMailEnvAtBoot(), /ethereal/);
+  });
+});
+
 describe("pasangan port/secure", () => {
   it("465 + secure=false ditolak", () => {
     process.env.MAIL_PROVIDER = "smtp";

@@ -73,7 +73,7 @@ cp .env.example .env   # lalu isi nilai berikut
 | `CORS_ORIGIN` | tidak | default `http://localhost:5173` |
 | `FRONTEND_URL` | ya (production) | basis tautan undangan di email; server production menolak start bila kosong |
 | `SEED_DEMO_PASSWORD` | tidak | hanya untuk `db:seed` (dev) |
-| `MAIL_PROVIDER`, `SMTP_HOST/PORT/USER/PASS/SECURE`, `MAIL_FROM` | tidak | tanpa SMTP → mode `log` (OTP/undangan hanya ke konsol, untuk dev) |
+| `MAIL_PROVIDER`, `SMTP_HOST/PORT/USER/PASS/SECURE`, `MAIL_FROM` | tidak | tanpa SMTP → mode `log` (OTP/undangan hanya ke konsol, untuk dev); `ethereal` = SMTP uji dev yang pesannya hanya tampil sebagai preview URL di log (bukan inbox asli, ditolak di production) |
 | `OTP_EXPIRES_MIN`, `OTP_RESEND_COOLDOWN_SEC`, `OTP_MAX_ATTEMPTS` | tidak | default `10`, `60`, `5` |
 | `AUTH_OTP_RATE_LIMIT_MAX/WINDOW_MS`, `SUBMIT_RATE_LIMIT_MAX/WINDOW_MS` | tidak | batas khusus OTP/pengajuan per IP (default 30 dan 10 per 15 menit) |
 | `INTERNAL_SERVICE_TOKEN` | tidak | token SSR frontend→backend (server-only, ≥32 byte acak; dibandingkan timing-safe setelah hash). Kosong = jalur internal nonaktif (bucket eksternal biasa) |

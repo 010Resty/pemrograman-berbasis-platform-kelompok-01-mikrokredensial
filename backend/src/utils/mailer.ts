@@ -6,7 +6,11 @@ import { z } from "zod";
  * OTP verifikasi, OTP reset password, dan undangan instruktur.
  *
  * Driver dipilih lewat `MAIL_PROVIDER`:
- * - `smtp` : SMTP via nodemailer (Gmail / Mailtrap / VPS).
+ * - `smtp` : SMTP via nodemailer (Gmail / Mailtrap / VPS). Satu-satunya
+ *   driver yang mengirim ke inbox asli; wajib di production.
+ * - `ethereal` : SMTP uji ethereal.email (dev saja) — pesan dikirim
+ *   sungguhan lewat SMTP tetapi hanya tampil sebagai preview URL di log,
+ *   TIDAK masuk inbox penerima. Ditolak saat production.
  * - `log`  : cetak ke console (default dev bila SMTP belum diisi).
  *
  * Aturan port/secure yang ditegakkan (fail-fast, pesan Indonesia):
@@ -21,7 +25,7 @@ import { z } from "zod";
  * tidak pernah di-hardcode di sini dan tidak pernah dikembalikan ke klien.
  */
 
-export type MailProvider = "smtp" | "log";
+export type MailProvider = "smtp" | "log" | "ethereal";
 
 const booleanFromEnv = z.preprocess((value) => {
   if (typeof value === "boolean") return value;
@@ -41,13 +45,13 @@ const smtpEnvSchema = z
         // Nilai lama (provider Resend sudah dihapus) — fallback otomatis.
         if (s === "resend") {
           console.warn(
-            "[mailer] MAIL_PROVIDER=resend tidak didukung lagi; pakai smtp/log."
+            "[mailer] MAIL_PROVIDER=resend tidak didukung lagi; pakai smtp/ethereal/log."
           );
           return undefined;
         }
         return s === "" ? undefined : s;
       },
-      z.enum(["smtp", "log"]).optional()
+      z.enum(["smtp", "log", "ethereal"]).optional()
     ),
     host: z.string().trim().max(255).optional(),
     port: z.coerce
@@ -151,12 +155,21 @@ export const checkMailEnvAtBoot = (): void => {
     (process.env.NODE_ENV || "development").trim().toLowerCase() === "production";
   try {
     const cfg = getSmtpConfig();
+    if (prod && cfg.provider === "ethereal") {
+      throw new Error(
+        "MAIL_PROVIDER=ethereal hanya untuk development (preview saja, bukan inbox asli). Production wajib MAIL_PROVIDER=smtp + SMTP_HOST/SMTP_PORT/SMTP_USER/SMTP_PASS."
+      );
+    }
     if (prod && !cfg.host && cfg.provider !== "smtp") {
       throw new Error(
         "SMTP belum dikonfigurasi. Wajib di production: MAIL_PROVIDER=smtp + SMTP_HOST/SMTP_PORT/SMTP_USER/SMTP_PASS (+ SMTP_SECURE=true bila port 465). Lihat backend/.env.example."
       );
     }
-    if (!cfg.host) {
+    if (!prod && cfg.provider === "ethereal") {
+      console.log(
+        "[mail] MAIL_PROVIDER=ethereal aktif (dev) — email dikirim via SMTP ethereal.email dan hanya tampil sebagai preview URL di log, TIDAK masuk inbox asli."
+      );
+    } else if (!cfg.host) {
       console.warn(
         "[mail] SMTP belum diisi → mode log (email hanya dicetak ke console). Isi SMTP_* di backend/.env untuk pengiriman asli."
       );
@@ -231,6 +244,46 @@ async function sendViaSmtp(
   await getSmtpTransport().sendMail({ from: getMailFrom(), to, subject, html });
 }
 
+// --- Ethereal (dev-only): SMTP sungguhan, pesan hanya jadi preview ---
+let etherealTransport: Transporter | null = null;
+let etherealTransportPromise: Promise<Transporter> | null = null;
+
+async function getEtherealTransport(): Promise<Transporter> {
+  if (etherealTransport) return etherealTransport;
+  etherealTransportPromise ??= (async () => {
+    const account = await nodemailer.createTestAccount();
+    etherealTransport = nodemailer.createTransport({
+      host: account.smtp.host,
+      port: account.smtp.port,
+      secure: account.smtp.secure,
+      auth: { user: account.user, pass: account.pass },
+    });
+    console.log(
+      `[mailer:ethereal] akun uji dibuat: ${account.user} @ ${account.smtp.host}:${account.smtp.port} (dev saja — email TIDAK masuk inbox asli)`
+    );
+    return etherealTransport;
+  })();
+  return etherealTransportPromise;
+}
+
+async function sendViaEthereal(
+  to: string,
+  subject: string,
+  html: string
+): Promise<void> {
+  const transport = await getEtherealTransport();
+  const info = await transport.sendMail({
+    from: getMailFrom(),
+    to,
+    subject,
+    html,
+  });
+  const preview = nodemailer.getTestMessageUrl(info);
+  console.log(
+    `[mailer:ethereal] ${subject} -> ${to}: ${preview || "(preview tidak tersedia)"}`
+  );
+}
+
 const escapeHtml = (value: string): string =>
   value
     .replace(/&/g, "&amp;")
@@ -291,8 +344,13 @@ export const sendVerificationEmail = async (
     "Masukkan kode 6 digit berikut untuk mengaktifkan akun ARISTOTELES Anda.",
     code
   );
-  if (getMailProvider() === "smtp") {
+  const provider = getMailProvider();
+  if (provider === "smtp") {
     await sendViaSmtp(to, subject, html);
+    return;
+  }
+  if (provider === "ethereal") {
+    await sendViaEthereal(to, subject, html);
     return;
   }
   console.log(`[mailer:log] verification -> ${to}: ${code}`);
@@ -308,8 +366,13 @@ export const sendPasswordResetEmail = async (
     "Masukkan kode 6 digit berikut beserta password baru Anda.",
     code
   );
-  if (getMailProvider() === "smtp") {
+  const provider = getMailProvider();
+  if (provider === "smtp") {
     await sendViaSmtp(to, subject, html);
+    return;
+  }
+  if (provider === "ethereal") {
+    await sendViaEthereal(to, subject, html);
     return;
   }
   console.log(`[mailer:log] reset -> ${to}: ${code}`);
@@ -317,16 +380,18 @@ export const sendPasswordResetEmail = async (
 
 /**
  * Email uji konfigurasi (dipakai `npm run mail:check -- --to=...`).
- * Hanya jalan bila provider smtp; mode log menolak (tanpa sukses palsu).
+ * Jalan bila provider smtp (inbox asli) atau ethereal (preview URL di
+ * log, dev saja); mode log menolak tanpa sukses palsu.
  */
 export const sendTestEmail = async (to: string): Promise<void> => {
-  if (getMailProvider() !== "smtp") {
+  const provider = getMailProvider();
+  if (provider !== "smtp" && provider !== "ethereal") {
     throw new Error(
-      "Mode log aktif — isi SMTP_* di backend/.env dulu sebelum tes kirim."
+      "Mode log aktif — isi SMTP_* (MAIL_PROVIDER=smtp) atau MAIL_PROVIDER=ethereal di backend/.env dulu sebelum tes kirim."
     );
   }
   const when = new Date().toLocaleString("id-ID");
-  await sendViaSmtp(
+  await (provider === "ethereal" ? sendViaEthereal : sendViaSmtp)(
     to,
     "Tes SMTP ARISTOTELES",
     `
@@ -347,8 +412,13 @@ export const sendInvitationEmail = async (
 ): Promise<void> => {
   const subject = "Undangan Instruktur ARISTOTELES";
   const html = invitationHtml(opts);
-  if (getMailProvider() === "smtp") {
+  const provider = getMailProvider();
+  if (provider === "smtp") {
     await sendViaSmtp(to, subject, html);
+    return;
+  }
+  if (provider === "ethereal") {
+    await sendViaEthereal(to, subject, html);
     return;
   }
   console.log(`[mailer:log] invitation -> ${to}: ${opts.inviteUrl}`);
