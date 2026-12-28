@@ -301,7 +301,7 @@ export const registerUser = async (_input: unknown) => {
   }
 
   try {
-    await sendVerificationEmail(email, code);
+    await sendVerificationEmail(email, code, name);
   } catch (error) {
     console.error("Gagal mengirim email verifikasi:", error);
     throw new AuthValidationError(
@@ -512,7 +512,7 @@ export const resendVerification = async (_input: unknown) => {
     .where(eq(emailVerificationPending.email, email));
 
   try {
-    await sendVerificationEmail(email, code);
+    await sendVerificationEmail(email, code, pending.name);
   } catch (error) {
     console.error("Gagal mengirim ulang email verifikasi:", error);
     throw new AuthValidationError(
@@ -546,7 +546,7 @@ export const requestPasswordReset = async (_input: unknown) => {
 
   const { email } = parsed.data;
   const account = await db
-    .select({ id: users.id })
+    .select({ id: users.id, name: users.name })
     .from(users)
     .where(eq(users.email, email))
     .limit(1);
@@ -601,7 +601,7 @@ export const requestPasswordReset = async (_input: unknown) => {
   }
 
   try {
-    await sendPasswordResetEmail(email, code);
+    await sendPasswordResetEmail(email, code, account[0]!.name);
   } catch (error) {
     console.error("Gagal mengirim email reset password:", error);
   }

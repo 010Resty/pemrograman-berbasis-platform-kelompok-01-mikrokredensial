@@ -291,20 +291,34 @@ const escapeHtml = (value: string): string =>
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
 
-const otpHtml = (title: string, intro: string, code: string): string => `
-<div style="font-family:Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:16px">
+const otpHtml = (
+  title: string,
+  intro: string,
+  code: string,
+  recipientName?: string | null
+): string => {
+  const trimmedName = recipientName?.trim();
+  const greeting = trimmedName ? `Halo ${trimmedName},` : "Halo,";
+  // Warna teks dipatok eksplisit per elemen + latar kontainer putih agar
+  // kontras aman di mode terang maupun mode gelap klien email (tanpa latar
+  // eksplisit, teks abu di atas kanvas gelap klien sulit terbaca).
+  return `
+<div style="background-color:#ffffff;padding:24px 0">
+<div style="font-family:Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:16px;background-color:#ffffff;color:#0f172a">
   <h2 style="color:#1d4ed8;margin:0 0 8px">${escapeHtml(title)}</h2>
-  <p style="color:#475569;font-size:14px">Halo,</p>
+  <p style="color:#475569;font-size:14px">${escapeHtml(greeting)}</p>
   <p style="color:#475569;font-size:14px">${escapeHtml(intro)}</p>
-  <div style="font-size:32px;font-weight:bold;letter-spacing:8px;text-align:center;background:#eff6ff;border-radius:12px;padding:16px;margin:16px 0;color:#1e3a8a">${escapeHtml(code)}</div>
+  <div style="font-size:32px;font-weight:bold;letter-spacing:8px;text-align:center;background-color:#eff6ff;border-radius:12px;padding:16px;margin:16px 0;color:#1e3a8a">${escapeHtml(code)}</div>
   <p style="color:#475569;font-size:13px">Cara memakai kode ini:</p>
   <ol style="color:#475569;font-size:13px;padding-left:20px;margin:0 0 8px">
     <li>Salin 6 digit kode di atas.</li>
     <li>Tempel pada halaman verifikasi ARISTOTELES.</li>
     <li>Selesaikan dalam 10 menit sebelum kedaluwarsa.</li>
   </ol>
-  <p style="color:#94a3b8;font-size:12px">Kode kedaluwarsa dalam 10 menit. Jangan bagikan ke siapa pun, termasuk pihak yang mengaku dari ARISTOTELES. Jika Anda tidak meminta kode ini, abaikan email ini dan pastikan akun Anda aman.</p>
+  <p style="color:#64748b;font-size:12px">Kode kedaluwarsa dalam 10 menit. Jangan bagikan ke siapa pun, termasuk pihak yang mengaku dari ARISTOTELES. Jika Anda tidak meminta kode ini, abaikan email ini dan pastikan akun Anda aman.</p>
+</div>
 </div>`;
+};
 
 const invitationHtml = (opts: {
   name: string | null;
@@ -336,13 +350,15 @@ const invitationHtml = (opts: {
 
 export const sendVerificationEmail = async (
   to: string,
-  code: string
+  code: string,
+  recipientName?: string | null
 ): Promise<void> => {
   const subject = "Kode verifikasi ARISTOTELES";
   const html = otpHtml(
     "Verifikasi Email",
     "Masukkan kode 6 digit berikut untuk mengaktifkan akun ARISTOTELES Anda.",
-    code
+    code,
+    recipientName
   );
   const provider = getMailProvider();
   if (provider === "smtp") {
@@ -358,13 +374,15 @@ export const sendVerificationEmail = async (
 
 export const sendPasswordResetEmail = async (
   to: string,
-  code: string
+  code: string,
+  recipientName?: string | null
 ): Promise<void> => {
   const subject = "Kode reset password ARISTOTELES";
   const html = otpHtml(
     "Reset Password",
     "Masukkan kode 6 digit berikut beserta password baru Anda.",
-    code
+    code,
+    recipientName
   );
   const provider = getMailProvider();
   if (provider === "smtp") {
